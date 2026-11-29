@@ -31,6 +31,7 @@ import random
 import re
 import shutil
 import subprocess
+import sys
 import textwrap
 import urllib.request
 import wave
@@ -48,7 +49,7 @@ from matplotlib.patches import Rectangle  # noqa: E402
 W, H, FPS = 1080, 1920, 24
 OUT_DIR = os.environ.get("OUT_DIR", "output")
 CHANNEL = (os.environ.get("CHANNEL_NAME") or "").strip()          # shown at the bottom, optional
-VOICE = (os.environ.get("TTS_VOICE") or "en-US-GuyNeural").strip()
+VOICE = (os.environ.get("TTS_VOICE") or "en-US-AndrewNeural").strip()
 TTS_RATE = (os.environ.get("TTS_RATE") or "+5%").strip()
 GAP = 0.35                                                          # pause after each sentence (s)
 COUNTDOWN = 3.0                                                     # silent 3-2-1 in quiz shorts (s)
@@ -742,20 +743,61 @@ def _silence(path, secs):
         w.writeframes(b"\x00\x00" * int(secs * 44100))
 
 
+PIPER_VOICE = (os.environ.get("PIPER_VOICE") or "en_US-ryan-high").strip()
+PIPER_DIR = os.environ.get("PIPER_DIR") or "voices"
+VOICE_USED = set()   # which engines actually spoke, reported at the end
+
+
+def _ok(path):
+    return os.path.exists(path) and os.path.getsize(path) > 1000   # a failed call can leave a 0-byte file
+
+
+def _edge(text, out_mp3):
+    import edge_tts  # free Microsoft neural voices, no key needed
+    last = None
+    for attempt in range(3):
+        try:
+            if os.path.exists(out_mp3):
+                os.remove(out_mp3)
+            asyncio.run(edge_tts.Communicate(text, VOICE, rate=TTS_RATE).save(out_mp3))
+            if _ok(out_mp3):
+                return True
+            last = "empty audio file"
+        except Exception as e:
+            last = e
+        import time
+        time.sleep(2 + 3 * attempt)
+    print("edge-tts failed after 3 tries:", last)
+    return False
+
+
+def _piper(text, out_wav):
+    model = os.path.join(PIPER_DIR, PIPER_VOICE + ".onnx")
+    if not os.path.exists(model):
+        return False
+    r = subprocess.run([sys.executable, "-m", "piper", "-m", PIPER_VOICE, "--data-dir", PIPER_DIR,
+                        "-f", out_wav, "--", text], capture_output=True, text=True)
+    if r.returncode != 0 or not _ok(out_wav):
+        print("piper failed:", (r.stderr or "")[-300:])
+        return False
+    return True
+
+
 def tts_segment(text, out_wav):
     if not text.strip():  # silent pause (quiz countdown)
         _silence(out_wav, COUNTDOWN)
         return COUNTDOWN
     src = None
-    try:
-        import edge_tts  # free neural voices, no key needed
-        asyncio.run(edge_tts.Communicate(text, VOICE, rate=TTS_RATE).save(out_wav + ".mp3"))
-        src = out_wav + ".mp3"
-    except Exception as e:
-        print("edge-tts unavailable/failed:", e)
-    if src is None and shutil.which("espeak-ng"):  # offline backup voice
+    if _edge(text, out_wav + ".mp3"):                       # 1) natural Microsoft voice
+        src = out_wav + ".mp3"; VOICE_USED.add("edge-tts (" + VOICE + ")")
+    elif _piper(text, out_wav + ".piper.wav"):              # 2) natural offline neural voice
+        src = out_wav + ".piper.wav"; VOICE_USED.add("piper (" + PIPER_VOICE + ")")
+    elif shutil.which("espeak-ng"):                          # 3) robotic last resort
+        if os.environ.get("CI") and (os.environ.get("ALLOW_ROBOT_VOICE") or "").lower() not in ("1", "true", "yes"):
+            raise RuntimeError("Both natural voices failed - stopping instead of posting a robotic voice. "
+                               "Check the 'edge-tts failed' / 'piper failed' lines above.")
         subprocess.run(["espeak-ng", "-v", "en-us", "-s", "165", "-w", out_wav + ".src.wav", text], check=True)
-        src = out_wav + ".src.wav"
+        src = out_wav + ".src.wav"; VOICE_USED.add("espeak-ng (robotic)")
     if src:
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-af", "apad=pad_dur=" + str(GAP),
                         "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", out_wav], check=True)
@@ -1129,6 +1171,7 @@ def main():
                 + (["trading quiz"] if quiz else []),
         "format": fmt, "setup": setup_id, "direction": direction,
         "quiz_answer": ("A" if win else "B") if quiz else None,
+        "voice": ", ".join(sorted(VOICE_USED)) or "none",
         "seed": seed, "seconds": round(sum(durs), 1),
         "created_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
