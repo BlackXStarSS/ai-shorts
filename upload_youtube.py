@@ -3,7 +3,8 @@
 upload_youtube.py - uploads output/short.mp4 to YouTube using output/metadata.json.
 
 Needs these environment variables (stored as GitHub Secrets):
-  YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN   (get them once with get_youtube_token.py)
+  YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN   (get them in the browser with the Google OAuth Playground,
+   or with get_youtube_token.py)
 Optional:
   YT_PRIVACY = private | unlisted | public   (default: private)
 
@@ -58,12 +59,32 @@ def main():
     response = None
     while response is None:
         _, response = request.next_chunk()
-    print("Uploaded: https://youtube.com/shorts/" + response["id"])
+    url = "https://youtube.com/shorts/" + response["id"]
+    print("Uploaded:", url)
+    summary("## ✅ Uploaded to YouTube (private)\n" + url + "\n\nOpen YouTube Studio to make it public.")
+
+
+def summary(text):
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a") as fh:
+            fh.write("\n" + text + "\n")
 
 
 if __name__ == "__main__":
     try:
         main()
     except Exception as e:
-        print("YouTube upload failed:", e)
+        msg = str(e)
+        if "invalid_grant" in msg or "expired" in msg.lower() or "revoked" in msg.lower():
+            # Normal while the Google app is in "Testing": the login lasts 7 days.
+            print("::error::YouTube login expired. Redo the weekly 2-minute re-login "
+                  "(OAuth Playground) and update the YT_REFRESH_TOKEN secret.")
+            summary("## ⚠️ YouTube login expired - video NOT uploaded\n"
+                    "This happens every 7 days. Redo the 2-minute re-login in the OAuth Playground "
+                    "and paste the new refresh token into the **YT_REFRESH_TOKEN** secret. "
+                    "The video is still in Artifacts below, so you can upload it by hand.")
+        else:
+            print("YouTube upload failed:", e)
+            summary("## ⚠️ YouTube upload failed\n`" + msg[:300].replace("`", "'") + "`")
         sys.exit(1)
