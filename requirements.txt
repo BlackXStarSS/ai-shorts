@@ -1,0 +1,5 @@
+numpy
+matplotlib
+edge-tts
+google-api-python-client
+google-auth
