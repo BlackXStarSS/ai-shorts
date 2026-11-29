@@ -1,0 +1,131 @@
+name: Daily AI Shorts - Price Action Setups
+
+# 2 shorts a day. Cron times are UTC.
+#   17:00 UTC = 12 PM Indianapolis in winter (1 PM in summer) -> Range Breakout & Retest (every day)
+#   23:00 UTC =  6 PM Indianapolis in winter (7 PM in summer) -> rotating setup (6 setups, one per day)
+#                                                               becomes a QUIZ on the days in the QUIZ_DAYS variable
+on:
+  schedule:
+    - cron: "0 17 * * *"
+    - cron: "0 23 * * *"
+  workflow_dispatch:        # "Run workflow" button for manual tests
+    inputs:
+      setup:
+        description: "Which setup"
+        type: choice
+        default: rotate
+        options: [rotate, breakout_retest, fakeout, sr_flip, trendline, flag, orb, sweep]
+      direction:
+        description: "Direction"
+        type: choice
+        default: auto
+        options: [auto, bull, bear]
+      format:
+        description: "Lesson or quiz"
+        type: choice
+        default: lesson
+        options: [lesson, quiz]
+
+permissions:
+  contents: write           # needed to put the video at a public link for Instagram
+
+concurrency:                # never run two at once
+  group: daily-short
+  cancel-in-progress: false
+
+jobs:
+  make-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SETUP: ${{ github.event_name == 'workflow_dispatch' && inputs.setup || (github.event.schedule == '0 17 * * *' && 'breakout_retest' || 'rotate') }}
+      DIRECTION: ${{ github.event_name == 'workflow_dispatch' && inputs.direction || 'auto' }}
+      FORMAT: ${{ github.event_name == 'workflow_dispatch' && inputs.format || 'auto' }}
+      QUIZ_DAYS: ${{ vars.QUIZ_DAYS }}
+      QUIZ_WIN_RATE: ${{ vars.QUIZ_WIN_RATE }}
+      CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+      AI_MODEL: ${{ vars.AI_MODEL }}
+      GH_PAT: ${{ secrets.GH_PAT }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+      TT_CLIENT_KEY: ${{ secrets.TT_CLIENT_KEY }}
+      TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
+      TT_REFRESH_TOKEN: ${{ secrets.TT_REFRESH_TOKEN }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_API_VERSION: ${{ vars.IG_API_VERSION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg + backup voice
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Make the short
+        run: python make_short.py
+
+      - name: Save the video (download it from the run page)
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ github.run_number }}-${{ env.SETUP }}-${{ env.FORMAT }}
+          path: output/
+          retention-days: 14
+
+      - name: Show title and caption
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          m = json.load(open("output/metadata.json"))
+          print("### " + m["title"])
+          print("")
+          print("Format: " + m["format"] + " | setup: " + m["setup"] + " | " + m["direction"]
+                + (" | quiz answer: " + m["quiz_answer"] if m.get("quiz_answer") else ""))
+          print("")
+          print("Caption (paste into TikTok):")
+          print("```")
+          print(m["caption"])
+          print("```")
+          EOF
+
+      - name: Upload to YouTube
+        if: env.YT_REFRESH_TOKEN != ''
+        continue-on-error: true
+        run: python upload_youtube.py
+
+      - name: Upload to TikTok (as a draft in your inbox)
+        if: env.TT_REFRESH_TOKEN != ''
+        continue-on-error: true
+        run: python upload_tiktok.py
+
+      - name: Put the video at a public link (for Instagram)
+        id: media
+        if: env.IG_ACCESS_TOKEN != ''
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NAME="short-${GITHUB_RUN_ID}.mp4"
+          mkdir -p /tmp/media && cp output/short.mp4 "/tmp/media/$NAME"
+          cd /tmp/media
+          git init -q -b media
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add "$NAME" && git commit -qm "latest short"
+          # the 'media' branch only ever holds the newest video, so the repo stays small
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" media
+          echo "IG_VIDEO_URL=https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/media/$NAME" >> "$GITHUB_ENV"
+          sleep 15
+
+      - name: Upload to Instagram Reels
+        if: env.IG_ACCESS_TOKEN != '' && steps.media.outcome == 'success'
+        continue-on-error: true
+        run: python upload_instagram.py
