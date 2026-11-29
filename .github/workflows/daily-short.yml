@@ -44,6 +44,9 @@ jobs:
       QUIZ_DAYS: ${{ vars.QUIZ_DAYS }}
       QUIZ_WIN_RATE: ${{ vars.QUIZ_WIN_RATE }}
       CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+      TTS_VOICE: ${{ vars.TTS_VOICE }}
+      PIPER_VOICE: ${{ vars.PIPER_VOICE }}
+      ALLOW_ROBOT_VOICE: ${{ vars.ALLOW_ROBOT_VOICE }}
       AI_API_KEY: ${{ secrets.AI_API_KEY }}
       AI_BASE_URL: ${{ vars.AI_BASE_URL }}
       AI_MODEL: ${{ vars.AI_MODEL }}
@@ -68,7 +71,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
 
       - name: Install Python packages
-        run: pip install -r requirements.txt
+        run: pip install -U -r requirements.txt
+
+      - name: Download the backup natural voice
+        continue-on-error: true
+        run: python -m piper.download_voices "${PIPER_VOICE:-en_US-ryan-high}" --data-dir voices
 
       - name: Make the short
         run: python make_short.py
@@ -86,6 +93,8 @@ jobs:
           import json
           m = json.load(open("output/metadata.json"))
           print("### " + m["title"])
+          print("")
+          print("Voice: " + m.get("voice", "?"))
           print("")
           print("Format: " + m["format"] + " | setup: " + m["setup"] + " | " + m["direction"]
                 + (" | quiz answer: " + m["quiz_answer"] if m.get("quiz_answer") else ""))
