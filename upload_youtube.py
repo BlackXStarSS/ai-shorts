@@ -58,7 +58,7 @@ def main():
         "status": {
             "privacyStatus": os.environ.get("YT_PRIVACY") or "private",
             "selfDeclaredMadeForKids": False,
-            "containsSyntheticMedia": True,  # AI voice + AI script disclosure
+            "containsSyntheticMedia": False,  # non-realistic chart drawing; AI use is stated in the description
         },
     }
     media = MediaFileUpload(os.path.join(OUT_DIR, "short.mp4"), mimetype="video/mp4",
@@ -69,7 +69,7 @@ def main():
         _, response = request.next_chunk()
     url = "https://youtube.com/shorts/" + response["id"]
     print("Uploaded:", url)
-    summary("## ✅ Uploaded to YouTube (private)\n" + url + "\n\nOpen YouTube Studio to make it public.")
+    summary("## ✅ Uploaded to YouTube (private)\n" + url + "\n\nThis copy is locked private by YouTube (unverified app). To post publicly, download the video from Artifacts below and upload it in YouTube Studio yourself.")
 
 
 def summary(text):

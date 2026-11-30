@@ -846,6 +846,67 @@ def make_chart_data(setup, nrng, direction, fail=False):
                 ylo=min(ys) - 0.25 * s, yhi=max(ys) + 0.6 * s)
 
 
+
+# ---------------------------------------------------------- tags + hashtags
+# YouTube "Tags" box (hidden, max 500 chars) and visible hashtags, matched to each setup.
+COMMON_TAGS = ["price action", "price action trading", "day trading", "day trading for beginners",
+               "trading strategy", "trading for beginners", "technical analysis", "chart patterns",
+               "candlestick patterns", "swing trading", "forex trading", "stock trading", "crypto trading",
+               "trading education", "learn to trade"]
+SEO = {
+    "breakout_retest": dict(
+        tags=["breakout and retest", "break and retest", "range breakout", "breakout trading",
+              "retest strategy", "fake breakout", "support and resistance", "how to trade breakouts"],
+        hashtags=["#breakout", "#breakoutandretest", "#rangebreakout", "#supportandresistance"]),
+    "fakeout": dict(
+        tags=["fakeout", "fake breakout", "false breakout", "failed breakout", "trap trading",
+              "bull trap", "bear trap", "range trading"],
+        hashtags=["#fakeout", "#fakebreakout", "#bulltrap", "#beartrap"]),
+    "sr_flip": dict(
+        tags=["support and resistance", "support resistance flip", "role reversal", "sr flip",
+              "key levels", "support turns resistance", "resistance turns support", "breakout and retest"],
+        hashtags=["#supportandresistance", "#keylevels", "#srflip", "#breakoutandretest"]),
+    "trendline": dict(
+        tags=["trendline break", "trendline retest", "trendline trading", "how to draw trendlines",
+              "trend reversal", "break and retest", "trend trading", "trendline strategy"],
+        hashtags=["#trendline", "#trendlinebreak", "#trendreversal", "#breakandretest"]),
+    "flag": dict(
+        tags=["bull flag", "bear flag", "flag pattern", "continuation pattern", "bull flag pattern",
+              "bear flag pattern", "flag breakout", "momentum trading"],
+        hashtags=["#bullflag", "#bearflag", "#flagpattern", "#continuationpattern"]),
+    "orb": dict(
+        tags=["opening range breakout", "ORB strategy", "opening range", "day trading strategy",
+              "first 30 minutes", "market open strategy", "intraday trading", "breakout and retest"],
+        hashtags=["#openingrangebreakout", "#orb", "#marketopen", "#intraday"]),
+    "sweep": dict(
+        tags=["liquidity sweep", "stop hunt", "smart money concepts", "liquidity grab", "SMC trading",
+              "equal highs", "equal lows", "stop loss hunting"],
+        hashtags=["#liquiditysweep", "#stophunt", "#smartmoney", "#smc"]),
+}
+COMMON_HASHTAGS = ["#priceaction", "#daytrading", "#tradingstrategy", "#technicalanalysis",
+                   "#tradingforbeginners", "#chartpatterns", "#forex", "#stocks", "#crypto", "#trendingshorts"]
+
+
+def build_tags(setup_id, direction, quiz):
+    s = SEO[setup_id]
+    side = ["bullish setup"] if direction == "bull" else ["bearish setup"]
+    tags = s["tags"][:1] + (["trading quiz", "chart quiz"] if quiz else []) + s["tags"][1:] + side + COMMON_TAGS
+    out, seen, total = [], set(), 0
+    for t in tags:                      # YouTube allows 500 characters in total
+        if t.lower() in seen:
+            continue
+        cost = len(t) + (2 if out else 0) + (2 if " " in t else 0)
+        if total + cost > 480:
+            break
+        out.append(t); seen.add(t.lower()); total += cost
+    # first 3 hashtags show above the title, so put the most relevant first; keep it to ~15
+    hashes = s["hashtags"][:2] + (["#tradingquiz"] if quiz else []) + s["hashtags"][2:] + COMMON_HASHTAGS
+    hs = []
+    for h in hashes:
+        if h not in hs:
+            hs.append(h)
+    return out, hs[:15]
+
 # ------------------------------------------------------------------ render
 def chunk_words(text, n=6):
     chunks, cur = [], []
@@ -1154,7 +1215,7 @@ def main():
     out_mp4 = os.path.join(OUT_DIR, "short.mp4")
     render(Canvas(title, subtitle), seg, durs, D, state_fn, audio, out_mp4)
 
-    tags = ["#trading", "#priceaction"] + setup["hashtags"] + ["#daytrading"] + (["#tradingquiz"] if quiz else [])
+    tags, hashtags = build_tags(setup_id, direction, quiz)
     disclaimer = ("Educational content only - not financial advice. Trading involves risk of loss.\n"
                   "The chart is an illustrative example, not a real trade. Script and voice made with AI.")
     if quiz:
@@ -1163,12 +1224,14 @@ def main():
     else:
         blurb = seg["hook"]
         body = " ".join(seg[p] for p in PHASES)
+    hashline = " ".join(hashtags)
     meta = {
         "title": (title + " #shorts")[:100],
-        "description": title + "\n\n" + body + "\n\n" + disclaimer + "\n\n" + " ".join(["#shorts"] + tags),
-        "caption": (title + "\n\n" + blurb + "\n\n" + disclaimer + "\n\n" + " ".join(tags))[:2200],
-        "tags": setup["tags"] + ["price action", "day trading", "trading strategy", "trading for beginners"]
-                + (["trading quiz"] if quiz else []),
+        "description": (title + "\n\n" + body + "\n\n" + disclaimer + "\n\n" + hashline)[:4900],
+        "caption": (title + "\n\n" + blurb + "\n\n" + disclaimer + "\n\n" + hashline)[:2200],
+        "tags": tags,
+        "tags_text": ", ".join(tags),
+        "hashtags": hashline,
         "format": fmt, "setup": setup_id, "direction": direction,
         "quiz_answer": ("A" if win else "B") if quiz else None,
         "voice": ", ".join(sorted(VOICE_USED)) or "none",
