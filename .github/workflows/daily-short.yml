@@ -14,7 +14,7 @@ on:
         description: "Which setup"
         type: choice
         default: rotate
-        options: [rotate, breakout_retest, fakeout, sr_flip, trendline, flag, orb, sweep]
+        options: [rotate, breakout_retest, fakeout, sr_flip, trendline, flag, orb, sweep, structure, sr_bounce, trendline_bounce, impulse, body_close, chop_filter, scaling_8080]
       direction:
         description: "Direction"
         type: choice
