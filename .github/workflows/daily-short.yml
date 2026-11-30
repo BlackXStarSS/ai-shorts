@@ -1,12 +1,14 @@
 name: Daily AI Shorts - Price Action Setups
 
-# 2 shorts a day. Cron times are UTC.
-#   17:00 UTC = 12 PM Indianapolis in winter (1 PM in summer) -> Range Breakout & Retest (every day)
-#   23:00 UTC =  6 PM Indianapolis in winter (7 PM in summer) -> rotating setup (6 setups, one per day)
-#                                                               becomes a QUIZ on the days in the QUIZ_DAYS variable
+# 3 shorts a day. Cron times are UTC (GitHub may start a few minutes late).
+#   14:00 UTC =  9 AM Indianapolis in winter (10 AM in summer)  -> slot 1
+#   18:00 UTC =  1 PM Indianapolis in winter ( 2 PM in summer)  -> slot 2
+#   23:00 UTC =  6 PM Indianapolis in winter ( 7 PM in summer)  -> slot 3 (a QUIZ on the QUIZ_DAYS days)
+# Every slot takes the next of the 14 setups, so no setup repeats within a day.
 on:
   schedule:
-    - cron: "0 17 * * *"
+    - cron: "0 14 * * *"
+    - cron: "0 18 * * *"
     - cron: "0 23 * * *"
   workflow_dispatch:        # "Run workflow" button for manual tests
     inputs:
@@ -38,7 +40,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SETUP: ${{ github.event_name == 'workflow_dispatch' && inputs.setup || (github.event.schedule == '0 17 * * *' && 'breakout_retest' || 'rotate') }}
+      SETUP: ${{ github.event_name == 'workflow_dispatch' && inputs.setup || 'rotate' }}
+      SLOT: ${{ github.event.schedule == '0 14 * * *' && '1' || (github.event.schedule == '0 18 * * *' && '2' || (github.event.schedule == '0 23 * * *' && '3' || '1')) }}
+      SLOTS_PER_DAY: "3"
       DIRECTION: ${{ github.event_name == 'workflow_dispatch' && inputs.direction || 'auto' }}
       FORMAT: ${{ github.event_name == 'workflow_dispatch' && inputs.format || 'auto' }}
       QUIZ_DAYS: ${{ vars.QUIZ_DAYS }}
@@ -99,6 +103,8 @@ jobs:
               print("```")
               print("")
           print("### " + m["title"])
+          print("")
+          print("Script: " + m.get("script", "?") + " | slot: " + str(m.get("slot", "?")))
           print("")
           print("Voice: " + m.get("voice", "?") + " | format: " + m["format"] + " | setup: " + m["setup"]
                 + " | " + m["direction"] + (" | quiz answer: " + m["quiz_answer"] if m.get("quiz_answer") else ""))
