@@ -31,12 +31,20 @@ def main():
     with open(os.path.join(OUT_DIR, "metadata.json")) as fh:
         meta = json.load(fh)
 
+    # strip spaces, line breaks and stray quote marks that sneak in when pasting secrets
+    def clean(name):
+        return os.environ[name].strip().strip('"').strip("'").strip()
+
+    client_id = clean("YT_CLIENT_ID")
+    if not client_id.endswith(".apps.googleusercontent.com"):
+        raise RuntimeError("YT_CLIENT_ID doesn't look like a Client ID - it should end with "
+                           ".apps.googleusercontent.com (check you didn't paste the secret there).")
     creds = Credentials(
         None,
-        refresh_token=os.environ["YT_REFRESH_TOKEN"],
+        refresh_token=clean("YT_REFRESH_TOKEN"),
         token_uri="https://oauth2.googleapis.com/token",
-        client_id=os.environ["YT_CLIENT_ID"],
-        client_secret=os.environ["YT_CLIENT_SECRET"],
+        client_id=client_id,
+        client_secret=clean("YT_CLIENT_SECRET"),
         scopes=["https://www.googleapis.com/auth/youtube.upload"],
     )
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
