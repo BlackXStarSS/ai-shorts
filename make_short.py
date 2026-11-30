@@ -33,6 +33,8 @@ import shutil
 import subprocess
 import sys
 import textwrap
+import time
+import urllib.error
 import urllib.request
 import wave
 
@@ -1122,25 +1124,33 @@ SETUPS = {
                    "The runner hits the target. Most of the gain was locked in early."],
         }),
 }
-# evening slot, one per day (13-day cycle)
-ROTATION = ["fakeout", "structure", "sr_flip", "sr_bounce", "trendline", "trendline_bounce", "flag",
-            "body_close", "orb", "impulse", "sweep", "chop_filter", "scaling_8080"]
+# Every scheduled slot takes the NEXT setup in this list, so no setup repeats within a day.
+# With 3 slots a day the 14 setups cycle about every 4-5 days; each time a setup comes back it
+# is shown in the other direction (bullish <-> bearish), and each day mixes both.
+ROTATION = ["breakout_retest", "fakeout", "structure", "sr_flip", "sr_bounce", "trendline",
+            "trendline_bounce", "flag", "body_close", "orb", "impulse", "sweep", "chop_filter", "scaling_8080"]
+
+
+def slot_number():
+    """Position of this run in the rotation: slots-per-day x day + slot (0-based)."""
+    day = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.date(2026, 1, 1)).days
+    per_day = max(1, int(os.environ.get("SLOTS_PER_DAY") or 3))
+    slot = max(1, min(per_day, int(os.environ.get("SLOT") or 1)))
+    return day * per_day + (slot - 1)
 
 
 def pick_setup(rng):
-    day = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.date(2026, 1, 1)).days
     want = (os.environ.get("SETUP") or "").strip().lower()
     rotated = want == "rotate"
+    n = slot_number()
     if rotated:
-        want = ROTATION[day % len(ROTATION)]
+        want = ROTATION[n % len(ROTATION)]
     elif want not in SETUPS:
         want = rng.choice(list(SETUPS))
     direction = (os.environ.get("DIRECTION") or "").strip().lower()
     if direction not in DIRS:
         if rotated:   # each setup comes back in the other direction next cycle
-            direction = ["bull", "bear"][(day // len(ROTATION)) % 2]
-        elif want == "breakout_retest":
-            direction = ["bull", "bear"][day % 2]
+            direction = ["bull", "bear"][(n // len(ROTATION) + n) % 2]   # mixes within a day, flips per cycle
         else:
             direction = rng.choice(["bull", "bear"])
     return want, direction
@@ -1155,53 +1165,84 @@ def template_script(rng, setup, d):
     return fill(title, d), {k: fill(v, d) for k, v in seg.items()}
 
 
+AI_DEFAULT_BASE = "https://api.groq.com/openai/v1"   # free tier, no card needed
+AI_DEFAULT_MODEL = "openai/gpt-oss-120b"
+SCRIPT_SOURCE = ["built-in lines"]
+BANNED = re.compile(r"guarantee|risk[- ]?free|get rich|easy money|never lose|can'?t lose|100 ?%|"
+                    r"always wins?|sure thing|financial freedom|quit your job|passive income", re.I)
+
+
+def _chat(base, key, model, prompt):
+    payload = {
+        "model": model, "temperature": 0.9, "max_completion_tokens": 2000,
+        "messages": [
+            {"role": "system", "content": "You write accurate, beginner-friendly trading education scripts "
+                                          "for short vertical videos. You never promise profits, never give "
+                                          "personal financial advice, and reply with JSON only."},
+            {"role": "user", "content": prompt},
+        ],
+    }
+    if model.startswith("openai/gpt-oss"):
+        payload["reasoning_effort"] = "low"
+    req = urllib.request.Request(base + "/chat/completions", data=json.dumps(payload).encode(), headers={
+        "Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": "ai-shorts"})
+    with urllib.request.urlopen(req, timeout=90) as r:
+        msg = json.load(r)["choices"][0]["message"]
+    txt = msg.get("content") or ""
+    return re.sub(r"<think>.*?</think>", "", txt, flags=re.S)
+
+
 def ai_script(setup, d):
-    """Optional: ask any OpenAI-compatible (free-tier) API for a fresh script."""
+    """Fresh title + script from a free OpenAI-compatible API (Groq by default).
+    Any problem -> returns None and the built-in lines are used, so a run never breaks."""
     key = (os.environ.get("AI_API_KEY") or "").strip()
     if not key:
         return None
-    base = (os.environ.get("AI_BASE_URL") or "").strip().rstrip("/")
-    model = (os.environ.get("AI_MODEL") or "").strip()
-    if not base or not model:
-        print("AI_API_KEY is set but AI_BASE_URL / AI_MODEL are missing - using built-in lines.")
-        return None
+    base = ((os.environ.get("AI_BASE_URL") or "").strip() or AI_DEFAULT_BASE).rstrip("/")
+    model = (os.environ.get("AI_MODEL") or "").strip() or AI_DEFAULT_MODEL
     steps = "\n".join("- " + p + ": " + fill(setup["lines"][p][0], d) for p in STEPS)
+    example_titles = "; ".join(fill(t, d) for t, _ in setup["hooks"])
     prompt = (
-        "Write a script for a ~40 second vertical short that teaches the " + setup["name"] +
-        " trading setup. The video shows a " + d["label"] + " example. The chart animates these "
-        "steps in this exact order, so each key must explain only its own step:\n" + steps + "\n"
+        "Write a script for a ~40 second vertical YouTube Short that teaches the " + setup["name"] +
+        " trading setup. The video shows a " + d["label"] + " example. The chart animates these steps in "
+        "this exact order, so each key must explain only its own step, with the same facts:\n" + steps + "\n\n"
         "Return ONLY a JSON object with these keys: title, hook, p1, p2, p3, p4, p5, outro.\n"
-        "- title: max 60 characters, no hashtags, no emojis\n"
-        "- every other value: 1-2 short spoken sentences, max 22 words\n"
-        "- hook: a scroll-stopping first line\n"
-        "- outro: backtest or demo first, not financial advice, follow for more\n"
-        "Keep the same direction and the same stop and target rules as the steps above. "
-        "Use a fresh angle. No hype, no profit promises, plain spoken English."
+        "- title: 25-60 characters, no hashtags, no emojis, no quotes. Must be different from these: "
+        + example_titles + "\n"
+        "- every other value: 1-2 short spoken sentences, 8-24 words\n"
+        "- hook: a scroll-stopping first line, a question or a surprising fact about this setup\n"
+        "- outro: practice on a demo or backtest first, this is not financial advice, follow for more\n"
+        "Keep the same direction, entry, stop and target rules as the steps. Use a fresh angle and fresh "
+        "wording. No hype, no profit promises, no win rates, plain spoken English a beginner understands. "
+        "Write numbers as words when spoken (two R, one to one)."
     )
-    body = json.dumps({
-        "model": model, "temperature": 0.9,
-        "messages": [
-            {"role": "system", "content": "You write accurate, beginner-friendly trading education "
-                                          "scripts for short vertical videos. You never promise profits."},
-            {"role": "user", "content": prompt},
-        ],
-    }).encode()
-    req = urllib.request.Request(base + "/chat/completions", data=body, headers={
-        "Authorization": "Bearer " + key, "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            txt = json.load(r)["choices"][0]["message"]["content"]
-        data = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
-        seg = {p: re.sub(r"\s+", " ", str(data[p])).strip() for p in PHASES}
-        title = str(data.get("title", "")).strip().strip('"')[:70]
-        words = sum(len(s.split()) for s in seg.values())
-        if not title or not 45 <= words <= 170:
-            raise ValueError("unusable script (" + str(words) + " words)")
-        print("Script written by AI.")
-        return title, seg
-    except Exception as e:  # any failure -> built-in lines, the run never breaks
-        print("AI script failed, using built-in lines:", e)
-        return None
+    for attempt in range(2):
+        try:
+            txt = _chat(base, key, model, prompt)
+            data = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
+            seg = {p: re.sub(r"\s+", " ", str(data[p])).strip() for p in PHASES}
+            title = re.sub(r"[#\"*]|[^\x00-\x7F]", "", str(data.get("title", ""))).strip()[:70]
+            words = sum(len(x.split()) for x in seg.values())
+            longest = max(len(x.split()) for x in seg.values())
+            allt = title + " " + " ".join(seg.values())
+            if len(title) < 10 or not 45 <= words <= 170 or longest > 40:
+                raise ValueError("unusable length (" + str(words) + " words)")
+            if BANNED.search(allt) or "{" in allt:
+                raise ValueError("script broke the content rules")
+            print("Script written by AI (" + model + ").")
+            SCRIPT_SOURCE[0] = "AI (" + model + ")"
+            return title, seg
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode(errors="replace")[:200]
+            print("AI script attempt", attempt + 1, "failed: HTTP", e.code, detail)
+            if e.code in (400, 401, 403, 404):
+                break   # wrong key / model - retrying won't help
+            time.sleep(8)
+        except Exception as e:
+            print("AI script attempt", attempt + 1, "failed:", e)
+            time.sleep(3)
+    print("Using built-in lines instead.")
+    return None
 
 
 # ------------------------------------------------------------------- voice
@@ -1716,10 +1757,12 @@ def main():
     rng, nrng = random.Random(seed), np.random.default_rng(seed)
     fmt = (os.environ.get("FORMAT") or "auto").strip().lower()
     if fmt not in ("lesson", "quiz"):
-        # QUIZ_DAYS (e.g. "Sat,Sun" or "daily") turns the evening rotating short into a quiz on those days
+        # QUIZ_DAYS (e.g. "Sat,Sun" or "daily") turns the LAST short of the day (6 PM) into a quiz on those days
         days = [x.strip()[:3].lower() for x in (os.environ.get("QUIZ_DAYS") or "").split(",") if x.strip()]
         today = datetime.datetime.now(datetime.timezone.utc).strftime("%a").lower()
-        evening = (os.environ.get("SETUP") or "").strip().lower() == "rotate"
+        quiz_slot = (os.environ.get("QUIZ_SLOT") or os.environ.get("SLOTS_PER_DAY") or "3").strip()
+        evening = ((os.environ.get("SETUP") or "").strip().lower() == "rotate"
+                   and (os.environ.get("SLOT") or "").strip() == quiz_slot)
         fmt = "quiz" if evening and (today in days or "dai" in days or "all" in days) else "lesson"
     quiz = fmt == "quiz"
     setup_id, direction = pick_setup(rng)
@@ -1766,6 +1809,8 @@ def main():
         "format": fmt, "setup": setup_id, "direction": direction,
         "quiz_answer": ("A" if win else "B") if quiz else None,
         "voice": ", ".join(sorted(VOICE_USED)) or "none",
+        "script": "built-in quiz lines" if quiz else SCRIPT_SOURCE[0],
+        "slot": os.environ.get("SLOT") or "manual",
         "seed": seed, "seconds": round(sum(durs), 1),
         "created_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
