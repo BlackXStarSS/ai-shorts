@@ -87,22 +87,29 @@ jobs:
           path: output/
           retention-days: 14
 
-      - name: Show title and caption
+      - name: Show title, description, tags and hashtags
         run: |
           python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
           import json
           m = json.load(open("output/metadata.json"))
+          def box(label, text):
+              print("**" + label + "**")
+              print("```")
+              print(text)
+              print("```")
+              print("")
           print("### " + m["title"])
           print("")
-          print("Voice: " + m.get("voice", "?"))
+          print("Voice: " + m.get("voice", "?") + " | format: " + m["format"] + " | setup: " + m["setup"]
+                + " | " + m["direction"] + (" | quiz answer: " + m["quiz_answer"] if m.get("quiz_answer") else ""))
           print("")
-          print("Format: " + m["format"] + " | setup: " + m["setup"] + " | " + m["direction"]
-                + (" | quiz answer: " + m["quiz_answer"] if m.get("quiz_answer") else ""))
+          print("YouTube settings: Category **Education** · **Not made for kids** · AI use **No** (chart is a drawing; the description already says the script and voice are AI-made)")
           print("")
-          print("Caption (paste into TikTok):")
-          print("```")
-          print(m["caption"])
-          print("```")
+          box("Title (copy)", m["title"])
+          box("Description (copy - YouTube)", m["description"])
+          box("Tags (copy into YouTube's Tags box)", m["tags_text"])
+          box("Hashtags (already at the end of the description)", m["hashtags"])
+          box("Caption (copy - TikTok / Instagram)", m["caption"])
           EOF
 
       - name: Upload to YouTube
