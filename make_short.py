@@ -57,6 +57,7 @@ COUNTDOWN = 3.0                                                     # silent 3-2
 BG, GRID, TEXT, MUTED = "#0b0f17", "#1a2130", "#ffffff", "#8b93a7"
 UP, DN = "#26a69a", "#ef5350"
 ACCENT, LEVEL = "#ffd400", "#f5a623"
+SCALE_C = "#ff9800"
 ENTRY_C, STOP_C, TARGET_C = "#4fc3f7", "#ef5350", "#66bb6a"
 
 PHASES = ["hook", "p1", "p2", "p3", "p4", "p5", "outro"]
@@ -67,12 +68,16 @@ DIRS = {
                  wick="low", wick_t="Lows", label="BULLISH", trend="uptrend", counter_trend="downtrend",
                  swing="lower high", dir="up", trapped="sellers", old_lvl="resistance",
                  base_lvl="support", stops="sell stops", flag="bull flag", flag_t="Bull Flag",
-                 flip="Old resistance becomes new support."),
+                 flip="Old resistance becomes new support.", tl_dir="rising", tl_pts="higher lows",
+                 struct_old="lower highs and lower lows", struct_new="Higher highs and higher lows",
+                 hl_new="higher low", hh_new="higher high"),
     "bear": dict(beyond="below", edge="low", side="short", anti="long", move="lower", opp="above",
                  wick="high", wick_t="Highs", label="BEARISH", trend="downtrend", counter_trend="uptrend",
                  swing="higher low", dir="down", trapped="buyers", old_lvl="support",
                  base_lvl="resistance", stops="buy stops", flag="bear flag", flag_t="Bear Flag",
-                 flip="Old support becomes new resistance."),
+                 flip="Old support becomes new resistance.", tl_dir="falling", tl_pts="lower highs",
+                 struct_old="higher highs and higher lows", struct_new="Lower highs and lower lows",
+                 hl_new="lower high", hh_new="lower low"),
 }
 
 OUTROS = [
@@ -140,11 +145,18 @@ class Chart:
         kw.update(kind=kind, phase=phase)
         self.ops.append(kw)
 
-    def trade(self, entry, stop, i_en, target=None, target_label="TARGET 2R", n_follow=7):
-        """Entry/stop/target lines + risk zones, then candles that run to the target."""
-        target = entry + 2 * (entry - stop) if target is None else target
-        x0 = i_en - 0.4
-        self.op("hline", 4, y=entry, x0=x0, color=ENTRY_C, label="ENTRY")
+    def trade(self, entry, stop, i_en, target=None, target_label=None, n_follow=7,
+              rr=2, x0=None, entry_label="ENTRY", scale=False):
+        """Entry/stop/target lines + risk zones, then candles that run to the target.
+        rr = reward:risk (2 = 2R, 1 = 1:1). scale = also draw the 80/80 line."""
+        target = entry + rr * (entry - stop) if target is None else target
+        if target_label is None:
+            target_label = "1:1 TP" if rr == 1 else "TARGET " + str(rr) + "R"
+        x0 = i_en - 0.4 if x0 is None else x0
+        if scale:
+            e80 = entry + 0.8 * (target - entry)
+            self.op("hline", 5, y=e80, x0=x0, color=SCALE_C, label="80%: CLOSE 80%")
+        self.op("hline", 4, y=entry, x0=x0, color=ENTRY_C, label=entry_label)
         self.op("hline", 5, y=stop, x0=x0, color=STOP_C, label="STOP")
         self.op("hline", 5, y=target, x0=x0, color=TARGET_C, label=target_label)
         self.op("zone", 5, x0=x0, y0=entry, y1=target, color=TARGET_C, alpha=0.12)
@@ -154,7 +166,7 @@ class Chart:
             for k, m in enumerate((0.30, 0.12, -0.35, -1.15, -1.45, -1.6)):
                 self.bar(entry + m * risk, l=(stop - 0.3 * risk) if k == 3 else None)
             low = float(np.min(np.array(self.C)[i_en:, 2]))
-            self.op("text", 6, x=self.i - 3, ty=low - 0.3 * self.s, text="STOPPED OUT", color=STOP_C)
+            self.op("text", 6, x=self.i + 1.5, ty=low - 0.3 * self.s, text="STOPPED OUT", color=STOP_C)
         else:
             floor = entry - 0.3 * risk
             for k, goal in enumerate(np.linspace(self.p, target, n_follow + 1)[1:]):
@@ -422,6 +434,227 @@ def build_sweep(r, base, fail=False):
     return ch, [t1 + 1, i_sw, i_sw + 1, i_en + 1, i_en + 1, ch.i, ch.i]
 
 
+# ---- 8. support / resistance bounce (two-candle)
+def build_sr_bounce(r, base, fail=False):
+    s = r.uniform(3.0, 4.5)
+    S = base - 0.6 * s
+    ch = Chart(r, s, S + 1.3 * s)
+    ch.fail = fail
+    ch.walk(S + 0.45 * s, 3, cap_lo=S + 0.02 * s)
+    t1 = ch.walk(S + 0.06 * s, 2, cap_lo=S, last_l=S)
+    ch.walk(S + 0.75 * s, 3, cap_lo=S + 0.1 * s)
+    ch.walk(S + 0.12 * s, 4, cap_lo=S + 0.03 * s)
+    i_rj = ch.bar(S + 0.42 * s, h=S + 0.47 * s, l=S - 0.04 * s)          # candle 1: rejection close
+    entry = ch.C[i_rj][1]
+    i_rt = ch.bar(S + 0.30 * s, h=ch.p + 0.02 * s, l=S + 0.22 * s)        # candle 2: retrace
+    stop = ch.C[i_rt][2] - 0.04 * s
+    i_en = ch.bar(entry + 0.14 * s, h=entry + 0.17 * s, l=ch.p - 0.02 * s)
+    ch.op("hline", 1, y=S, x0=t1 - 0.6, color=LEVEL, label=("SUPPORT", "RESISTANCE"), dashed=True, until=4)
+    ch.op("circle", 1, x=t1, y=S, size=1300)
+    ch.op("arrow", 2, x=i_rj, y=S - 0.04 * s, tx=i_rj - 5, ty=S - 0.5 * s, text="REJECTION CLOSE", color=ACCENT)
+    ch.op("arrow", 3, x=i_rt, y=ch.C[i_rt][2], tx=i_rt + 4, ty=S - 0.45 * s, text="RETRACE", color=ACCENT)
+    ch.trade(entry, stop, i_en, rr=1, x0=i_rj - 0.4, entry_label=("BUY ENTRY", "SELL ENTRY"), scale=True)
+    return ch, [t1 + 4, i_rj, i_rj + 1, i_rt + 1, i_en + 1, ch.i, ch.i]
+
+
+# ---- 9. trendline bounce (two-candle)
+def build_trendline_bounce(r, base, fail=False):
+    s = r.uniform(3.0, 4.5)
+    m = r.uniform(0.06, 0.08) * s
+    y0 = base - 1.1 * s
+
+    def line(x):
+        return y0 + m * x
+
+    def floor(x):
+        return line(x) + 0.005 * s
+
+    ch = Chart(r, s, line(0) + 0.3 * s)
+    ch.fail = fail
+    t1 = ch.bar(line(0) + 0.22 * s, l=line(0))
+
+    def up(n, height):
+        j = ch.i + n - 1
+        ch.walk(line(j) + height * s, n, cap_lo=floor)
+
+    def to_line(n):
+        j = ch.i + n - 1
+        return ch.walk(line(j) + ch.u(0.08, 0.14), n, cap_lo=floor, last_l=line(j))
+
+    up(4, 0.85)
+    t2 = to_line(3)
+    up(4, 0.90)
+    ch.walk(line(ch.i + 2) + 0.16 * s, 3, cap_lo=floor)
+    i = ch.i
+    i_rj = ch.bar(line(i) + 0.42 * s, h=line(i) + 0.46 * s, l=line(i))   # candle 1: rejection at the line
+    entry = ch.C[i_rj][1]
+    i = ch.i
+    i_rt = ch.bar(line(i) + 0.26 * s, h=ch.p + 0.02 * s, l=line(i) + 0.18 * s)   # candle 2: retrace
+    stop = ch.C[i_rt][2] - 0.04 * s
+    i_en = ch.bar(entry + 0.14 * s, h=entry + 0.17 * s, l=ch.p - 0.02 * s)
+    ch.op("seg", 1, x0=-0.5, y0=line(-0.5), x1=i_en + 3, y1=line(i_en + 3), color=LEVEL)
+    ch.op("text", 1, x=1.0, ty=line(1.0) - 0.3 * s, text="TRENDLINE", color=LEVEL, ha="left")
+    ch.op("circle", 1, x=t1, y=line(t1), size=1100)
+    ch.op("circle", 1, x=t2, y=line(t2), size=1100)
+    ch.op("arrow", 2, x=i_rj, y=line(i_rj), tx=i_rj - 3, ty=line(i_rj) - 0.85 * s, text="REJECTION", color=ACCENT)
+    ch.op("arrow", 3, x=i_rt, y=ch.C[i_rt][2], tx=i_rt + 3.5, ty=line(i_rt) - 0.45 * s, text="RETRACE", color=ACCENT)
+    ch.trade(entry, stop, i_en, rr=1, x0=i_rj - 0.4, entry_label=("BUY ENTRY", "SELL ENTRY"), scale=True)
+    return ch, [t2 + 1, i_rj, i_rj + 1, i_rt + 1, i_en + 1, ch.i, ch.i]
+
+
+# ---- 10. impulse breakout (live break)
+def build_impulse(r, base, fail=False):
+    s = r.uniform(3.0, 4.5)
+    S = base + 0.1 * s
+    ch = Chart(r, s, S - 0.3 * s)
+    ch.fail = fail
+    ch.walk(S - 0.15 * s, 2, cap_hi=S - 0.01 * s)
+    t1 = ch.bar(S - 0.12 * s, h=S)
+    ch.walk(S - 0.45 * s, 3, cap_hi=S - 0.05 * s)
+    ch.walk(S - 0.85 * s, 3, cap_hi=S - 0.1 * s)
+    ch.walk(S - 0.35 * s, 2, cap_hi=S - 0.05 * s)
+    i_m = ch.bar(S + 0.5 * s, h=S + 0.62 * s, l=ch.p - 0.03 * s)        # momentum candle
+    entry = ch.C[i_m][1]
+    i_c = ch.bar(entry + 0.16 * s, o=ch.p - 0.04 * s, l=S + 0.28 * s, h=entry + 0.2 * s)   # live break
+    stop = ch.C[i_c][2] - 0.03 * s
+    ch.op("hline", 1, y=S, x0=-0.5, color=LEVEL, label="S/R ZONE", dashed=True, until=4)
+    ch.op("circle", 1, x=t1, y=S, size=1300)
+    ch.op("arrow", 2, x=i_m, y=(ch.C[i_m][0] + ch.C[i_m][3]) / 2, tx=i_m - 5, ty=S + 0.75 * s,
+          text="MOMENTUM CLOSE", color=ACCENT)
+    ch.op("arrow", 3, x=i_c, y=ch.C[i_c][1], tx=i_c + 4, ty=ch.C[i_c][1] + 0.45 * s, text="LIVE BREAK", color=ACCENT)
+    ch.trade(entry, stop, i_c, rr=1, x0=i_m - 0.4, entry_label=("IMPULSE BUY", "IMPULSE SELL"), scale=True)
+    return ch, [5, i_m, i_m + 1, i_c + 1, i_c + 1, ch.i, ch.i]
+
+
+# ---- 11. wick poke vs full body close
+def build_body_close(r, base, fail=False):
+    s = r.uniform(3.0, 4.5)
+    R = base + 0.3 * s
+    ch = Chart(r, s, R - 0.6 * s)
+    ch.fail = fail
+    ch.walk(R - 0.25 * s, 3, cap_hi=R - 0.02 * s)
+    t1 = ch.bar(R - 0.15 * s, h=R)
+    ch.walk(R - 0.55 * s, 2, cap_hi=R - 0.05 * s)
+    ch.walk(R - 0.15 * s, 3, cap_hi=R - 0.03 * s)
+    i_w = ch.bar(R - 0.06 * s, h=R + 0.5 * s, l=ch.p - 0.03 * s)        # wick poke, body closes back inside
+    w_hi = ch.C[i_w][1]
+    ch.walk(R - 0.75 * s, 3, cap_hi=R - 0.05 * s)
+    ch.walk(R - 0.2 * s, 4, cap_hi=R - 0.03 * s)
+    i_bo = ch.bar(R + 0.38 * s, h=R + 0.43 * s, l=ch.p - 0.03 * s)      # full body close
+    entry = ch.C[i_bo][1]
+    ch.bar(R + 0.24 * s, h=ch.p + 0.02 * s, l=R + 0.18 * s)
+    i_rt = ch.bar(R + 0.26 * s, l=R - 0.05 * s, h=R + 0.33 * s)          # retest
+    stop = ch.C[i_rt][2] - 0.04 * s
+    i_en = ch.bar(entry + 0.14 * s, h=entry + 0.17 * s, l=ch.p - 0.02 * s)
+    ch.op("hline", 1, y=R, x0=-0.5, color=LEVEL, label=("RESISTANCE", "SUPPORT"), dashed=True, until=4)
+    ch.op("circle", 1, x=t1, y=R, size=1300)
+    ch.op("arrow", 2, x=i_w, y=w_hi, tx=i_w - 1.5, ty=w_hi + 0.35 * s, text="WICK ONLY = SKIP", color=STOP_C)
+    ch.op("arrow", 3, x=i_bo, y=R + 0.1 * s, tx=i_bo + 3, ty=R - 1.0 * s, text="BODY CLOSE = TAKE", color=TARGET_C)
+    ch.trade(entry, stop, i_en, rr=1, x0=i_bo - 0.4, entry_label=("BUY ENTRY", "SELL ENTRY"), scale=True)
+    return ch, [5, i_w, i_w + 4, i_bo + 1, i_en + 1, ch.i, ch.i]
+
+
+# ---- 12. clean traffic vs chop
+def build_chop_filter(r, base, fail=False):
+    s = r.uniform(3.0, 4.5)
+    c0 = base - 0.4 * s
+    ch = Chart(r, s, c0)
+    ch.fail = fail
+    for _ in range(12):
+        c = c0 + ch.u(-0.14, 0.14)
+        ch.bar(c, h=max(ch.p, c) + ch.u(0.15, 0.32), l=min(ch.p, c) - ch.u(0.15, 0.32))
+    arr = np.array(ch.C)
+    lo, hi = float(arr[:, 2].min()), float(arr[:, 1].max())
+    i_cl = ch.i
+    for _ in range(4):
+        c = ch.p + ch.u(0.17, 0.22)
+        ch.bar(c, h=c + ch.u(0.02, 0.05), l=ch.p - ch.u(0.01, 0.03))
+    entry = ch.C[ch.i - 1][1]
+    i_pb = ch.bar(ch.p - 0.14 * s, h=ch.p + 0.02 * s, l=ch.p - 0.19 * s)  # small pullback
+    stop = ch.C[i_pb][2] - 0.04 * s
+    i_en = ch.bar(entry + 0.12 * s, h=entry + 0.15 * s, l=ch.p - 0.02 * s)
+    ch.op("box", 1, x0=-0.5, x1=11.5, y0=lo, y1=hi, color=STOP_C, label="CHOP = SKIP", lx=-0.4, ly=hi + 0.15 * s)
+    ch.op("text", 2, x=5.5, ty=lo - 0.2 * s, text="WICKS BOTH WAYS", color=MUTED, size=22)
+    ch.op("arrow", 3, x=i_cl + 1, y=ch.C[i_cl + 1][3], tx=i_cl - 3, ty=hi + 0.65 * s, text="CLEAN TRAFFIC",
+          color=TARGET_C)
+    ch.trade(entry, stop, i_en, rr=1, x0=i_pb - 0.4, entry_label=("BUY ENTRY", "SELL ENTRY"), scale=True)
+    return ch, [6, 12, 12, i_pb, i_en + 1, ch.i, ch.i]
+
+
+# ---- 13. market structure + break of structure (concept, no trade)
+def build_structure(r, base, fail=False):
+    s = r.uniform(3.0, 4.5)
+    ch = Chart(r, s, base + 1.2 * s)
+    ch.bar(base + 1.15 * s)
+    i_ll1 = ch.walk(base + 0.45 * s, 3, last_l=base + 0.38 * s)
+    i_lh1 = ch.walk(base + 0.85 * s, 2, last_h=base + 0.92 * s)
+    i_ll2 = ch.walk(base + 0.05 * s, 3, last_l=base - 0.02 * s)
+    i_lh2 = ch.walk(base + 0.48 * s, 2, last_h=base + 0.55 * s)
+    lh2 = ch.C[i_lh2][1]
+    i_ll3 = ch.walk(base - 0.35 * s, 3, last_l=base - 0.42 * s)
+    ch.bar(lh2 - 0.15 * s)
+    i_bos = ch.bar(lh2 + 0.25 * s, h=lh2 + 0.3 * s, l=ch.p - 0.03 * s)
+    ch.walk(lh2 + 0.45 * s, 1, last_h=lh2 + 0.5 * s)
+    i_hl = ch.walk(base + 0.15 * s, 2, last_l=base + 0.08 * s)
+    i_hh2 = ch.walk(lh2 + 0.75 * s, 3, last_h=lh2 + 0.82 * s)
+    i_hl2 = ch.walk(lh2 + 0.25 * s, 2, last_l=lh2 + 0.18 * s)
+    ch.walk(lh2 + 1.0 * s, 2)
+    C = ch.C
+
+    def tag(ph, i, txt, high):
+        y = C[i][1] if high else C[i][2]
+        ch.op("text", ph, x=i, ty=y + (0.2 if high else -0.2) * s, text=txt, color=TEXT, size=24)
+
+    for i in (i_ll1, i_ll2, i_ll3):
+        tag(1, i, ("LL", "HH"), False)
+    for i in (i_lh1, i_lh2):
+        tag(1, i, ("LH", "HL"), True)
+    ch.op("hline", 2, y=lh2, x0=i_lh2 - 0.3, color=LEVEL, dashed=True,
+          label=("LAST LOWER HIGH", "LAST HIGHER LOW"), until=5)
+    ch.op("arrow", 3, x=i_bos, y=C[i_bos][3], tx=i_bos - 2.5, ty=lh2 + 0.55 * s, text="BOS", color=ACCENT)
+    ch.op("circle", 4, x=i_hl, y=C[i_hl][2], size=1600)
+    ch.op("text", 4, x=i_hl + 0.8, ty=C[i_hl][2] - 0.2 * s, text=("HIGHER LOW", "LOWER HIGH"), color=ACCENT,
+          ha="left", size=24)
+    tag(5, i_hh2, ("HH", "LL"), True)
+    tag(5, i_hl2, ("HL", "LH"), False)
+    ch.op("text", 5, x=i_hh2 - 1, ty=C[i_hh2][1] + 0.5 * s, text=("NEW UPTREND", "NEW DOWNTREND"), color=ACCENT)
+    return ch, [i_lh1 + 1, i_ll3 + 1, i_ll3 + 1, i_bos + 1, i_hl + 1, ch.i, ch.i]
+
+
+# ---- 14. the 80/80 scaling rule (trade management, no quiz)
+def build_scaling_8080(r, base, fail=False):
+    s = r.uniform(3.0, 4.5)
+    S = base - 0.5 * s
+    ch = Chart(r, s, S - 0.6 * s)
+    ch.walk(S - 0.2 * s, 3, cap_hi=S - 0.02 * s)
+    ch.walk(S - 0.5 * s, 2, cap_hi=S - 0.05 * s)
+    ch.walk(S - 0.1 * s, 2, cap_hi=S - 0.02 * s)
+    entry = S + 0.25 * s
+    i_en = ch.bar(entry, h=entry + 0.04 * s, l=ch.p - 0.03 * s)
+    stop = S - 0.35 * s
+    risk = entry - stop
+    tp = entry + risk
+    e80 = entry + 0.8 * risk
+    i_80 = ch.walk(e80, 4, last_h=e80 + 0.01 * s, cap_lo=entry + 0.05 * s, cap_hi=e80 + 0.01 * s)
+    ch.walk(entry + 0.35 * risk, 2, cap_lo=entry + 0.2 * risk)
+    i_tp = ch.walk(tp, 3, last_h=tp + 0.02 * s, cap_lo=entry + 0.3 * risk, cap_hi=tp + 0.02 * s)
+    ch.bar(tp - 0.03 * s)
+    x0 = i_en - 0.4
+    ch.op("hline", 1, y=entry, x0=x0, color=ENTRY_C, label=("BUY ENTRY", "SELL ENTRY"), until=4)
+    ch.op("hline", 2, y=stop, x0=x0, color=STOP_C, label="STOP", upto=4)
+    ch.op("hline", 2, y=tp, x0=x0, color=TARGET_C, label="1:1 TP")
+    ch.op("zone", 2, x0=x0, y0=entry, y1=tp, color=TARGET_C, alpha=0.12)
+    ch.op("zone", 2, x0=x0, y0=entry, y1=stop, color=STOP_C, alpha=0.16, upto=4)
+    ch.op("hline", 3, y=e80, x0=x0, color=SCALE_C, label="80%: CLOSE 80%")
+    ch.op("circle", 3, x=i_80, y=e80, size=1600)
+    ch.op("hline", 4, y=entry, x0=x0, color=STOP_C, label="STOP = BREAKEVEN", dashed=True)
+    ch.op("arrow", 4, x=x0 + 4.5, y=entry - 0.03 * s, tx=x0 + 4.5, ty=stop, text=("STOP MOVES UP", "STOP MOVES DOWN"),
+          color=STOP_C)
+    ch.op("circle", 5, x=i_tp, y=tp, size=1600)
+    ch.op("text", 5, x=i_tp - 2, ty=tp + 0.35 * s, text="20% RUNNER HITS 1:1", color=TARGET_C)
+    return ch, [4, i_en + 1, i_en + 1, i_80 + 1, i_80 + 3, ch.i, ch.i]
+
+
 # ================================================================ setup bank
 LBL = {4: "4  ENTRY", 5: "5  STOP + TARGET", 6: "RECAP"}
 
@@ -655,8 +888,243 @@ SETUPS = {
                    "Stop goes beyond the sweep wick. If price gets back there, the idea is wrong. Target two R.",
                    "Put the stop {opp} the sweep {wick} and aim for two R."],
         }),
+    "structure": dict(
+        name="Market Structure and Break of Structure", build=build_structure, short="Break of Structure",
+        quiz=False,
+        subtitle=("BULLISH BREAK OF STRUCTURE", "BEARISH BREAK OF STRUCTURE"),
+        labels={1: ("1  DOWNTREND", "1  UPTREND"), 2: ("2  LAST LOWER HIGH", "2  LAST HIGHER LOW"),
+                3: "3  BREAK OF STRUCTURE", 4: ("4  FIRST HIGHER LOW", "4  FIRST LOWER HIGH"),
+                5: ("5  NEW UPTREND", "5  NEW DOWNTREND"), 6: "RECAP"},
+        tags=["market structure", "break of structure"], hashtags=["#marketstructure"],
+        hooks=[
+            ("Read Market Structure in 40 Seconds",
+             "Is the trend up, down, or about to flip? Market structure tells you."),
+            ("Break of Structure Explained",
+             "One candle can tell you the trend just changed. It's called a break of structure."),
+            ("Spot a Trend Reversal Early",
+             "Trends don't end at random. Watch for this break of structure."),
+            ("Highs and Lows Tell You the Trend",
+             "Every chart shows its trend through its highs and lows. Here's how to read them."),
+        ],
+        lines={
+            "p1": ["First, read the trend. This chart makes {struct_old}. That's a {counter_trend}.",
+                   "Look at the swings. {struct_old}, one after another, means a {counter_trend}.",
+                   "Step one: label the swings. Here we have {struct_old}."],
+            "p2": ["Mark the last {swing}. While it holds, the {counter_trend} is still in charge.",
+                   "The key level is the last {swing}. That's the line to watch.",
+                   "Draw a line at the most recent {swing}. That's where the trend can break."],
+            "p3": ["Now a candle closes {beyond} that level. That's a break of structure.",
+                   "Here it is: a close {beyond} the last {swing}. Break of structure.",
+                   "Price closes {beyond} the key level. The old trend just broke."],
+            "p4": ["Next, price pulls back and makes its first {hl_new}. The old trend is over.",
+                   "Watch the pullback. It holds and prints the first {hl_new}.",
+                   "The pullback stops early and forms a {hl_new}. That confirms the shift."],
+            "p5": ["Then it pushes to a new {hh_new}. {struct_new} mean a new {trend}.",
+                   "A new {hh_new} follows. {struct_new}: the {trend} has started.",
+                   "Price makes a fresh {hh_new}. Structure has flipped. It's a new {trend}."],
+        }),
+    "sr_bounce": dict(
+        name="Support and Resistance Bounce (Two-Candle)", build=build_sr_bounce, short="S/R Bounce",
+        subtitle=("BULLISH SUPPORT BOUNCE", "BEARISH RESISTANCE REJECTION"),
+        labels={1: ("1  SUPPORT", "1  RESISTANCE"), 2: "2  REJECTION CLOSE", 3: "3  RETRACE", 4: "4  ENTRY",
+                5: "5  STOP + 1:1 TP", 6: "RECAP"},
+        tags=["support bounce", "resistance rejection"], hashtags=["#supportandresistance"],
+        hooks=[
+            ("The Two-Candle Bounce Setup",
+             "Two candles. That's all this setup needs at a key level."),
+            ("How to Trade a Rejection Close",
+             "Price keeps turning at the same level. Here's how to trade the rejection."),
+            ("Bounce Trading Made Simple",
+             "Want a clear entry at support and resistance? Use the two-candle rule."),
+            ("Stop Guessing Bounces",
+             "Don't buy every touch of a level. Wait for these two candles first."),
+        ],
+        lines={
+            "p1": ["First, mark a {base_lvl} level that price has already respected.",
+                   "Find a clean {base_lvl} level. Price has turned here before.",
+                   "Step one: draw the {base_lvl} where price already reacted."],
+            "p2": ["Candle one: price tests the level and closes strongly back {move}. That's the rejection close.",
+                   "Price tags the level, leaves a wick, and closes {move}. Candle one is the rejection.",
+                   "Here's the rejection close: a strong candle that pushes away from the level."],
+            "p3": ["Candle two: a small retrace inside the rejection candle. Don't chase.",
+                   "Then a small pullback candle. That's candle two. Stay patient.",
+                   "Let one candle pull back. That retrace sets up the entry."],
+            "p4": ["Set a stop order at the rejection candle's {edge}. When it breaks, you're {side}.",
+                   "Your entry is a break of the rejection candle's {edge}. Go {side}.",
+                   "Place the order just past the rejection candle's {edge}. Triggered means {side}."],
+            "p5": ["Stop just {opp} the retrace candle. Target one to one, and close 80 percent at 80 percent of the way.",
+                   "Stop goes {opp} the retrace candle's {wick}. One to one target, scaling out with the 80 80 rule.",
+                   "Stop {opp} candle two, target one to one. Take 80 percent off at 80 percent of the move."],
+        }),
+    "trendline_bounce": dict(
+        name="Trendline Bounce (Two-Candle)", build=build_trendline_bounce, short="Trendline Bounce",
+        subtitle=("BULLISH TRENDLINE BOUNCE", "BEARISH TRENDLINE BOUNCE"),
+        labels={1: "1  TRENDLINE", 2: "2  REJECTION CLOSE", 3: "3  RETRACE", 4: "4  ENTRY",
+                5: "5  STOP + 1:1 TP", 6: "RECAP"},
+        tags=["trendline bounce", "trendline trading"], hashtags=["#trendline"],
+        hooks=[
+            ("Trade the Trendline Bounce",
+             "Trendlines aren't just for breakouts. Here's how to trade the bounce."),
+            ("The Third Touch Setup",
+             "Two touches draw the line. The third touch is the trade."),
+            ("Join the Trend Without Chasing",
+             "Want to join a trend without buying the top? Wait for the trendline bounce."),
+            ("Trendline Bounce in 40 Seconds",
+             "Here's the trendline bounce, step by step, in 40 seconds."),
+        ],
+        lines={
+            "p1": ["Draw a {tl_dir} trendline through at least two {tl_pts}. That's your trend.",
+                   "Connect two {tl_pts} with a {tl_dir} trendline. Two touches make it valid.",
+                   "Step one: a {tl_dir} trendline with two clean touches."],
+            "p2": ["On the next touch, look for a rejection close: the candle tags the line and closes {move}.",
+                   "Price comes back to the line and rejects it. That's candle one.",
+                   "Here's the third touch. A wick into the line, then a close {move}."],
+            "p3": ["Then a small retrace candle. That's candle two. Stay patient.",
+                   "Candle two pulls back a little. No chasing.",
+                   "Let one small candle retrace before you act."],
+            "p4": ["Set a stop order at the rejection candle's {edge}. When it breaks, you're {side}.",
+                   "Enter {side} when price breaks the rejection candle's {edge}.",
+                   "Your trigger is a break of the rejection candle's {edge}. Go {side}."],
+            "p5": ["Stop just {opp} the retrace candle. Target one to one, and close 80 percent at 80 percent of the way.",
+                   "Stop goes {opp} candle two. One to one target, with the 80 80 rule to scale out.",
+                   "Stop {opp} the retrace, target one to one. Take most of it off at 80 percent."],
+        }),
+    "body_close": dict(
+        name="Wick Poke vs Body Close", build=build_body_close, short="Body Close Rule",
+        subtitle=("BULLISH: WICK VS BODY CLOSE", "BEARISH: WICK VS BODY CLOSE"),
+        labels={1: ("1  RESISTANCE", "1  SUPPORT"), 2: "2  WICK POKE = SKIP", 3: "3  BODY CLOSE = TAKE",
+                4: "4  RETEST + ENTRY", 5: "5  STOP + 1:1 TP", 6: "RECAP"},
+        tags=["fake breakout", "body close"], hashtags=["#candleclose"],
+        hooks=[
+            ("Wick or Body? Know the Difference",
+             "A wick through the level isn't a breakout. Here's what is."),
+            ("The Body Close Rule",
+             "This one rule filters out most fake breakouts. Wait for the body close."),
+            ("Fakeout or Real Breakout?",
+             "Two breakouts, same level. One is a trap. Can you tell which?"),
+            ("Stop Getting Trapped by Wicks",
+             "Got trapped by a wick again? Use the body close rule."),
+        ],
+        lines={
+            "p1": ["Here's the {old_lvl} level. Everyone is watching for the breakout.",
+                   "Price keeps stalling at this {old_lvl}. Mark it.",
+                   "Step one: a clear {old_lvl} level with multiple touches."],
+            "p2": ["First, a wick pokes {beyond} it, but the body closes back inside. That's a fakeout. Skip it.",
+                   "Here's the trap: only a wick gets {beyond} the level. No body close means no trade.",
+                   "A wick pokes through, then price snaps back. Wick only means skip."],
+            "p3": ["Then a full 15 minute candle body closes {beyond} the level. That's a real breakout.",
+                   "Now a whole candle body closes {beyond} the level on the 15 minute chart. That one counts.",
+                   "This time the body closes {beyond} the level. That's the breakout to take."],
+            "p4": ["Wait for the retest. Your entry is the breakout candle's {edge}.",
+                   "Let price retest, then enter {side} on a break of the breakout candle's {edge}.",
+                   "After the retest, go {side} as price clears the breakout candle's {edge}."],
+            "p5": ["Stop just {opp} the retest {wick}. Target one to one, and take 80 percent off at 80 percent.",
+                   "Stop goes {opp} the retest. One to one target, scaling out with the 80 80 rule.",
+                   "Stop {opp} the retest candle, target one to one."],
+        }),
+    "impulse": dict(
+        name="Impulse Breakout (Live Break)", build=build_impulse, short="Impulse Breakout",
+        subtitle=("BULLISH IMPULSE BREAKOUT", "BEARISH IMPULSE BREAKOUT"),
+        labels={1: "1  S/R ZONE", 2: "2  MOMENTUM CLOSE", 3: "3  LIVE BREAK", 4: "4  ENTRY",
+                5: "5  TIGHT STOP + 1:1", 6: "RECAP"},
+        tags=["impulse breakout", "momentum trading"], hashtags=["#momentum"],
+        hooks=[
+            ("Trade Momentum Without Waiting",
+             "Some breakouts never come back for a retest. Here's how to catch them."),
+            ("The Impulse Breakout",
+             "When momentum is strong, the retest may never come. Trade the live break."),
+            ("Catch the Move as It Happens",
+             "This entry happens while the candle is still forming. It's called a live break."),
+            ("Impulse Breakout in 40 Seconds",
+             "Here's the impulse breakout with a tight stop, in 40 seconds."),
+        ],
+        lines={
+            "p1": ["Mark the zone price keeps failing to break. It's been stuck {opp} it.",
+                   "Find the S R zone. Price has been capped there.",
+                   "Step one: a clear zone price hasn't been able to clear."],
+            "p2": ["Then a momentum candle: a big body that closes {beyond} the zone in one push.",
+                   "Here comes momentum. One strong candle closes {beyond} the zone.",
+                   "A big momentum candle closes {beyond} the zone. Buyers and sellers just picked a side."],
+            "p3": ["The next candle breaks the momentum candle's {edge} while it's still forming. That's the live break.",
+                   "Watch the current candle. It breaks the momentum candle's {edge} live.",
+                   "No pullback. The very next candle pushes past the momentum candle's {edge}."],
+            "p4": ["Enter {side} right at the momentum candle's {edge}. No waiting for a retest.",
+                   "Your entry is the break of the momentum candle's {edge}. Go {side}.",
+                   "Go {side} on the live break. Speed matters here."],
+            "p5": ["Keep the stop tight, just {opp} the current candle. Target one to one and scale out at 80 percent.",
+                   "Tight stop {opp} the live candle's {wick}. One to one target with the 80 80 rule.",
+                   "Stop just {opp} the current candle. If momentum fails, you're out small."],
+        }),
+    "chop_filter": dict(
+        name="Clean Traffic vs Chop", build=build_chop_filter, short="Clean vs Chop",
+        subtitle=("CLEAN TRAFFIC VS CHOP", "CLEAN TRAFFIC VS CHOP"),
+        labels={1: "1  CHOP", 2: "2  SKIP IT", 3: "3  CLEAN TRAFFIC", 4: "4  ENTRY", 5: "5  STOP + 1:1 TP",
+                6: "RECAP"},
+        tags=["choppy market", "trend trading"], hashtags=["#choppymarket"],
+        hooks=[
+            ("When NOT to Trade",
+             "The best trade is sometimes no trade. Here's how to spot chop."),
+            ("Clean Traffic vs Chop",
+             "Same setup, two different markets. One pays, one eats your stop."),
+            ("Stop Trading the Chop",
+             "If your stops keep getting hit, you might be trading chop."),
+            ("The Chop Filter in 40 Seconds",
+             "One quick filter that keeps you out of messy markets."),
+        ],
+        lines={
+            "p1": ["This is chop. Candles overlap and wicks stick out both ways.",
+                   "See this mess? Overlapping candles, long wicks, no direction. That's chop.",
+                   "Step one: recognize chop. Price goes nowhere and wicks both ways."],
+            "p2": ["No clean levels and no direction. Skip it. Chop eats your stop.",
+                   "Setups in chop fail a lot. The filter says skip.",
+                   "Sit on your hands here. Chop isn't worth the risk."],
+            "p3": ["Now clean traffic: candles stack {move} in one direction with small wicks.",
+                   "Here's clean traffic. Candle after candle moves {move} with little overlap.",
+                   "Price breaks out of the chop and moves {move} cleanly."],
+            "p4": ["Enter {side} when price breaks the last {edge} after a small pullback.",
+                   "Wait for one pullback candle, then go {side} on a break of the last {edge}.",
+                   "After a small pause, the break of the last {edge} is your {side} entry."],
+            "p5": ["Stop just {opp} the pullback. Target one to one, scaling out 80 percent at 80 percent.",
+                   "Stop goes {opp} the pullback candle. One to one target.",
+                   "Stop {opp} the pullback, target one to one, with the 80 80 rule."],
+        }),
+    "scaling_8080": dict(
+        name="The 80/80 Scaling Rule", build=build_scaling_8080, short="80/80 Rule", quiz=False,
+        subtitle=("THE 80/80 SCALING RULE", "THE 80/80 SCALING RULE"),
+        labels={1: "1  THE ENTRY", 2: "2  STOP + 1:1 TARGET", 3: "3  80% OF THE WAY", 4: "4  STOP TO BREAKEVEN",
+                5: "5  RUNNER TO 1:1", 6: "RECAP"},
+        tags=["take profit strategy", "scaling out"], hashtags=["#riskmanagement"],
+        hooks=[
+            ("The 80/80 Rule for Taking Profit",
+             "Most traders don't lose on entries. They lose on exits. Here's the 80 80 rule."),
+            ("Stop Giving Back Your Gains",
+             "Ever watch a winner turn into a loser? The 80 80 rule helps with that."),
+            ("How to Scale Out of a Trade",
+             "Here's a simple way to take profit and protect the rest."),
+            ("When to Move Your Stop to Breakeven",
+             "When should you move your stop to breakeven? Use the 80 80 rule."),
+        ],
+        lines={
+            "p1": ["You're in a {side} trade. Now the real skill is managing it.",
+                   "The entry is done. Here's how to manage the trade.",
+                   "Step one: you're in {side}. Now plan your exit."],
+            "p2": ["Stop goes {opp} the setup. Target is one to one, the same distance as your risk.",
+                   "Set your stop and a one to one target. Reward equals risk.",
+                   "One R of risk, one R of target. That's one to one."],
+            "p3": ["When price gets 80 percent of the way to the target, close 80 percent of your position.",
+                   "At 80 percent of the move, take 80 percent off the table.",
+                   "Here's the first 80: price covers 80 percent of the distance. Close 80 percent."],
+            "p4": ["Then move your stop to breakeven. The runner is now protected, apart from fees and slippage.",
+                   "Second step: stop to breakeven. A pullback can't turn this into a full loss.",
+                   "Move the stop to your entry. Now the last part rides with no extra risk, apart from slippage."],
+            "p5": ["Let the last 20 percent run to the one to one target. Most of the move is already banked.",
+                   "The 20 percent runner reaches the one to one target.",
+                   "The runner hits the target. Most of the gain was locked in early."],
+        }),
 }
-ROTATION = ["fakeout", "sr_flip", "trendline", "flag", "orb", "sweep"]   # evening slot, one per day
+# evening slot, one per day (13-day cycle)
+ROTATION = ["fakeout", "structure", "sr_flip", "sr_bounce", "trendline", "trendline_bounce", "flag",
+            "body_close", "orb", "impulse", "sweep", "chop_filter", "scaling_8080"]
 
 
 def pick_setup(rng):
@@ -882,6 +1350,34 @@ SEO = {
         tags=["liquidity sweep", "stop hunt", "smart money concepts", "liquidity grab", "SMC trading",
               "equal highs", "equal lows", "stop loss hunting"],
         hashtags=["#liquiditysweep", "#stophunt", "#smartmoney", "#smc"]),
+    "structure": dict(
+        tags=["market structure", "break of structure", "BOS trading", "higher highs higher lows",
+              "lower highs lower lows", "trend reversal", "how to read market structure", "smart money concepts"],
+        hashtags=["#marketstructure", "#breakofstructure", "#bos", "#trendreversal"]),
+    "sr_bounce": dict(
+        tags=["support bounce", "resistance rejection", "support and resistance", "rejection candle",
+              "two candle strategy", "bounce trading", "price rejection", "support and resistance strategy"],
+        hashtags=["#supportandresistance", "#rejection", "#bouncetrade", "#keylevels"]),
+    "trendline_bounce": dict(
+        tags=["trendline bounce", "trendline trading", "trendline strategy", "trend continuation",
+              "how to draw trendlines", "rejection candle", "trend trading", "two candle strategy"],
+        hashtags=["#trendline", "#trendlinebounce", "#trendtrading", "#pullback"]),
+    "impulse": dict(
+        tags=["impulse breakout", "momentum trading", "momentum candle", "live break", "breakout trading",
+              "momentum breakout strategy", "scalping", "day trading strategy"],
+        hashtags=["#momentum", "#impulse", "#breakout", "#scalping"]),
+    "body_close": dict(
+        tags=["fake breakout", "false breakout", "body close", "candle close confirmation", "wick vs body",
+              "breakout confirmation", "15 minute chart", "breakout trading"],
+        hashtags=["#fakeout", "#breakout", "#candleclose", "#confirmation"]),
+    "chop_filter": dict(
+        tags=["choppy market", "consolidation", "trend trading", "when not to trade", "clean price action",
+              "trading filter", "sideways market", "trading discipline"],
+        hashtags=["#choppymarket", "#tradingdiscipline", "#trendtrading", "#consolidation"]),
+    "scaling_8080": dict(
+        tags=["take profit strategy", "scaling out", "partial profits", "move stop to breakeven",
+              "trade management", "risk management", "risk reward", "exit strategy"],
+        hashtags=["#riskmanagement", "#trademanagement", "#takeprofit", "#breakeven"]),
 }
 COMMON_HASHTAGS = ["#priceaction", "#daytrading", "#tradingstrategy", "#technicalanalysis",
                    "#tradingforbeginners", "#chartpatterns", "#forex", "#stocks", "#crypto", "#trendingshorts"]
@@ -933,6 +1429,27 @@ def caption_timeline(seg, durs):
     return tl
 
 
+def _spread(ys, gap):
+    """Push label positions apart so no two are closer than `gap` (data units)."""
+    order = sorted(range(len(ys)), key=lambda i: ys[i])
+    y = [ys[i] for i in order]
+    for _ in range(60):
+        moved = False
+        for a in range(len(y) - 1):
+            d = y[a + 1] - y[a]
+            if d < gap:
+                push = (gap - d) / 2
+                y[a] -= push
+                y[a + 1] += push
+                moved = True
+        if not moved:
+            break
+    out = [0.0] * len(ys)
+    for k, i in enumerate(order):
+        out[i] = y[k]
+    return out
+
+
 def draw_chart(ax, D, k, pi, label):
     C, n, bull, s = D["C"], D["n"], D["bull"], D["span"]
 
@@ -949,7 +1466,7 @@ def draw_chart(ax, D, k, pi, label):
     right = n + 7.8
     tag = dict(fontsize=24, fontweight="bold", va="center", zorder=8,
                bbox=dict(boxstyle="round,pad=0.25", fc=BG, ec="none", alpha=0.85))
-    ops = [o for o in D["ops"] if o["phase"] <= pi]
+    ops = [o for o in D["ops"] if o["phase"] <= pi < o.get("upto", 99)]
 
     for o in ops:  # background layers
         if o["kind"] == "zone":
@@ -972,6 +1489,7 @@ def draw_chart(ax, D, k, pi, label):
         ax.bar(x, np.maximum(np.abs(cl - op_), s * 0.012), bottom=np.minimum(op_, cl),
                width=0.66, color=col, zorder=4)
 
+    pending = []   # right-edge labels, spaced out at the end
     for o in ops:  # lines, markers, labels
         kind = o["kind"]
         if kind == "hline":
@@ -982,7 +1500,7 @@ def draw_chart(ax, D, k, pi, label):
             if "labels" in o:
                 text = [t for ph, t in o["labels"] if ph <= pi][-1]
             if text and pi < o.get("until", 99):
-                ax.text(right, o["y"], pick(text), color=o["color"], ha="right", **tag)
+                pending.append((o.get("ly", o["y"]), pick(text), o["color"]))
         elif kind == "circle":
             ax.scatter([o["x"]], [o["y"]], s=o.get("size", 2600), facecolors="none",
                        edgecolors=ACCENT, lw=4, zorder=7)
@@ -995,8 +1513,13 @@ def draw_chart(ax, D, k, pi, label):
                         fontsize=26, fontweight="bold", ha="center", va="center", zorder=9,
                         arrowprops=dict(arrowstyle="-|>", color=c, lw=3, mutation_scale=30))
 
+    if pending:
+        px = max(ax.get_window_extent().height, 1.0)
+        gap = 46.0 * (D["yhi"] - D["ylo"]) / px
+        for (_, t_, c_), yy in zip(pending, _spread([q[0] for q in pending], gap)):
+            ax.text(right, yy, t_, color=c_, ha="right", **tag)
     if label:
-        ax.text(0.02, 0.975, label, transform=ax.transAxes, color=ACCENT, fontsize=32,
+        ax.text(0.02, 0.975, pick(label), transform=ax.transAxes, color=ACCENT, fontsize=32,
                 fontweight="bold", va="top", ha="left", zorder=9)
     ax.text(0.98, 0.015, "Illustrative example", transform=ax.transAxes, color=MUTED,
             fontsize=18, ha="right", va="bottom", zorder=9)
@@ -1101,6 +1624,11 @@ QUIZ = dict(
         "flag": "Strong move {dir}, a tight flag, then a breakout. We went {side} on the breakout candle.",
         "orb": "Price broke the opening range {edge}, retested it, and we went {side}.",
         "sweep": "Price swept the equal {wick}s, reclaimed the level, and we went {side}.",
+        "sr_bounce": "Price rejected {base_lvl}, retraced for one candle, and we went {side} on the break.",
+        "trendline_bounce": "Price bounced off the {tl_dir} trendline, retraced one candle, and we went {side}.",
+        "impulse": "A momentum candle closed {beyond} the zone, the next candle broke its {edge}, and we went {side}.",
+        "body_close": "We skipped the wick poke, waited for a full body close {beyond} the level, and went {side}.",
+        "chop_filter": "We skipped the chop, waited for clean candles, and went {side} after the pullback.",
     },
     question=[
         "Does it hit the target, or the stop? A for target, B for stop. Answer in three.",
@@ -1109,7 +1637,7 @@ QUIZ = dict(
     ],
     reveal_win=[
         "Answer A. The level held, and price ran to the target.",
-        "It's A. Clean follow-through, all the way to two R.",
+        "It's A. Clean follow-through, all the way to the target.",
         "A! Price kept going and hit the target.",
     ],
     reveal_fail=[
@@ -1196,6 +1724,9 @@ def main():
     quiz = fmt == "quiz"
     setup_id, direction = pick_setup(rng)
     setup, d = SETUPS[setup_id], DIRS[direction]
+    if quiz and not setup.get("quiz", True):
+        print("No quiz version of", setup_id, "- making a lesson instead.")
+        quiz, fmt = False, "lesson"
     subtitle = setup["subtitle"][0 if direction == "bull" else 1]
     print("Format:", fmt, "| setup:", setup_id, "| direction:", direction)
 
