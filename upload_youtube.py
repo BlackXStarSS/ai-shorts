@@ -56,7 +56,7 @@ def main():
             "categoryId": "27",  # Education
         },
         "status": {
-            "privacyStatus": os.environ.get("YT_PRIVACY") or "private",
+            "privacyStatus": (os.environ.get("YT_PRIVACY") or "private").strip().lower(),
             "selfDeclaredMadeForKids": False,
             "containsSyntheticMedia": False,  # non-realistic chart drawing; AI use is stated in the description
         },
@@ -68,8 +68,14 @@ def main():
     while response is None:
         _, response = request.next_chunk()
     url = "https://youtube.com/shorts/" + response["id"]
-    print("Uploaded:", url)
-    summary("## ✅ Uploaded to YouTube (private)\n" + url + "\n\nThis copy is locked private by YouTube (unverified app). To post publicly, download the video from Artifacts below and upload it in YouTube Studio yourself.")
+    status = (response.get("status") or {}).get("privacyStatus") or body["status"]["privacyStatus"]
+    print("Uploaded:", url, "(" + status + ")")
+    if status == "public":
+        note = "Open the link in a private/incognito window to check it plays for everyone."
+    else:
+        note = ("Uploaded as " + status + ". To post it publicly, set the YT_PRIVACY variable to public, "
+                "or upload the video from Artifacts below in YouTube Studio yourself.")
+    summary("## ✅ Uploaded to YouTube (" + status + ")\n" + url + "\n\n" + note)
 
 
 def summary(text):
