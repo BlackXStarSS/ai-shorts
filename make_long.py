@@ -570,6 +570,24 @@ def ai_rewrite(lesson):
 
 
 # ================================================================ drawing
+def _default_steps(setup_id):
+    """Panel steps for a chart scene with no panel list: taken from that setup's own step labels."""
+    if setup_id == "breakout_retest":
+        return BR_STEPS
+    labels = ms.SETUPS[setup_id]["labels"]
+    out = []
+    for k in range(1, 6):
+        lab = labels.get(k)
+        if lab is None:
+            continue
+        if isinstance(lab, tuple):
+            lab = tuple(re.sub(r"^\d+\s+", "", x).title() for x in lab)
+        else:
+            lab = re.sub(r"^\d+\s+", "", lab).title()
+        out.append(lab)
+    return out or BR_STEPS
+
+
 def esc(t):
     """Matplotlib treats a pair of $ signs as maths; escape them so prices show as text."""
     return t.replace("$", r"\$")
@@ -689,7 +707,7 @@ class LongCanvas:
             if scene.get("panel_mode") == "title":
                 self._title_panel()
             else:
-                steps = scene.get("panel") or BR_STEPS
+                steps = scene.get("panel") or _default_steps(scene["setup"])
                 self._steps([_pick(x, bull) for x in steps], step)
         elif kind == "cards":
             self._cards(scene, st)
@@ -746,7 +764,7 @@ class LongCanvas:
 
     def _heading(self, f, text):
         f.cla(); f.set_axis_off(); f.set_xlim(0, 1); f.set_ylim(0, 1)
-        f.text(0.0, 0.95, text.upper(), color=ACCENT, fontsize=50, fontweight="bold", va="center")
+        f.text(0.0, 0.95, esc(text.upper()), color=ACCENT, fontsize=50, fontweight="bold", va="center")
         f.hlines(0.875, 0.0, 0.12, colors=ACCENT, lw=6)
 
     def _compare(self, scene, st):

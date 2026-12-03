@@ -53,13 +53,12 @@ course code:
 A 3 PM run posts the next lesson of that day's track that hasn't been posted yet. If that track has nothing
 new ready, it uses another track. If nothing at all is ready, it skips safely.
 
-**Built so far:** 38 lessons, enough for every day from Mon Dec 7, 2026 to Sun Jan 10, 2027
-(A-01..A-16, B-01..B-15, B-26, C-01..C-06). Week 1 lessons are in `lessons_course.py`; weeks 2-5 are in
-`lessons_part_a1.py`, `lessons_part_a2.py`, `lessons_part_b1.py`, `lessons_part_b2.py`, `lessons_part_c1.py`
-(they need `lesson_tools.py`). Pattern charts and big labelled candles are drawn by `patterns.py`.
+**Built so far:** 66 lessons, enough for one new lesson every day from Fri Dec 4, 2026 to Thu Feb 4, 2027
+(A-01..A-28, B-01..B-28, C-01..C-10). Week 1 lessons are in `lessons_course.py`; the rest are in
+`lessons_part_a1..a4.py`, `lessons_part_b1..b4.py` and `lessons_part_c1..c2.py` (they need `lesson_tools.py`).
+Pattern charts and big labelled candles are drawn by `patterns.py`; the channel logo is `assets/watermark.png`.
 
-**The 3 PM timer is ON** and starts on **Monday Dec 7, 2026** (repo variable `LONG_START` can change the
-date). Before that date the scheduled run skips without posting. Scheduled lessons upload as `private`
+**The 3 PM timer is ON** and starts on the date in the repo variable `LONG_START` (set to 2026-12-04). Before that date the scheduled run skips without posting. Scheduled lessons upload as `private`
 unless you add the repo variable `LONG_PRIVACY` = `public`.
 
 New picture types for lessons without charts: **comparison tables** that fill in row by row, and

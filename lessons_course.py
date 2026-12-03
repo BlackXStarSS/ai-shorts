@@ -2289,8 +2289,13 @@ from lessons_part_a2 import LESSONS as _A2  # noqa: E402  A-11 .. A-16
 from lessons_part_b1 import LESSONS as _B1  # noqa: E402  B-04 .. B-09
 from lessons_part_b2 import LESSONS as _B2  # noqa: E402  B-10 .. B-15
 from lessons_part_c1 import LESSONS as _C1  # noqa: E402  C-02 .. C-06
+from lessons_part_a3 import LESSONS as _A3  # noqa: E402  A-17 .. A-22
+from lessons_part_a4 import LESSONS as _A4  # noqa: E402  A-23 .. A-28
+from lessons_part_b3 import LESSONS as _B3  # noqa: E402  B-16 .. B-21
+from lessons_part_b4 import LESSONS as _B4  # noqa: E402  B-22 .. B-25, B-27, B-28
+from lessons_part_c2 import LESSONS as _C2  # noqa: E402  C-07 .. C-10
 
-for _part in (_A1, _A2, _B1, _B2, _C1):
+for _part in (_A1, _A2, _B1, _B2, _C1, _A3, _A4, _B3, _B4, _C2):
     for _k in _part:
         if _k in COURSE_LESSONS:
             raise ValueError("Lesson id used twice: " + _k)
