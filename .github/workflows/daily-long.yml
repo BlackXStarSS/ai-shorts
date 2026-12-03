@@ -36,6 +36,18 @@ on:
           - a14_timeframes_scale
           - a15_gaps_volume
           - a16_using_your_charts
+          - a17_market_orders_limit_orders
+          - a18_stop_orders_stop_market
+          - a19_bracket_oco_orders
+          - a20_going_long_going_short
+          - a21_stop_loss_take_profit
+          - a22_risk_per_trade_position
+          - a23_ticks_points_real_profit
+          - a24_margin_calls_planned_actual
+          - a25_demo_trading_no_trade
+          - a26_scalping_day_trading_position
+          - a27_moving_averages_sma_ema
+          - a28_popular_ema_setups_9
           - b01_support_resistance
           - b02_supply_demand
           - b03_trendlines_channels
@@ -51,13 +63,29 @@ on:
           - b13_double_top_bottom
           - b14_triple_top_bottom
           - b15_head_and_shoulders
+          - b16_triangles_ascending_descending_symmetrical
+          - b17_flags_pennants
+          - b18_rising_falling_wedges
+          - b19_rectangles_continuation_reversal
+          - b20_cup_handle
+          - b21_rounding_tops_bottoms
+          - b22_broadening_formations_diamonds
+          - b23_v_shaped_island_reversals
+          - b24_measured_moves
+          - b25_bump_run_adam_eve
           - breakout_retest_masterclass
+          - b27_opening_range_initial_balance
+          - b28_previous_day_high_low
           - c01_fixed_vs_percent_risk
           - c02_r_multiples_expectancy
           - c03_breakeven_winrate_slippage
           - c04_daily_weekly_loss_limits
           - c05_max_trailing_drawdown
           - c06_risk_of_ruin_correlation
+          - c07_partial_exits_trailing_stops
+          - c08_losing_streaks_capital_protection
+          - c09_journal_pre_market_checklist
+          - c10_fomo_revenge_trading_overtrading
       privacy:
         description: "Visibility on YouTube (keep private until you have watched it)"
         type: choice
