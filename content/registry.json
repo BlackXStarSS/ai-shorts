@@ -1,0 +1,16 @@
+[
+ {
+  "date": "2026-12-03T01:10:05Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "breakout_retest_masterclass",
+  "title": "Breakout and Retest Strategy Explained Step by Step",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 11 chapters, built-in for the rest",
+  "script_hash": "ba9f542826bf6dbf",
+  "seed": 730308561,
+  "seconds": 717.3,
+  "youtube_id": "-Evb_b4beHE",
+  "privacy": "private",
+  "run": "1"
+ }
+]
