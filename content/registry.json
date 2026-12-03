@@ -57,5 +57,19 @@
   "youtube_id": "PPSDN2jxAWY",
   "privacy": "private",
   "run": "3"
+ },
+ {
+  "date": "2026-12-03T06:30:43Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a01_trading_vs_investing",
+  "title": "Trading vs Investing: What's the Difference, and Who Moves the Market?",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 13 of 14 chapters, built-in for the rest",
+  "script_hash": "c0e7514815eee15e",
+  "seed": 824584308,
+  "seconds": 676.1,
+  "youtube_id": "HO87DLczRvQ",
+  "privacy": "private",
+  "run": "4"
  }
 ]
