@@ -49,15 +49,15 @@ COURSE_LESSONS = {
         scenes=[
             dict(id="intro", chapter="Intro", kind="chart", setup="structure", dir="bull", panel_mode="title",
                  segs=[
-                     dict(phase=1, say="Welcome to Start Here, the very first lesson of the ShinobiMaster Trading "
+                     dict(phase=1, ops=0, label="AN EXAMPLE PRICE CHART", say="Welcome to Start Here, the very first lesson of the ShinobiMaster Trading "
                                        "Academy. If you have never placed a trade before, you're in the right place."),
-                     dict(phase=2, say="Look at this example chart. Price falls for a while, and then it starts to "
-                                       "turn around."),
-                     dict(phase=4, say="Some people only care about where a chart like this ends up years from now. "
+                     dict(phase=2, ops=0, label="AN EXAMPLE PRICE CHART", say="Look at this example chart. Price goes down for a while, then turns and "
+                                       "starts climbing. Charts like this are just prices drawn over time."),
+                     dict(phase=4, ops=0, label="AN EXAMPLE PRICE CHART", say="Some people only care about where a chart like this ends up years from now. "
                                        "Other people try to catch each swing along the way."),
-                     dict(phase=5, say="The first group are investors. The second group are traders. It's the same "
+                     dict(phase=5, ops=0, label="AN EXAMPLE PRICE CHART", say="The first group are investors. The second group are traders. It's the same "
                                        "market, but they are doing very different jobs."),
-                     dict(phase=5, say="In this lesson you'll learn the difference between the two, who else is "
+                     dict(phase=5, ops=0, label="AN EXAMPLE PRICE CHART", say="In this lesson you'll learn the difference between the two, who else is "
                                        "buying and selling in the market, and why that matters for you. No "
                                        "experience needed. We start from zero."),
                  ]),
@@ -622,13 +622,13 @@ COURSE_LESSONS = {
         scenes=[
             dict(id="intro", chapter="Intro", kind="chart", setup="impulse", dir="bull", panel_mode="title",
                  segs=[
-                     dict(phase=1, label="AN EXAMPLE PRICE CHART",
+                     dict(phase=1, ops=0, label="AN EXAMPLE PRICE CHART",
                           say="Welcome back to Start Here. In lesson one, you learned the difference between "
                               "trading and investing."),
-                     dict(phase=3, label="AN EXAMPLE PRICE CHART",
+                     dict(phase=3, ops=0, label="AN EXAMPLE PRICE CHART",
                           say="Today's question is simple. When people say they're trading or investing, what are "
                               "they actually buying?"),
-                     dict(phase=3, candles=6, ops=3, label="AN EXAMPLE PRICE CHART",
+                     dict(phase=3, candles=6, ops=0, label="AN EXAMPLE PRICE CHART",
                           say="We'll look at three of the most common answers: stocks, ETFs and bonds. You'll learn "
                               "what each one is, how people make or lose money with it, and how traders use it."),
                  ]),
