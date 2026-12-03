@@ -845,11 +845,39 @@ class LongCanvas:
                          bbox=dict(boxstyle="round,pad=0.4", fc=BG, ec=ACCENT, lw=3, alpha=0.92))
 
     def chapter_card(self, n, chapter):
+        """Chapter title card. Long titles shrink to fit, then split onto two lines - never off screen."""
         f = self.card
         f.clf()
-        f.text(0.5, 0.60, "CHAPTER " + str(n), color=MUTED, fontsize=34, fontweight="bold", ha="center", va="center")
-        f.text(0.5, 0.48, chapter.upper(), color=TEXT, fontsize=84, fontweight="bold", ha="center", va="center")
-        f.add_artist(Rectangle((0.44, 0.39), 0.12, 0.008, transform=f.transFigure, color=ACCENT))
+        title = chapter.upper()
+        r = f.canvas.get_renderer()
+        max_w = LW * 0.90
+
+        def width(text, size):
+            t = f.text(0, 0, text, fontsize=size, fontweight="bold")
+            w = t.get_window_extent(renderer=r).width
+            t.remove()
+            return w
+
+        size, lines = 84, [title]
+        while size > 60 and width(title, size) > max_w:
+            size -= 4
+        if width(title, size) > max_w:              # still too wide: two lines
+            words = title.split()
+            best = None
+            for k in range(1, len(words)):
+                a, b = " ".join(words[:k]), " ".join(words[k:])
+                wmax = max(width(a, 76), width(b, 76))
+                if best is None or wmax < best[0]:
+                    best = (wmax, [a, b])
+            lines, size = best[1], 76
+            while size > 44 and max(width(x, size) for x in lines) > max_w:
+                size -= 4
+        two = len(lines) == 2
+        f.text(0.5, 0.67 if two else 0.60, "CHAPTER " + str(n), color=MUTED, fontsize=34, fontweight="bold",
+               ha="center", va="center")
+        f.text(0.5, 0.50 if two else 0.48, "\n".join(lines), color=TEXT, fontsize=size, fontweight="bold",
+               ha="center", va="center", linespacing=1.1)
+        f.add_artist(Rectangle((0.44, 0.31 if two else 0.39), 0.12, 0.008, transform=f.transFigure, color=ACCENT))
         f.text(0.5, 0.12, self.lesson["title"].upper(), color=MUTED, fontsize=22, fontweight="bold",
                ha="center", va="center")
         f.canvas.draw()
