@@ -19,6 +19,22 @@ PLAYLISTS = {
                                   "you've learned." + DISCLAIMER,
     "Start Here: Trading From Zero": "New to trading? Start here. Short, simple lessons on how markets, "
                                      "charts and risk work, in order." + DISCLAIMER,
+    "Candlestick Patterns": "Single, two and three-candle patterns, explained in context." + DISCLAIMER,
+    "Indicators & Tools": "Moving averages, VWAP, RSI, MACD, ATR, Bollinger Bands and more, with their "
+                          "limits." + DISCLAIMER,
+    "Futures Trading": "How futures work: contracts, tick values, margin, sessions and position sizing. "
+                       "Always check current exchange specifications." + DISCLAIMER,
+    "Smart Money & Order Flow": "Liquidity, fair value gaps, order blocks, volume profile and order flow, "
+                                "with their limits." + DISCLAIMER,
+    "Risk & Trading Psychology": "Position sizing, R multiples, loss limits, drawdowns and the trading "
+                                 "mindset." + DISCLAIMER,
+    "Markets Beyond the Chart": "Intermarket analysis, sentiment, seasonality, macro and fundamentals." + DISCLAIMER,
+    "Pro Lab: Backtesting & Algo": "Backtesting, statistics, biases, Pine Script and automated trading "
+                                   "systems." + DISCLAIMER,
+    "Advanced Methods: Harmonics, Elliott & Wyckoff": "Harmonic patterns, Elliott Wave, Wyckoff and "
+                                                      "alternative charts." + DISCLAIMER,
+    "Options & Pro Strategies": "Options income, volatility, hedging and pairs trading, explained "
+                                "carefully." + DISCLAIMER,
 }
 
 # which playlist(s) each video goes into
@@ -31,6 +47,8 @@ LONG_DEFAULT = ["Price Action Masterclass"]
 
 def targets(meta, kind):
     if kind == "long":
+        if meta.get("playlist_name"):            # set per lesson in make_long.py / lessons_course.py
+            return [meta["playlist_name"]]
         return LONG_BY_LESSON.get(meta.get("lesson") or meta.get("lesson_id"), LONG_DEFAULT)
     if meta.get("format") == "quiz":
         return QUIZ

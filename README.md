@@ -49,7 +49,8 @@ TikTok is postponed. The code can also make a 60+ second TikTok cut of each less
 add a repo **Variable** named `TIKTOK_VERSION` with the value `1`. Until then it is never made.
 
 ## Long lessons (16:9, 10-15 minutes)
-See **LONG_VIDEOS.md**. They are made by a separate workflow, **Long Lessons - ShinobiMaster Academy**,
+See **LONG_VIDEOS.md**. There are 177 course lessons in 3 tracks (Mon/Wed/Fri Start Here & theory,
+Tue/Thu/Sat price action, Sun risk), stored in `lessons_course.py`. They are made by a separate workflow, **Long Lessons - ShinobiMaster Academy**,
 run by hand for now, and upload as **private** until you review them.
 
 ## Two formats

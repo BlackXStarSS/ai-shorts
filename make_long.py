@@ -62,6 +62,9 @@ SOURCE = {"text": "built-in script"}
 #   chart : animated candles from a make_short builder  (segs: say, phase [, candles, ops, label])
 #   risk  : price ladder + position-size maths           (segs: say, stage, rows)
 #   quiz  : multiple choice with thinking time            (segs: say, q, stage = ask|think|answer|explain)
+#           a question with no chart/ladder shows a big "?" picture instead
+#   compare: a table that fills in row by row             (cols, rows; segs: say, rows = rows shown)
+#   flow  : boxes joined by arrows, lit up one by one     (nodes; segs: say, upto = box index)
 # "fixed": True keeps the exact wording (numbers, answers) - the AI never rewrites those scenes.
 
 BR_STEPS = ["Range", "Breakout", "Retest", "Entry", "Stop + 2R target"]
@@ -77,6 +80,7 @@ LESSONS = {
         thumb=("BREAKOUT", "& RETEST", "MASTERCLASS"),
         thumb_tag="FULL LESSON",
         level="Price Action Masterclass - beginner",
+        playlist="Price Action Masterclass", track="B", code="B-26", topics=[302],
         seo_setup="breakout_retest",
         extra_tags=["breakout and retest masterclass", "breakout and retest strategy", "breakout retest",
                     "how to trade breakouts", "trading for beginners full course"],
@@ -359,7 +363,24 @@ LESSONS = {
         ],
     ),
 }
-LESSON_ORDER = list(LESSONS)
+from lessons_course import COURSE_LESSONS  # noqa: E402  (Start Here + Price Action course lessons)
+
+LESSONS.update(COURSE_LESSONS)
+
+
+def _code_key(lid):
+    c = LESSONS[lid].get("code", "Z-999")
+    return (c[0], int(c.split("-")[1]))
+
+
+LESSON_ORDER = sorted(LESSONS, key=_code_key)
+# Mixed weekly order for the 3 PM lesson (weekday in UTC = the same day in Indianapolis at 3 PM):
+#   A = Start Here and beginner-to-advanced theory (Mon, Wed, Fri)
+#   B = price action and strategies                (Tue, Thu, Sat)
+#   C = risk, psychology and testing               (Sun)
+# If today's track has no new lesson ready, another track's next lesson is used.
+TRACK_BY_DAY = ["A", "B", "A", "B", "A", "B", "C"]
+TRACK_NAMES = {"A": "Start Here / theory", "B": "Price action & strategies", "C": "Risk & psychology"}
 
 
 # ================================================================ helpers
@@ -642,14 +663,14 @@ class LongCanvas:
         p = self._panel_box()
         p.text(0.5, 0.62, "\n".join(self.lesson["thumb"]), color=TEXT, fontsize=44, fontweight="bold",
                ha="center", va="center", linespacing=1.15)
-        p.text(0.5, 0.25, "FULL LESSON\nfrom zero", color=ACCENT, fontsize=28, fontweight="bold", ha="center",
-               va="center", linespacing=1.2)
+        p.text(0.5, 0.25, self.lesson.get("panel_tag", "FULL LESSON\nfrom zero"), color=ACCENT, fontsize=28,
+               fontweight="bold", ha="center", va="center", linespacing=1.2)
 
     # ----- scene painters
     def paint(self, scene, st, caption, prog):
         kind = st[0]
         bull = scene.get("dir", "bull") == "bull"
-        chart_kind = kind in ("chart", "risk", "quiz")
+        chart_kind = kind in ("chart", "risk", "quiz")         # compare / flow / cards use the full width
         self.ax.set_visible(chart_kind)
         self.panel.set_visible(chart_kind)
         self.full.set_visible(not chart_kind)
@@ -663,6 +684,10 @@ class LongCanvas:
                 self._steps([_pick(x, bull) for x in steps], step)
         elif kind == "cards":
             self._cards(scene, st)
+        elif kind == "compare":
+            self._compare(scene, st)
+        elif kind == "flow":
+            self._flow(scene, st)
         elif kind == "risk":
             _, stage, nrows = st
             draw_ladder(self.ax, stage)
@@ -700,6 +725,93 @@ class LongCanvas:
                    va="top", linespacing=1.2, alpha=1.0 if cur else 0.85)
             y -= 0.088 * (txt.count("\n") + 1) + 0.035
 
+    def _heading(self, f, text):
+        f.cla(); f.set_axis_off(); f.set_xlim(0, 1); f.set_ylim(0, 1)
+        f.text(0.0, 0.95, text.upper(), color=ACCENT, fontsize=50, fontweight="bold", va="center")
+        f.hlines(0.875, 0.0, 0.12, colors=ACCENT, lw=6)
+
+    def _compare(self, scene, st):
+        """Table that fills in row by row; the newest row is highlighted."""
+        _, nrows = st
+        f = self.full
+        self._heading(f, scene["heading"])
+        cols, rows = scene["cols"], scene["rows"]
+        ncol = len(cols)
+        lab_w = 0.24 if ncol <= 3 else 0.20
+        val_w = (1.0 - lab_w) / (ncol - 1)
+        xs = [0.0, lab_w] + [lab_w + val_w * k for k in range(1, ncol - 1)]
+        widths = [lab_w] + [val_w] * (ncol - 1)
+        fs = 29 if ncol <= 3 else 25
+        top, rh = 0.81, min(0.13, 0.80 / (len(rows) + 1))
+
+        def wrap(t, w, bold=False):
+            return "\n".join(textwrap.wrap(t, max(8, int(w * 1690 / (fs * (0.82 if bold else 0.74)))))[:2])
+
+        f.add_patch(Rectangle((0, top - rh), 1.0, rh, color="#1d2a44", zorder=1))
+        for k, c in enumerate(cols):
+            if c:
+                f.text(xs[k] + 0.012, top - rh / 2, esc(c.upper()), color=ACCENT, fontsize=fs + 1,
+                       fontweight="bold", va="center", zorder=3)
+        for r in range(min(nrows, len(rows))):
+            y = top - rh * (r + 2)
+            cur = r == nrows - 1
+            f.add_patch(Rectangle((0, y), 1.0, rh, color=("#2a3550" if cur else (PANEL_BG if r % 2 else BG)),
+                                  zorder=1))
+            for k, val in enumerate(rows[r]):
+                bold = cur or k == 0
+                f.text(xs[k] + 0.012, y + rh / 2, esc(wrap(val, widths[k] - 0.025, bold)),
+                       color=(TEXT if k else (ACCENT if cur else MUTED)), fontsize=fs,
+                       fontweight="bold" if bold else "normal", va="center", linespacing=1.0, zorder=3)
+        f.hlines([top - rh * (r + 1) for r in range(min(nrows, len(rows)) + 1)], 0, 1, colors="#273349", lw=1.5)
+
+    def _flow(self, scene, st):
+        """Boxes joined by arrows; boxes appear one by one and the current one is highlighted."""
+        _, upto, note = st
+        f = self.full
+        self._heading(f, scene["heading"])
+        nodes = scene["nodes"]
+        n = len(nodes)
+        gap = 0.045
+        w = (1.0 - gap * (n - 1)) / n
+        y0, h = 0.34, 0.40
+        for i, (title, sub) in enumerate(nodes):
+            if i > upto:
+                break
+            x = i * (w + gap)
+            cur = i == upto
+            f.add_patch(FancyBboxPatch((x, y0), w, h, boxstyle="round,pad=0,rounding_size=0.02",
+                                       fc="#2a3550" if cur else PANEL_BG, ec=ACCENT if cur else "#273349",
+                                       lw=4 if cur else 2, zorder=2))
+            tt = "\n".join(textwrap.wrap(title.upper(), 10 if n <= 4 else 9))
+            f.text(x + w / 2, y0 + h * 0.70, esc(tt), color=ACCENT if cur else TEXT, fontsize=34 if n <= 4 else 31,
+                   fontweight="bold", ha="center", va="center", linespacing=1.05, zorder=3)
+            st_ = "\n".join(textwrap.wrap(sub, 15 if n <= 4 else 13))
+            f.text(x + w / 2, y0 + h * 0.30, esc(st_), color=TEXT, fontsize=29 if n <= 4 else 26,
+                   ha="center", va="center", linespacing=1.1, zorder=3)
+            if i > 0:
+                f.annotate("", xy=(x - 0.006, y0 + h / 2), xytext=(x - gap + 0.006, y0 + h / 2),
+                           arrowprops=dict(arrowstyle="-|>", color=ACCENT, lw=4, mutation_scale=34), zorder=4)
+        if note:
+            f.text(0.5, 0.17, esc("\n".join(textwrap.wrap(note, 60)[:2])), color=ACCENT, fontsize=38,
+                   fontweight="bold", ha="center", va="center", linespacing=1.15)
+
+    def _quiz_picture(self, q, stage):
+        ax = self.ax
+        ax.cla(); ax.set_axis_off(); ax.set_xlim(0, 1); ax.set_ylim(0, 1)
+        reveal = stage in ("answer", "explain")
+        ax.add_patch(FancyBboxPatch((0.08, 0.1), 0.84, 0.8, boxstyle="round,pad=0,rounding_size=0.04",
+                                    fc=PANEL_BG, ec="#273349", lw=2))
+        if reveal:
+            ax.text(0.5, 0.62, "ABC"[q["answer"]], color=TARGET_C, fontsize=230, fontweight="bold",
+                    ha="center", va="center")
+            ans = "\n".join(textwrap.wrap(q["options"][q["answer"]], 30)[:2])
+            ax.text(0.5, 0.25, esc(ans), color=TEXT, fontsize=34, fontweight="bold", ha="center", va="center",
+                    linespacing=1.15)
+        else:
+            ax.text(0.5, 0.56, "?", color=ACCENT, fontsize=300, fontweight="bold", ha="center", va="center")
+            ax.text(0.5, 0.2, esc(q.get("tag", "YOUR CALL")), color=MUTED, fontsize=30, fontweight="bold",
+                    ha="center", va="center")
+
     def _quiz(self, scene, st):
         _, qi, stage, count = st
         q = scene["questions"][qi]
@@ -707,6 +819,8 @@ class LongCanvas:
             draw_ladder(self.ax, 2 if stage in ("ask", "think") else 4, numbers=True)
             if stage in ("ask", "think"):
                 self.ax.text(6.7, 102, "TARGET  ?", color=TARGET_C, fontsize=26, fontweight="bold", va="center")
+        elif not q.get("chart"):
+            self._quiz_picture(q, stage)
         else:
             D = scene["_Q"][qi]
             ph = q["chart"]["phase"]
@@ -777,6 +891,10 @@ def state_fn(scene):
         return fn
     if kind == "cards":
         return lambda i, tin, dur: ("cards", i)
+    if kind == "compare":
+        return lambda i, tin, dur: ("compare", segs[i]["rows"])
+    if kind == "flow":
+        return lambda i, tin, dur: ("flow", segs[i]["upto"], segs[i].get("note", ""))
     if kind == "risk":
         return lambda i, tin, dur: ("risk", segs[i]["stage"], segs[i]["rows"])
     if kind == "quiz":
@@ -886,10 +1004,14 @@ def concat(parts, out_path, work):
 # ================================================================ thumbnail + metadata
 def make_thumbnail(lesson, seed, path):
     fig = plt.figure(figsize=(12.8, 7.2), dpi=100, facecolor=BG)
-    ax = fig.add_axes([0.50, 0.08, 0.48, 0.80])
-    D = chart_for("breakout_retest", "bull", False, seed + 7)
+    ax = fig.add_axes([0.56, 0.08, 0.42, 0.80])
+    D = chart_for(lesson.get("thumb_setup", "breakout_retest"), "bull", False, seed + 7)
     C, n = D["C"], D["n"]
     lv = trade_levels(D)
+    if "level" not in lv:      # e.g. a support line: the first dashed level on the chart
+        dl = [o for o in D["ops"] if o["kind"] == "hline" and o.get("dashed")]
+        if dl:
+            lv["level"] = (dl[0]["y"], dl[0]["x0"])
     ax.set_facecolor(BG); ax.set_axis_off()
     ax.set_xlim(-1, n + 1); ax.set_ylim(D["ylo"], D["yhi"])
     x = np.arange(n)
@@ -897,15 +1019,19 @@ def make_thumbnail(lesson, seed, path):
     ax.vlines(x, C[:, 2], C[:, 1], colors=col, lw=3)
     ax.bar(x, np.maximum(np.abs(C[:, 3] - C[:, 0]), D["span"] * 0.015), bottom=np.minimum(C[:, 0], C[:, 3]),
            width=0.7, color=col)
-    ax.hlines(lv["level"][0], -0.5, n, colors=LEVEL, lw=5, linestyles="--")
-    ax.hlines(lv["entry"][0], lv["entry"][1], n, colors=ENTRY_C, lw=4)
-    ax.hlines(lv["target"][0], lv["entry"][1], n, colors=TARGET_C, lw=4)
-    i_rt = int(round(lv["entry"][1] + 0.4)) - 1
-    ax.scatter([i_rt], [C[i_rt, 2]], s=2600, facecolors="none", edgecolors=ACCENT, lw=6)
+    if "level" in lv:
+        ax.hlines(lv["level"][0], -0.5, n, colors=LEVEL, lw=5, linestyles="--")
+    if "entry" in lv and "target" in lv:
+        ax.hlines(lv["entry"][0], lv["entry"][1], n, colors=ENTRY_C, lw=4)
+        ax.hlines(lv["target"][0], lv["entry"][1], n, colors=TARGET_C, lw=4)
+        i_rt = int(round(lv["entry"][1] + 0.4)) - 1
+        if lesson.get("thumb_circle", True) and 0 <= i_rt < n:
+            ax.scatter([i_rt], [C[i_rt, 2]], s=2600, facecolors="none", edgecolors=ACCENT, lw=6)
     t1, t2, t3 = lesson["thumb"]
     stroke = [pe.withStroke(linewidth=10, foreground="black")]
-    fig.text(0.04, 0.78, t1, color=TEXT, fontsize=74, fontweight="bold", va="center", path_effects=stroke)
-    fig.text(0.04, 0.58, t2, color=ACCENT, fontsize=74, fontweight="bold", va="center", path_effects=stroke)
+    big = 74 if max(len(t1), len(t2)) <= 10 else 62
+    fig.text(0.04, 0.78, t1, color=TEXT, fontsize=big, fontweight="bold", va="center", path_effects=stroke)
+    fig.text(0.04, 0.58, t2, color=ACCENT, fontsize=big, fontweight="bold", va="center", path_effects=stroke)
     fig.text(0.04, 0.37, t3, color=BG, fontsize=50, fontweight="bold", va="center",
              bbox=dict(boxstyle="round,pad=0.3", fc=ACCENT, ec="none"))
     fig.text(0.04, 0.17, lesson.get("thumb_tag", "FULL LESSON"), color=TEXT, fontsize=32, fontweight="bold",
@@ -919,7 +1045,7 @@ def make_thumbnail(lesson, seed, path):
 
 
 def build_tags(lesson):
-    s = ms.SEO.get(lesson["seo_setup"], {"tags": []})
+    s = ms.SEO.get(lesson.get("seo_setup") or "", {"tags": []})
     out, seen, total = [], set(), 0
     for t in lesson["extra_tags"] + s["tags"] + ms.COMMON_TAGS:
         if t.lower() in seen:
@@ -944,9 +1070,13 @@ def pick_lesson(entries):
             raise SystemExit("Unknown lesson '" + want + "'. Choose one of: " + ", ".join(LESSON_ORDER))
         return want
     posted = {e.get("lesson") for e in entries if e.get("kind") == "long" and e.get("youtube_id")}
-    for lid in LESSON_ORDER:
-        if lid not in posted:
-            return lid
+    today = TRACK_BY_DAY[datetime.datetime.now(datetime.timezone.utc).weekday()]
+    for track in [today] + [t for t in "ABC" if t != today]:
+        for lid in LESSON_ORDER:
+            if LESSONS[lid].get("track", "B") == track and lid not in posted:
+                if track != today:
+                    print("No new", TRACK_NAMES[today], "lesson ready today - using", TRACK_NAMES[track], "instead.")
+                return lid
     return None
 
 
@@ -1034,6 +1164,7 @@ def main():
         "seconds": round(total, 1), "minutes": round(total / 60, 1), "words": words(text_all),
         "script": SOURCE["text"], "voice": ", ".join(sorted(ms.VOICE_USED)) or "none",
         "seed": seed, "key": key, "playlist": lesson.get("level"),
+        "playlist_name": lesson.get("playlist"), "code": lesson.get("code"), "track": lesson.get("track"),
         "script_hash": hashlib.sha1(text_all.encode()).hexdigest()[:16],
         "too_short": total < MIN_SECONDS,
         "created_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

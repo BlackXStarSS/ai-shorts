@@ -1,4 +1,4 @@
-# Long Lessons (Stage 2) - plain-English guide
+# Long Lessons (Stages 2 and 3) - plain-English guide
 
 This adds **one long lesson video** (about 13-14 minutes, normal widescreen 16:9) next to your daily Shorts.
 The first lesson is the **Breakout & Retest Masterclass**.
@@ -25,7 +25,7 @@ Nothing about the Shorts changes. The Shorts workflow, `make_short.py`, `upload_
 2. On the left, click **Long Lessons - ShinobiMaster Academy**.
 3. Click **Run workflow** (grey button on the right).
 4. Leave the choices as they are:
-   - **Which lesson**: `breakout_retest_masterclass`
+   - **Which lesson**: pick a lesson, e.g. `a01_trading_vs_investing` (or `next`)
    - **Visibility**: `private`
    - **AI**: `on`
 5. Click the green **Run workflow** button.
@@ -35,6 +35,33 @@ Nothing about the Shorts changes. The Shorts workflow, `make_short.py`, `upload_
 
 No new secrets are needed. It uses the same `AI_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET` and
 `YT_REFRESH_TOKEN` as the Shorts.
+
+---
+
+## The course (Stage 3)
+
+The lessons follow **ShinobiMaster_Course_Plan.xlsx**: 527 topics. The 411 long-lesson topics are grouped
+into **177 lessons**, 10 to 14 minutes each. The lessons live in `lessons_course.py`, and each one has a
+course code:
+
+| Track | Codes | Posts on | What it covers |
+|---|---|---|---|
+| A | A-01 … A-94 | Mon, Wed, Fri | Start Here (from zero), then charts, orders, indicators, futures, order flow, and more |
+| B | B-01 … B-58 | Tue, Thu, Sat | Price action, chart patterns, strategies, liquidity, your custom setups |
+| C | C-01 … C-25 | Sun | Risk, psychology, backtesting |
+
+A 3 PM run posts the next lesson of that day's track that hasn't been posted yet. If that track has nothing
+new ready, it uses another track. If nothing at all is ready, it skips safely.
+
+**Built so far:** A-01 Trading vs Investing, A-02 Stocks, ETFs and Bonds, B-01 Support and Resistance.
+B-26 Breakout & Retest is already posted.
+
+New picture types for lessons without charts: **comparison tables** that fill in row by row, and
+**flow diagrams** (boxes and arrows) that light up step by step. Each lesson goes into its own playlist
+automatically (for example **Start Here: Trading From Zero**).
+
+To test one lesson: **Run workflow**, then pick it under **Which lesson**. Use `next` to get the next
+lesson for today's weekday.
 
 ---
 
