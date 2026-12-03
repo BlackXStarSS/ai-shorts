@@ -43,5 +43,19 @@
   "youtube_id": "RH84fSBRj98",
   "privacy": "private",
   "run": "2"
+ },
+ {
+  "date": "2026-12-03T05:19:44Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a01_trading_vs_investing",
+  "title": "Start Here: Trading vs Investing (Beginner Lesson 1)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 13 of 14 chapters, built-in for the rest",
+  "script_hash": "70f146f88dad54a2",
+  "seed": 393975849,
+  "seconds": 680.3,
+  "youtube_id": "PPSDN2jxAWY",
+  "privacy": "private",
+  "run": "3"
  }
 ]
