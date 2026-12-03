@@ -28,6 +28,13 @@ of the way and move the stop to breakeven):
 - `chop_filter`: clean traffic vs chop
 - `scaling_8080`: the 80/80 scaling rule. Concept video, no quiz
 
+## Automatic playlists
+After each upload, `playlists.py` adds the video to its playlist by name: price-action Shorts and
+long lessons go to **Price Action Masterclass**, quizzes to **Trading Practice & Quizzes**. A missing
+playlist is created. This needs the YouTube login made with the scope
+`https://www.googleapis.com/auth/youtube` (not just `youtube.upload`); with an upload-only login the
+run page says "Playlist: skipped" and the video still posts. Turn it off with Variable `AUTO_PLAYLISTS` = `0`.
+
 ## TikTok version (switched off)
 TikTok is postponed. The code can also make a 60+ second TikTok cut of each lesson, but only if you
 add a repo **Variable** named `TIKTOK_VERSION` with the value `1`. Until then it is never made.

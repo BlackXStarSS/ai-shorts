@@ -10,6 +10,7 @@ Optional:
 
 Writes output/upload.json (video id, link, visibility) for registry.py.
 Skips the upload when make_short.py marked the time slot as already posted.
+Then adds the video to its playlist (playlists.py), if the login allows it.
 """
 import json
 import os
@@ -18,6 +19,8 @@ import sys
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
+
+import playlists
 
 OUT_DIR = os.environ.get("OUT_DIR", "output")
 
@@ -48,7 +51,7 @@ def main():
         token_uri="https://oauth2.googleapis.com/token",
         client_id=client_id,
         client_secret=clean("YT_CLIENT_SECRET"),
-        scopes=["https://www.googleapis.com/auth/youtube.upload"],
+        scopes=None,   # use whatever the login allows (upload-only or the wider youtube permission)
     )
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
     body = {
@@ -73,14 +76,17 @@ def main():
     url = "https://youtube.com/shorts/" + response["id"]
     status = (response.get("status") or {}).get("privacyStatus") or body["status"]["privacyStatus"]
     print("Uploaded:", url, "(" + status + ")")
+    pl = playlists.add(yt, response["id"], meta, "short")
+    print("Playlist:", pl)
     with open(os.path.join(OUT_DIR, "upload.json"), "w") as fh:
-        json.dump({"youtube_id": response["id"], "url": url, "privacy": status}, fh)
+        json.dump({"youtube_id": response["id"], "url": url, "privacy": status, "playlist": pl}, fh)
     if status == "public":
         note = "Open the link in a private/incognito window to check it plays for everyone."
     else:
         note = ("Uploaded as " + status + ". To post it publicly, set the YT_PRIVACY variable to public, "
                 "or upload the video from Artifacts below in YouTube Studio yourself.")
-    summary("## ✅ Uploaded to YouTube (" + status + ")\n" + url + "\n\n" + note)
+    summary("## ✅ Uploaded to YouTube (" + status + ")\n" + url + "\n\n" + note +
+            "\n\n**Playlist:** " + pl.replace("`", "'"))
 
 
 def summary(text):

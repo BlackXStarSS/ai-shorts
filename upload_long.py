@@ -20,6 +20,8 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
+import playlists
+
 LONG_OUT = os.environ.get("LONG_OUT", "output_long")
 
 
@@ -64,7 +66,7 @@ def main():
         token_uri="https://oauth2.googleapis.com/token",
         client_id=client_id,
         client_secret=clean("YT_CLIENT_SECRET"),
-        scopes=["https://www.googleapis.com/auth/youtube.upload"],
+        scopes=None,   # use whatever the login allows (upload-only or the wider youtube permission)
     )
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
     privacy = (os.environ.get("LONG_PRIVACY") or "private").strip().lower()
@@ -124,8 +126,11 @@ def main():
                 thumb_result = "not set - " + msg[:200]
     print("Thumbnail:", thumb_result)
 
+    pl = playlists.add(yt, vid, meta, "long")
+    print("Playlist:", pl)
     with open(os.path.join(LONG_OUT, "upload.json"), "w") as fh:
-        json.dump({"youtube_id": vid, "url": url, "privacy": status, "thumbnail": thumb_result}, fh)
+        json.dump({"youtube_id": vid, "url": url, "privacy": status, "thumbnail": thumb_result,
+                   "playlist": pl}, fh)
     if status == "public":
         note = "Open the link in a private/incognito window to check it plays for everyone."
     else:
@@ -134,6 +139,7 @@ def main():
                 "to public.")
     summary("## ✅ Lesson uploaded to YouTube (" + status + ")\n" + url + "\n\n" + note +
             "\n\n**Thumbnail:** " + thumb_result.replace("`", "'") +
+            "\n\n**Playlist:** " + pl.replace("`", "'") +
             "\n\n**Subtitles:** burned into the video. For a separate CC track, add captions.srt from "
             "Artifacts in YouTube Studio > Subtitles.")
 

@@ -1,0 +1,81 @@
+"""
+playlists.py - puts each uploaded video into the right YouTube playlist automatically.
+
+Finds playlists by NAME on your channel (no ids to copy). If one doesn't exist yet it is
+created (public, with a description). If anything goes wrong the video stays uploaded and the
+run page just shows a note.
+
+Needs the wider YouTube permission  https://www.googleapis.com/auth/youtube
+in the login (YT_REFRESH_TOKEN). With an upload-only login it skips and says so.
+Turn it off with a repo Variable  AUTO_PLAYLISTS = 0.
+"""
+import os
+
+DISCLAIMER = " Educational content only, not financial advice."
+PLAYLISTS = {
+    "Price Action Masterclass": "Support and resistance, breakouts, retests, trendlines, flags, liquidity "
+                                "sweeps and market structure, one setup at a time." + DISCLAIMER,
+    "Trading Practice & Quizzes": "Test yourself: target or stop? Quick chart quizzes to practice what "
+                                  "you've learned." + DISCLAIMER,
+    "Start Here: Trading From Zero": "New to trading? Start here. Short, simple lessons on how markets, "
+                                     "charts and risk work, in order." + DISCLAIMER,
+}
+
+# which playlist(s) each video goes into
+SHORT_BY_SETUP = {}                       # every current setup -> the default below
+SHORT_DEFAULT = ["Price Action Masterclass"]
+QUIZ = ["Trading Practice & Quizzes"]
+LONG_BY_LESSON = {"breakout_retest_masterclass": ["Price Action Masterclass"]}
+LONG_DEFAULT = ["Price Action Masterclass"]
+
+
+def targets(meta, kind):
+    if kind == "long":
+        return LONG_BY_LESSON.get(meta.get("lesson") or meta.get("lesson_id"), LONG_DEFAULT)
+    if meta.get("format") == "quiz":
+        return QUIZ
+    return SHORT_BY_SETUP.get(meta.get("setup"), SHORT_DEFAULT)
+
+
+def _find_or_create(yt, title, cache):
+    if title in cache:
+        return cache[title]
+    page = None
+    while True:
+        res = yt.playlists().list(part="snippet", mine=True, maxResults=50, pageToken=page).execute()
+        for it in res.get("items", []):
+            cache.setdefault(it["snippet"]["title"].strip(), it["id"])
+        page = res.get("nextPageToken")
+        if not page:
+            break
+    if title in cache:
+        return cache[title]
+    made = yt.playlists().insert(part="snippet,status", body={
+        "snippet": {"title": title, "description": PLAYLISTS.get(title, DISCLAIMER.strip())},
+        "status": {"privacyStatus": "public"},
+    }).execute()
+    cache[title] = made["id"]
+    print("Created playlist:", title)
+    return made["id"]
+
+
+def add(yt, video_id, meta, kind="short"):
+    """Returns a short plain-English result line for the run page."""
+    if (os.environ.get("AUTO_PLAYLISTS") or "1").strip().lower() in ("0", "no", "false", "off"):
+        return "off (AUTO_PLAYLISTS = 0)"
+    names = targets(meta, kind)
+    cache, done = {}, []
+    try:
+        for name in names:
+            pid = _find_or_create(yt, name, cache)
+            yt.playlistItems().insert(part="snippet", body={
+                "snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": video_id}}
+            }).execute()
+            done.append(name)
+        return "added to " + ", ".join(done)
+    except Exception as e:
+        msg = str(e)
+        if "insufficient" in msg.lower() or "scope" in msg.lower() or "403" in msg:
+            return ("skipped - the YouTube login only has upload permission. Redo the re-login with the "
+                    "scope https://www.googleapis.com/auth/youtube to turn this on.")
+        return "skipped - " + msg[:180]
