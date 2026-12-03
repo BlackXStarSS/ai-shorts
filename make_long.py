@@ -1130,6 +1130,12 @@ def main():
         write_meta({"skipped": True, "message": "Today's long lesson was already posted."})
         print("Already posted today - skipped.")
         return
+    start = (os.environ.get("LONG_START") or "").strip()          # e.g. 2026-12-07: timer waits until then
+    today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    if (os.environ.get("GITHUB_EVENT_NAME") or "") == "schedule" and start and today < start:
+        write_meta({"skipped": True, "message": "The 3 PM lesson timer starts on " + start + " - nothing posted today."})
+        print("Timer starts on", start, "- skipped.")
+        return
     lesson_id = pick_lesson(entries)
     if lesson_id is None:
         write_meta({"skipped": True, "message": "Every lesson has already been posted. Add a new lesson to "

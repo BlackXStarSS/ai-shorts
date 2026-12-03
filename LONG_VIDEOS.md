@@ -53,8 +53,13 @@ course code:
 A 3 PM run posts the next lesson of that day's track that hasn't been posted yet. If that track has nothing
 new ready, it uses another track. If nothing at all is ready, it skips safely.
 
-**Built so far:** A-01 Trading vs Investing, A-02 Stocks, ETFs and Bonds, B-01 Support and Resistance.
-B-26 Breakout & Retest is already posted.
+**Built so far (week 1):** A-01 Trading vs Investing (posted), A-02 Stocks, ETFs and Bonds, A-03 Forex,
+Commodities and Crypto, A-04 Futures and Options, B-01 Support and Resistance, B-02 Supply and Demand Zones,
+B-03 Trendlines and Channels, C-01 Fixed-Dollar vs Percentage Risk. B-26 Breakout & Retest is already posted.
+
+**The 3 PM timer is ON** and starts on **Monday Dec 7, 2026** (repo variable `LONG_START` can change the
+date). Before that date the scheduled run skips without posting. Scheduled lessons upload as `private`
+unless you add the repo variable `LONG_PRIVACY` = `public`.
 
 New picture types for lessons without charts: **comparison tables** that fill in row by row, and
 **flow diagrams** (boxes and arrows) that light up step by step. Each lesson goes into its own playlist
