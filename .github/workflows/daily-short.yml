@@ -1,14 +1,14 @@
 name: Daily AI Shorts - Price Action Setups
 
-# 3 shorts a day. Cron times are UTC (GitHub may start a few minutes late).
-#   14:00 UTC =  9 AM Indianapolis in winter (10 AM in summer)  -> slot 1
-#   18:00 UTC =  1 PM Indianapolis in winter ( 2 PM in summer)  -> slot 2
-#   23:00 UTC =  6 PM Indianapolis in winter ( 7 PM in summer)  -> slot 3 (a QUIZ on the QUIZ_DAYS days)
+# 2 Shorts a day. Cron times are UTC (GitHub may start a few minutes late).
+#   17:00 UTC = 12 PM Indianapolis in winter (1 PM in summer)  -> slot 1
+#   23:00 UTC =  6 PM Indianapolis in winter (7 PM in summer)  -> slot 2 (a QUIZ on the QUIZ_DAYS days)
+# 3 PM is kept free for the long-form lesson (separate workflow, added later).
 # Every slot takes the next of the 14 setups, so no setup repeats within a day.
+# content/registry.json remembers every video, so a slot is never posted twice.
 on:
   schedule:
-    - cron: "0 14 * * *"
-    - cron: "0 18 * * *"
+    - cron: "0 17 * * *"
     - cron: "0 23 * * *"
   workflow_dispatch:        # "Run workflow" button for manual tests
     inputs:
@@ -29,7 +29,7 @@ on:
         options: [lesson, quiz]
 
 permissions:
-  contents: write           # needed to put the video at a public link for Instagram
+  contents: write           # lets the run save content/registry.json (and, if ever enabled, the Instagram link)
 
 concurrency:                # never run two at once
   group: daily-short
@@ -41,8 +41,9 @@ jobs:
     timeout-minutes: 40
     env:
       SETUP: ${{ github.event_name == 'workflow_dispatch' && inputs.setup || 'rotate' }}
-      SLOT: ${{ github.event.schedule == '0 14 * * *' && '1' || (github.event.schedule == '0 18 * * *' && '2' || (github.event.schedule == '0 23 * * *' && '3' || '1')) }}
-      SLOTS_PER_DAY: "3"
+      SLOT: ${{ github.event.schedule == '0 17 * * *' && '1' || (github.event.schedule == '0 23 * * *' && '2' || '1') }}
+      SLOTS_PER_DAY: "2"
+      TIKTOK_VERSION: ${{ vars.TIKTOK_VERSION }}
       DIRECTION: ${{ github.event_name == 'workflow_dispatch' && inputs.direction || 'auto' }}
       FORMAT: ${{ github.event_name == 'workflow_dispatch' && inputs.format || 'auto' }}
       QUIZ_DAYS: ${{ vars.QUIZ_DAYS }}
@@ -96,6 +97,9 @@ jobs:
           python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
           import json
           m = json.load(open("output/metadata.json"))
+          if m.get("duplicate"):
+              print("### ⏭️ Skipped: " + m.get("message", "already posted"))
+              raise SystemExit(0)
           def box(label, text):
               print("**" + label + "**")
               print("```")
@@ -122,6 +126,13 @@ jobs:
         if: env.YT_REFRESH_TOKEN != ''
         continue-on-error: true
         run: python upload_youtube.py
+
+      - name: Remember this video (prevents duplicates)
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python registry.py save
 
       - name: Upload to TikTok (as a draft in your inbox)
         if: env.TT_REFRESH_TOKEN != ''
