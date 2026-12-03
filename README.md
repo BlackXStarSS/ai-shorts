@@ -28,6 +28,15 @@ of the way and move the stop to breakeven):
 - `chop_filter`: clean traffic vs chop
 - `scaling_8080`: the 80/80 scaling rule. Concept video, no quiz
 
+## No look-alike charts, no repeats
+- **Different chart every time:** each setup keeps its idea, but the filler candles (range, chop, trend,
+  follow-through) are re-cut at random, swing lengths change, and the zoom and candle width vary.
+  Every level, label and stop stays exactly right. Turn off with Variable `CHART_VARIETY` = `0`.
+- **Manual "Run workflow" tests never repeat:** a setup + direction posted in the last 7 days, or
+  scheduled in the next 2 days, is skipped with a note on the run page. With direction `auto` it
+  picks the direction that hasn't been posted lately; with setup `rotate` it picks the setup that was
+  posted longest ago. Scheduled 12 PM / 6 PM Shorts are not changed.
+
 ## Automatic playlists
 After each upload, `playlists.py` adds the video to its playlist by name: price-action Shorts and
 long lessons go to **Price Action Masterclass**, quizzes to **Trading Practice & Quizzes**. A missing

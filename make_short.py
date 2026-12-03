@@ -312,13 +312,17 @@ def build_trendline(r, base, fail=False):
         j = ch.i + n - 1
         ch.walk(line(j) - depth * s, n, cap_hi=cap)
 
-    t1 = to_line(2)
-    down(3, 0.80)
-    t2 = to_line(3)
-    down(3, 0.85)
-    t3 = to_line(3)
-    down(3, 0.70)
-    ch.walk(line(ch.i + 1) - 0.15 * s, 2, cap_hi=cap)
+    def L(a, b):
+        return int(r.integers(a, b + 1))
+
+    t1 = to_line(L(2, 3))
+    down(L(2, 4), r.uniform(0.65, 0.95))
+    t2 = to_line(L(2, 4))
+    down(L(2, 4), r.uniform(0.7, 1.0))
+    t3 = to_line(L(2, 4))
+    down(L(2, 4), r.uniform(0.6, 0.85))
+    n_up = L(2, 3)
+    ch.walk(line(ch.i + n_up - 1) - 0.15 * s, n_up, cap_hi=cap)
     i_bo = ch.i
     for off in (0.25, 0.42):
         c = line(ch.i) + off * s
@@ -486,10 +490,14 @@ def build_trendline_bounce(r, base, fail=False):
         j = ch.i + n - 1
         return ch.walk(line(j) + ch.u(0.08, 0.14), n, cap_lo=floor, last_l=line(j))
 
-    up(4, 0.85)
-    t2 = to_line(3)
-    up(4, 0.90)
-    ch.walk(line(ch.i + 2) + 0.16 * s, 3, cap_lo=floor)
+    def L(a, b):
+        return int(r.integers(a, b + 1))
+
+    up(L(3, 5), r.uniform(0.7, 1.0))
+    t2 = to_line(L(2, 4))
+    up(L(3, 5), r.uniform(0.75, 1.05))
+    n_dn = L(2, 4)
+    ch.walk(line(ch.i + n_dn - 1) + 0.16 * s, n_dn, cap_lo=floor)
     i = ch.i
     i_rj = ch.bar(line(i) + 0.42 * s, h=line(i) + 0.46 * s, l=line(i))   # candle 1: rejection at the line
     entry = ch.C[i_rj][1]
@@ -565,25 +573,30 @@ def build_chop_filter(r, base, fail=False):
     c0 = base - 0.4 * s
     ch = Chart(r, s, c0)
     ch.fail = fail
-    for _ in range(12):
-        c = c0 + ch.u(-0.14, 0.14)
-        ch.bar(c, h=max(ch.p, c) + ch.u(0.15, 0.32), l=min(ch.p, c) - ch.u(0.15, 0.32))
+    n_ch = int(r.integers(9, 16))              # how long the chop lasts - different every time
+    amp, wk = r.uniform(0.10, 0.17), r.uniform(0.24, 0.36)
+    for _ in range(n_ch):
+        c = c0 + ch.u(-amp, amp)
+        ch.bar(c, h=max(ch.p, c) + ch.u(0.15, wk), l=min(ch.p, c) - ch.u(0.15, wk))
     arr = np.array(ch.C)
     lo, hi = float(arr[:, 2].min()), float(arr[:, 1].max())
     i_cl = ch.i
-    for _ in range(4):
-        c = ch.p + ch.u(0.17, 0.22)
+    n_tr = int(r.integers(3, 6))
+    step = 0.78 / n_tr                         # same total move, split over 3-5 candles
+    for _ in range(n_tr):
+        c = ch.p + ch.u(step * 0.85, step * 1.1)
         ch.bar(c, h=c + ch.u(0.02, 0.05), l=ch.p - ch.u(0.01, 0.03))
     entry = ch.C[ch.i - 1][1]
     i_pb = ch.bar(ch.p - 0.14 * s, h=ch.p + 0.02 * s, l=ch.p - 0.19 * s)  # small pullback
     stop = ch.C[i_pb][2] - 0.04 * s
     i_en = ch.bar(entry + 0.12 * s, h=entry + 0.15 * s, l=ch.p - 0.02 * s)
-    ch.op("box", 1, x0=-0.5, x1=11.5, y0=lo, y1=hi, color=STOP_C, label="CHOP = SKIP", lx=-0.4, ly=hi + 0.15 * s)
-    ch.op("text", 2, x=5.5, ty=lo - 0.2 * s, text="WICKS BOTH WAYS", color=MUTED, size=22)
+    ch.op("box", 1, x0=-0.5, x1=n_ch - 0.5, y0=lo, y1=hi, color=STOP_C, label="CHOP = SKIP", lx=-0.4,
+          ly=hi + 0.15 * s)
+    ch.op("text", 2, x=(n_ch - 1) / 2, ty=lo - 0.2 * s, text="WICKS BOTH WAYS", color=MUTED, size=22)
     ch.op("arrow", 3, x=i_cl + 1, y=ch.C[i_cl + 1][3], tx=i_cl - 3, ty=hi + 0.65 * s, text="CLEAN TRAFFIC",
           color=TARGET_C)
     ch.trade(entry, stop, i_en, rr=1, x0=i_pb - 0.4, entry_label=("BUY ENTRY", "SELL ENTRY"), scale=True)
-    return ch, [6, 12, 12, i_pb, i_en + 1, ch.i, ch.i]
+    return ch, [n_ch // 2, n_ch, n_ch, i_pb, i_en + 1, ch.i, ch.i]
 
 
 # ---- 13. market structure + break of structure (concept, no trade)
@@ -591,19 +604,25 @@ def build_structure(r, base, fail=False):
     s = r.uniform(3.0, 4.5)
     ch = Chart(r, s, base + 1.2 * s)
     ch.bar(base + 1.15 * s)
-    i_ll1 = ch.walk(base + 0.45 * s, 3, last_l=base + 0.38 * s)
-    i_lh1 = ch.walk(base + 0.85 * s, 2, last_h=base + 0.92 * s)
-    i_ll2 = ch.walk(base + 0.05 * s, 3, last_l=base - 0.02 * s)
-    i_lh2 = ch.walk(base + 0.48 * s, 2, last_h=base + 0.55 * s)
+    def L(a, b):                       # random leg length, so the picture changes every time
+        return int(r.integers(a, b + 1))
+
+    def j():                           # small random shift of each swing (keeps the LL/LH order)
+        return r.uniform(-0.04, 0.04) * s
+
+    i_ll1 = ch.walk(base + 0.45 * s + j(), L(2, 4), last_l=base + 0.38 * s)
+    i_lh1 = ch.walk(base + 0.85 * s + j(), L(1, 3), last_h=base + 0.92 * s + j())
+    i_ll2 = ch.walk(base + 0.05 * s + j(), L(2, 4), last_l=base - 0.02 * s)
+    i_lh2 = ch.walk(base + 0.48 * s + j(), L(1, 3), last_h=base + 0.55 * s + j())
     lh2 = ch.C[i_lh2][1]
-    i_ll3 = ch.walk(base - 0.35 * s, 3, last_l=base - 0.42 * s)
-    ch.bar(lh2 - 0.15 * s)
+    i_ll3 = ch.walk(base - 0.35 * s + j(), L(2, 4), last_l=base - 0.42 * s + j())
+    ch.walk(lh2 - 0.15 * s, L(1, 2))
     i_bos = ch.bar(lh2 + 0.25 * s, h=lh2 + 0.3 * s, l=ch.p - 0.03 * s)
-    ch.walk(lh2 + 0.45 * s, 1, last_h=lh2 + 0.5 * s)
-    i_hl = ch.walk(base + 0.15 * s, 2, last_l=base + 0.08 * s)
-    i_hh2 = ch.walk(lh2 + 0.75 * s, 3, last_h=lh2 + 0.82 * s)
-    i_hl2 = ch.walk(lh2 + 0.25 * s, 2, last_l=lh2 + 0.18 * s)
-    ch.walk(lh2 + 1.0 * s, 2)
+    ch.walk(lh2 + 0.45 * s, L(1, 2), last_h=lh2 + 0.5 * s)
+    i_hl = ch.walk(base + 0.15 * s + j(), L(2, 3), last_l=base + 0.08 * s)
+    i_hh2 = ch.walk(lh2 + 0.75 * s + j(), L(2, 4), last_h=lh2 + 0.82 * s)
+    i_hl2 = ch.walk(lh2 + 0.25 * s + j(), L(1, 3), last_l=lh2 + 0.18 * s)
+    ch.walk(lh2 + 1.0 * s, L(1, 3))
     C = ch.C
 
     def tag(ph, i, txt, high):
@@ -1159,6 +1178,76 @@ def pick_setup(rng):
     return want, direction
 
 
+# ---------------------------------------------- manual runs: no repeats
+REPEAT_DAYS = 7
+
+
+def combo_for(n):
+    return ROTATION[n % len(ROTATION)], ["bull", "bear"][(n // len(ROTATION) + n) % 2]
+
+
+def upcoming_combos(count=4):
+    """Setup + direction of the next scheduled Shorts (12 PM and 6 PM Indianapolis = 17:00, 23:00 UTC)."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    per_day = max(1, int(os.environ.get("SLOTS_PER_DAY") or 2))
+    hours = [17, 23][:per_day]
+    out, day = [], now.date()
+    while len(out) < count:
+        for slot, hr in enumerate(hours):
+            t = datetime.datetime(day.year, day.month, day.day, hr, tzinfo=datetime.timezone.utc)
+            if t > now and len(out) < count:
+                out.append(combo_for((day - datetime.date(2026, 1, 1)).days * per_day + slot))
+        day += datetime.timedelta(days=1)
+    return out
+
+
+def _last_posted(entries):
+    """{(setup, direction): newest post time} for Shorts that reached YouTube."""
+    last = {}
+    for e in entries:
+        if e.get("kind", "short") != "short" or not e.get("youtube_id"):
+            continue
+        try:
+            t = datetime.datetime.fromisoformat(str(e.get("date")).replace("Z", "+00:00"))
+            if t.tzinfo is None:
+                t = t.replace(tzinfo=datetime.timezone.utc)
+        except Exception:
+            continue
+        k = (e.get("setup"), e.get("direction"))
+        last[k] = max(last.get(k, t), t)
+    return last
+
+
+def manual_pick(entries, rng):
+    """Manual 'Run workflow' tests: never repeat a setup+direction posted in the last 7 days or
+    coming up in the next 2 days. Returns (setup, direction, None) or (None, None, reason)."""
+    want = (os.environ.get("SETUP") or "").strip().lower()
+    want_dir = (os.environ.get("DIRECTION") or "").strip().lower()
+    now = datetime.datetime.now(datetime.timezone.utc)
+    last = _last_posted(entries)
+    soon = set(upcoming_combos())
+    old = datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc)
+
+    def blocked(s, d):
+        t = last.get((s, d))
+        if t and (now - t).days < REPEAT_DAYS:
+            return "was posted on " + t.strftime("%b %d").replace(" 0", " ")
+        if (s, d) in soon:
+            return "is already scheduled in the next 2 days"
+        return None
+
+    setups = [want] if want in SETUPS else list(ROTATION)
+    dirs = [want_dir] if want_dir in DIRS else ["bull", "bear"]
+    options = [(s, d) for s in setups for d in dirs if not blocked(s, d)]
+    if options:
+        options.sort(key=lambda sd: (last.get(sd, old), rng.random()))   # least recently posted first
+        return options[0][0], options[0][1], None
+    names = {"bull": "bullish", "bear": "bearish"}
+    why = "; ".join(s + " " + names[d] + " " + blocked(s, d) for s in setups for d in dirs)
+    return None, None, ("Not posted, to avoid a repeat: " + why + ". Pick another setup, the other "
+                        "direction, or choose 'rotate' to let it pick one that hasn't been posted lately.")
+
+
 # ------------------------------------------------------------- scripts
 def template_script(rng, setup, d, avoid=()):
     avoid = {a.lower().replace(" #shorts", "").strip() for a in avoid}
@@ -1353,10 +1442,110 @@ def make_voice(seg, work, phases=None, prefix="", min_total=0.0):
 # ----------------------------------------------------------- chart data
 YKEYS = ("y", "y0", "y1", "ty", "ly")
 
+# ------------------------------------------------------- chart variety
+# Every setup is drawn from a fixed recipe, so without this the same setup looked almost the
+# same each week. vary_candles() re-cuts the "filler" candles (range, chop, trend, follow-through):
+# some are split in two, some neighbours are merged into one. Highs, lows and every level stay
+# exactly where they were, so the lesson is unchanged - only the picture differs.
+# Candles that a label, arrow, circle or trendline points at are never touched.
+# Turn off with the variable CHART_VARIETY = 0.
+XKEYS = ("x", "x0", "x1", "tx", "lx")
+
+
+def _split_candle(o, h, l, c, r):
+    lo_b, hi_b = min(o, c), max(o, c)
+    m = o + (c - o) * r.uniform(0.3, 0.7) + (h - l) * r.uniform(-0.08, 0.08)
+    m = min(max(m, l), h)
+    hi_first = r.random() < (0.35 if c >= o else 0.65)
+    lo_first = r.random() < (0.65 if c >= o else 0.35)
+    rng_ = max(h - l, 1e-9)
+
+    def wick_hi(a, b):
+        return min(h, max(a, b) + rng_ * r.uniform(0.0, 0.12))
+
+    def wick_lo(a, b):
+        return max(l, min(a, b) - rng_ * r.uniform(0.0, 0.12))
+
+    h1 = h if hi_first else wick_hi(o, m)
+    h2 = wick_hi(m, c) if hi_first else h
+    l1 = l if lo_first else wick_lo(o, m)
+    l2 = wick_lo(m, c) if lo_first else l
+    a = [o, max(h1, o, m), min(l1, o, m), m]
+    b = [m, max(h2, m, c), min(l2, m, c), c]
+    return a, b
+
+
+def vary_candles(ch, reveal, r):
+    if (os.environ.get("CHART_VARIETY") or "1").strip().lower() in ("0", "off", "no", "false"):
+        return reveal
+    C, n = ch.C, len(ch.C)
+    if n < 6:
+        return reveal
+    keep = {0, n - 1}
+    for o in ch.ops:
+        if o["kind"] == "seg":          # trendlines: candles between the touches stay as they are
+            a, b = sorted((float(o["x0"]), float(o["x1"])))
+            keep.update(range(int(np.floor(a)) - 1, int(np.ceil(b)) + 2))
+        for k in XKEYS:
+            v = o.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                v = float(v)
+                if k == "x":
+                    keep.update({int(round(v)) - 1, int(round(v)), int(round(v)) + 1})
+                elif k in ("x0", "x1"):
+                    keep.update({int(np.floor(v)), int(np.ceil(v))})
+    edges = {int(x) for x in reveal}
+    for k in edges:                      # the candle each step stops on stays exactly as built
+        keep.update({k - 1, k})
+    p_split, p_merge = r.uniform(0.12, 0.32), r.uniform(0.06, 0.18)
+    new, centre, made_by = [], [], []      # centre[i] = new x of old candle i
+    i = 0
+    while i < n:
+        free = i not in keep
+        if (free and i + 1 < n and (i + 1) not in keep and (i + 1) not in edges
+                and r.random() < p_merge):
+            a, b = C[i], C[i + 1]
+            new.append([a[0], max(a[1], b[1]), min(a[2], b[2]), b[3]])
+            centre += [len(new) - 1] * 2
+            made_by.append(i + 1)
+            i += 2
+            continue
+        if free and r.random() < p_split:
+            a, b = _split_candle(*C[i], r)
+            new += [a, b]
+            centre.append(len(new) - 1.5)
+            made_by += [i, i]
+        else:
+            new.append(list(C[i]))
+            centre.append(len(new) - 1)
+            made_by.append(i)
+        i += 1
+    old_x = np.arange(n, dtype=float)
+    new_x = np.array(centre, dtype=float)
+
+    def fx(v):
+        v = float(v)
+        if v <= 0:
+            return new_x[0] + v
+        if v >= n - 1:
+            return new_x[-1] + (v - (n - 1))
+        return float(np.interp(v, old_x, new_x))
+
+    for o in ch.ops:
+        for k in XKEYS:
+            v = o.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                o[k] = fx(v)
+    ch.C = new
+    made_by = np.array(made_by)
+    return [int(np.sum(made_by < int(k))) if int(k) < n else len(new) for k in reveal]
+
+
 
 def make_chart_data(setup, nrng, direction, fail=False):
     base = 100.0
     ch, reveal = setup["build"](nrng, base, fail)
+    reveal = vary_candles(ch, reveal, nrng)
     C = np.array(ch.C)
     ops = ch.ops
     if direction == "bear":  # mirror everything around the base price
@@ -1368,7 +1557,8 @@ def make_chart_data(setup, nrng, direction, fail=False):
     s = ch.s
     ys = list(C[:, 1]) + list(C[:, 2]) + [o[k] for o in ops for k in YKEYS if k in o]
     return dict(C=C, ops=ops, span=s, n=len(C), reveal=reveal, bull=direction == "bull",
-                ylo=min(ys) - 0.25 * s, yhi=max(ys) + 0.6 * s)
+                ylo=min(ys) - nrng.uniform(0.2, 0.45) * s, yhi=max(ys) + nrng.uniform(0.55, 0.8) * s,
+                cw=float(nrng.uniform(0.56, 0.72)), lpad=float(nrng.uniform(1.0, 2.5)))
 
 
 
@@ -1519,7 +1709,7 @@ def draw_chart(ax, D, k, pi, label):
         sp.set_visible(False)
     ax.tick_params(left=False, bottom=False, labelleft=False, labelbottom=False)
     ax.grid(True, color=GRID, lw=1.2); ax.set_axisbelow(True)
-    ax.set_xlim(-1, n + 8); ax.set_ylim(D["ylo"], D["yhi"])
+    ax.set_xlim(-D.get("lpad", 1.0), n + 8); ax.set_ylim(D["ylo"], D["yhi"])
     right = n + 7.8
     tag = dict(fontsize=24, fontweight="bold", va="center", zorder=8,
                bbox=dict(boxstyle="round,pad=0.25", fc=BG, ec="none", alpha=0.85))
@@ -1544,7 +1734,7 @@ def draw_chart(ax, D, k, pi, label):
         col = np.where(cl >= op_, UP, DN)
         ax.vlines(x, lo, hi, colors=col, lw=3, zorder=3)
         ax.bar(x, np.maximum(np.abs(cl - op_), s * 0.012), bottom=np.minimum(op_, cl),
-               width=0.66, color=col, zorder=4)
+               width=D.get("cw", 0.66), color=col, zorder=4)
 
     pending = []   # right-edge labels, spaced out at the end
     for o in ops:  # lines, markers, labels
@@ -1970,7 +2160,15 @@ def main():
                    and (os.environ.get("SLOT") or "").strip() == quiz_slot)
         fmt = "quiz" if evening and (today in days or "dai" in days or "all" in days) else "lesson"
     quiz = fmt == "quiz"
-    setup_id, direction = pick_setup(rng)
+    if key is None and (os.environ.get("GITHUB_EVENT_NAME") or "") == "workflow_dispatch":
+        setup_id, direction, why = manual_pick(entries, rng)
+        if why:
+            print(why)
+            with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
+                json.dump({"duplicate": True, "key": None, "message": why}, fh)
+            return
+    else:
+        setup_id, direction = pick_setup(rng)
     setup, d = SETUPS[setup_id], DIRS[direction]
     if quiz and not setup.get("quiz", True):
         print("No quiz version of", setup_id, "- making a lesson instead.")
