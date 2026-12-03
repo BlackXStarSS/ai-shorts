@@ -8,8 +8,8 @@ Needs these environment variables (stored as GitHub Secrets):
 Optional:
   YT_PRIVACY = private | unlisted | public   (default: private)
 
-Note: until Google approves your API project in an audit, uploads from it
-stay PRIVATE no matter what YT_PRIVACY says.
+Writes output/upload.json (video id, link, visibility) for registry.py.
+Skips the upload when make_short.py marked the time slot as already posted.
 """
 import json
 import os
@@ -30,6 +30,9 @@ def main():
         return
     with open(os.path.join(OUT_DIR, "metadata.json")) as fh:
         meta = json.load(fh)
+    if meta.get("duplicate"):
+        print("Already posted for this time slot - upload skipped.")
+        return
 
     # strip spaces, line breaks and stray quote marks that sneak in when pasting secrets
     def clean(name):
@@ -70,6 +73,8 @@ def main():
     url = "https://youtube.com/shorts/" + response["id"]
     status = (response.get("status") or {}).get("privacyStatus") or body["status"]["privacyStatus"]
     print("Uploaded:", url, "(" + status + ")")
+    with open(os.path.join(OUT_DIR, "upload.json"), "w") as fh:
+        json.dump({"youtube_id": response["id"], "url": url, "privacy": status}, fh)
     if status == "public":
         note = "Open the link in a private/incognito window to check it plays for everyone."
     else:

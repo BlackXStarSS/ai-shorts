@@ -24,6 +24,7 @@ OpenAI-compatible free-tier API. Without them, built-in script lines are used.
 """
 import asyncio
 import datetime
+import hashlib
 import json
 import math
 import os
@@ -39,6 +40,8 @@ import urllib.request
 import wave
 
 import numpy as np
+
+import registry
 import matplotlib
 
 matplotlib.use("Agg")
@@ -1125,7 +1128,7 @@ SETUPS = {
         }),
 }
 # Every scheduled slot takes the NEXT setup in this list, so no setup repeats within a day.
-# With 3 slots a day the 14 setups cycle about every 4-5 days; each time a setup comes back it
+# With 2 slots a day the 14 setups cycle once a week; each time a setup comes back it
 # is shown in the other direction (bullish <-> bearish), and each day mixes both.
 ROTATION = ["breakout_retest", "fakeout", "structure", "sr_flip", "sr_bounce", "trendline",
             "trendline_bounce", "flag", "body_close", "orb", "impulse", "sweep", "chop_filter", "scaling_8080"]
@@ -1134,7 +1137,7 @@ ROTATION = ["breakout_retest", "fakeout", "structure", "sr_flip", "sr_bounce", "
 def slot_number():
     """Position of this run in the rotation: slots-per-day x day + slot (0-based)."""
     day = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.date(2026, 1, 1)).days
-    per_day = max(1, int(os.environ.get("SLOTS_PER_DAY") or 3))
+    per_day = max(1, int(os.environ.get("SLOTS_PER_DAY") or 2))
     slot = max(1, min(per_day, int(os.environ.get("SLOT") or 1)))
     return day * per_day + (slot - 1)
 
@@ -1157,8 +1160,10 @@ def pick_setup(rng):
 
 
 # ------------------------------------------------------------- scripts
-def template_script(rng, setup, d):
-    title, hook = rng.choice(setup["hooks"])
+def template_script(rng, setup, d, avoid=()):
+    avoid = {a.lower().replace(" #shorts", "").strip() for a in avoid}
+    hooks = [h for h in setup["hooks"] if fill(h[0], d).lower() not in avoid] or setup["hooks"]
+    title, hook = rng.choice(hooks)
     seg = {"hook": hook, "outro": rng.choice(OUTROS)}
     for p in STEPS:
         seg[p] = rng.choice(setup["lines"][p])
@@ -1192,7 +1197,7 @@ def _chat(base, key, model, prompt):
     return re.sub(r"<think>.*?</think>", "", txt, flags=re.S)
 
 
-def ai_script(setup, d):
+def ai_script(setup, d, avoid=()):
     """Fresh title + script from a free OpenAI-compatible API (Groq by default).
     Any problem -> returns None and the built-in lines are used, so a run never breaks."""
     key = (os.environ.get("AI_API_KEY") or "").strip()
@@ -1201,7 +1206,9 @@ def ai_script(setup, d):
     base = ((os.environ.get("AI_BASE_URL") or "").strip() or AI_DEFAULT_BASE).rstrip("/")
     model = (os.environ.get("AI_MODEL") or "").strip() or AI_DEFAULT_MODEL
     steps = "\n".join("- " + p + ": " + fill(setup["lines"][p][0], d) for p in STEPS)
-    example_titles = "; ".join(fill(t, d) for t, _ in setup["hooks"])
+    avoid_l = {a.lower().replace(" #shorts", "").strip() for a in avoid}
+    example_titles = "; ".join([fill(t, d) for t, _ in setup["hooks"]] +
+                               [a.replace(" #shorts", "") for a in list(avoid)[-20:]])
     prompt = (
         "Write a script for a ~40 second vertical YouTube Short that teaches the " + setup["name"] +
         " trading setup. The video shows a " + d["label"] + " example. The chart animates these steps in "
@@ -1227,6 +1234,8 @@ def ai_script(setup, d):
             allt = title + " " + " ".join(seg.values())
             if len(title) < 10 or not 45 <= words <= 170 or longest > 40:
                 raise ValueError("unusable length (" + str(words) + " words)")
+            if title.lower() in avoid_l:
+                raise ValueError("title was already used")
             if BANNED.search(allt) or "{" in allt:
                 raise ValueError("script broke the content rules")
             print("Script written by AI (" + model + ").")
@@ -1319,13 +1328,20 @@ def tts_segment(text, out_wav):
         return w.getnframes() / w.getframerate()
 
 
-def make_voice(seg, work):
+def make_voice(seg, work, phases=None, prefix="", min_total=0.0):
+    phases = phases or PHASES
     durs, parts = [], []
-    for i, p in enumerate(PHASES):
-        path = os.path.join(work, str(i) + "_" + p + ".wav")
+    for i, p in enumerate(phases):
+        path = os.path.join(work, prefix + str(i) + "_" + p + ".wav")
         durs.append(tts_segment(seg[p], path))
         parts.append(path)
-    full = os.path.join(work, "voice.wav")
+    if min_total and sum(durs) < min_total:      # short end hold so the video passes the length needed
+        extra = round(min_total - sum(durs) + 0.5, 2)
+        pad = os.path.join(work, prefix + "end.wav")
+        _silence(pad, extra)
+        durs.append(extra)
+        parts.append(pad)
+    full = os.path.join(work, prefix + "voice.wav")
     with wave.open(full, "wb") as out:
         out.setnchannels(1); out.setsampwidth(2); out.setframerate(44100)
         for path in parts:
@@ -1456,9 +1472,9 @@ def chunk_words(text, n=6):
     return chunks
 
 
-def caption_timeline(seg, durs):
+def caption_timeline(seg, durs, phases=None):
     tl, t0 = [], 0.0
-    for p, dur in zip(PHASES, durs):
+    for p, dur in zip(phases or PHASES, durs):
         chunks = chunk_words(seg[p])
         speech = max(dur - GAP, 0.5)
         total = sum(len(c) for c in chunks)
@@ -1720,9 +1736,9 @@ def quiz_script(rng, setup_id, setup, d, win):
 
 
 # ------------------------------------------------------------------ render
-def render(canvas, seg, durs, D, state_fn, audio, out_path):
+def render(canvas, seg, durs, D, state_fn, audio, out_path, phases=None):
     starts = np.cumsum([0.0] + durs[:-1])
-    tl = caption_timeline(seg, durs)
+    tl = caption_timeline(seg, durs, phases)
     nframes = int(math.ceil((sum(durs) + 0.6) * FPS))
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba",
@@ -1748,11 +1764,200 @@ def render(canvas, seg, durs, D, state_fn, audio, out_path):
     canvas.close()
 
 
+# ===================================================== TikTok version (over 1 minute)
+# TikTok only pays Creator Rewards on videos over 1 minute, so each lesson run also makes a
+# longer cut: the same chart, with more explanation, a common mistake and a quick recap.
+TT_PHASES = ["hook", "p1", "p2", "p3", "p4", "p5", "mistake", "recap", "outro"]
+TT_MIN_SECONDS = 62.0      # padded with a short end hold if the voice comes in under this
+TT_MAX_SECONDS = 170.0     # TikTok's posting API allows 3 minutes for every account
+
+MISTAKES = {
+    "breakout_retest": "The biggest mistake is entering on the breakout candle itself. Without the retest, you have no proof the level will hold.",
+    "fakeout": "The common mistake is fading every breakout. Only trade the trap after price actually closes back inside the range.",
+    "sr_flip": "A common mistake is trusting a level that was only touched once. The more clean rejections it has, the better the flip.",
+    "sr_bounce": "The mistake most traders make is jumping in on the first touch. Wait for the rejection close and the retrace candle first.",
+    "trendline": "A common mistake is forcing a trendline through messy wicks. If you have to bend the line to make it fit, skip the trade.",
+    "trendline_bounce": "The mistake is drawing the line after the fact so it fits. Use clear swing points and let the next touch come to you.",
+    "flag": "The common mistake is calling every pullback a flag. A real flag needs a strong pole first, then a tight and calm channel.",
+    "body_close": "The mistake is reacting to the wick while the candle is still open. Wait for the fifteen minute candle to actually close.",
+    "orb": "A common mistake is trading the first few minutes. Let the opening range finish forming before you plan anything.",
+    "impulse": "The mistake is chasing late, after several big candles. The live break works best right after the first momentum candle.",
+    "sweep": "A common mistake is entering while price is still sweeping. Wait for the reclaim candle to close back {beyond} the level.",
+    "chop_filter": "The biggest mistake is forcing trades just because you're bored. No clean traffic means no trade.",
+    "structure": "A common mistake is calling a reversal on the first big candle. Wait for a close {beyond} the last {swing}, then a {hl_new}.",
+    "scaling_8080": "The mistake is moving the stop to breakeven too early. Wait until price has covered eighty percent of the way first.",
+}
+TIPS = {
+    "breakout_retest": "Pro tip: ranges with clear, repeated touches are the ones most traders are watching.",
+    "fakeout": "Pro tip: fakeouts often show up near the open or right after news, when price spikes fast.",
+    "sr_flip": "Pro tip: mark the level before the break, not after, so you're not drawing lines to fit the move.",
+    "sr_bounce": "Pro tip: a long wick into the level with a strong close away from it is the cleanest rejection.",
+    "trendline": "Pro tip: a single wick through the line isn't a break. Wait for a candle body to close through it.",
+    "trendline_bounce": "Pro tip: very steep trendlines break sooner, so look for calm, steady trends.",
+    "flag": "Pro tip: volume often drops during the flag and picks up on the breakout, if your chart shows volume.",
+    "body_close": "Pro tip: set a reminder for when the candle closes, so you're not reacting to every tick.",
+    "orb": "Pro tip: write down the opening range high and low before you look for any trade.",
+    "impulse": "Pro tip: because the stop is tight, size the position so a loss stays small.",
+    "sweep": "Pro tip: obvious equal highs and lows attract the most stops, so those are the ones to watch.",
+    "chop_filter": "Pro tip: if candles overlap more than they move, zoom out or come back later.",
+    "structure": "Pro tip: check a higher timeframe too. A break of structure there carries more weight.",
+    "scaling_8080": "Pro tip: decide where the eighty percent level is before you enter, not in the moment.",
+}
+GENERIC_MISTAKE = ("The most common mistake is skipping the confirmation. Wait for every step, "
+                   "or don't take the trade.")
+TT_TEASERS = [
+    "Stay to the end for the mistake that catches most beginners.",
+    "Watch to the end, because the last step is the one most people get wrong.",
+    "Stick around for the common mistake at the end.",
+]
+TT_OUTROS = [
+    "Save this so you can practice it later. Try it on a demo account first. Follow for a new setup every day.",
+    "Backtest this before you risk real money. This is education, not financial advice. Follow for more.",
+    "Practice spotting this on old charts first. Not financial advice. Follow for the next setup.",
+]
+
+
+def _speak_label(text):
+    t = re.sub(r"^\s*\d+\s+", "", text).strip()
+    for a, b in (("1:1 TP", "one to one target"), ("1:1", "one to one"), ("S/R", "support or resistance"),
+                 ("80%", "eighty percent"), ("80/80", "eighty eighty"), (" + ", " and "), (" = ", " means "),
+                 ("OR ", "opening range ")):
+        t = t.replace(a, b)
+    return t.lower()
+
+
+def tt_recap(setup, direction):
+    names = []
+    for k in range(1, 6):
+        lab = setup["labels"].get(k)
+        if lab is None:
+            continue
+        if isinstance(lab, tuple):
+            lab = lab[0] if direction == "bull" else lab[1]
+        names.append(_speak_label(lab))
+    return "Quick recap of the " + _speak_label(setup["short"]) + ". " + ", then ".join(names) + "."
+
+
+def tt_template_script(rng, setup_id, setup, d, direction):
+    """Longer built-in script: two lines for the main steps, plus a mistake and a recap."""
+    title, hook = rng.choice(setup["hooks"])
+    seg = {"hook": hook + " " + rng.choice(TT_TEASERS)}
+    for p in STEPS:
+        seg[p] = rng.choice(setup["lines"][p])
+    seg["mistake"] = MISTAKES.get(setup_id, GENERIC_MISTAKE) + " " + TIPS.get(setup_id, "")
+    seg["recap"] = tt_recap(setup, direction)
+    seg["outro"] = rng.choice(TT_OUTROS)
+    return fill(title, d), {k: fill(v, d) for k, v in seg.items()}
+
+
+def tt_ai_script(setup_id, setup, d, direction):
+    """Same free AI as the short version, asked for a longer script. None on any problem."""
+    key = (os.environ.get("AI_API_KEY") or "").strip()
+    if not key:
+        return None
+    base = ((os.environ.get("AI_BASE_URL") or "").strip() or AI_DEFAULT_BASE).rstrip("/")
+    model = (os.environ.get("AI_MODEL") or "").strip() or AI_DEFAULT_MODEL
+    steps = "\n".join("- " + p + ": " + fill(setup["lines"][p][0], d) for p in STEPS)
+    prompt = (
+        "Write a script for a 65 to 80 second vertical TikTok video that teaches the " + setup["name"] +
+        " trading setup. The video shows a " + d["label"] + " example. The chart animates these steps in "
+        "this exact order, so each key must explain only its own step, with the same facts:\n" + steps + "\n\n"
+        "Return ONLY a JSON object with these keys: title, hook, p1, p2, p3, p4, p5, mistake, recap, outro.\n"
+        "- title: 25-60 characters, no hashtags, no emojis, no quotes\n"
+        "- hook: one scroll-stopping line, a question or a surprising fact, 10-20 words\n"
+        "- p1 to p5: 2-3 short spoken sentences each, 18-34 words, explaining the step AND why it matters\n"
+        "- mistake: the most common beginner mistake with this setup and how to avoid it, 15-30 words\n"
+        "- recap: one sentence listing the steps in order, 12-25 words\n"
+        "- outro: save or share it, practice on a demo or backtest first, not financial advice, follow for more\n"
+        "The whole script must be 175 to 230 words. Keep the same direction, entry, stop and target rules as "
+        "the steps. No hype, no profit promises, no win rates, plain spoken English a beginner understands. "
+        "Write numbers as words when spoken (two R, one to one)."
+    )
+    for attempt in range(2):
+        try:
+            txt = _chat(base, key, model, prompt)
+            data = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
+            seg = {p: re.sub(r"\s+", " ", str(data[p])).strip() for p in TT_PHASES}
+            title = re.sub(r"[#\"*]|[^\x00-\x7F]", "", str(data.get("title", ""))).strip()[:70]
+            words = sum(len(x.split()) for x in seg.values())
+            longest = max(len(x.split()) for x in seg.values())
+            allt = title + " " + " ".join(seg.values())
+            if len(title) < 10 or not 150 <= words <= 270 or longest > 50:
+                raise ValueError("unusable length (" + str(words) + " words)")
+            if BANNED.search(allt) or "{" in allt:
+                raise ValueError("script broke the content rules")
+            print("TikTok script written by AI (" + model + ").")
+            return title, seg
+        except urllib.error.HTTPError as e:
+            print("TikTok AI script attempt", attempt + 1, "failed: HTTP", e.code,
+                  e.read().decode(errors="replace")[:200])
+            if e.code in (400, 401, 403, 404):
+                break
+            time.sleep(8)
+        except Exception as e:
+            print("TikTok AI script attempt", attempt + 1, "failed:", e)
+            time.sleep(3)
+    print("TikTok version: using built-in lines instead.")
+    return None
+
+
+def tt_state(base_fn, labels):
+    """Map the 9 TikTok segments onto the 7 chart steps; the last ones hold the finished chart."""
+    def fn(pi, tin, dur):
+        if pi <= 5:
+            return base_fn(pi, tin, dur)
+        st = dict(base_fn(6, tin, dur))
+        st["label"] = "COMMON MISTAKE" if pi == 6 else labels.get(6, "RECAP")
+        return st
+    return fn
+
+
+def make_tiktok_version(setup_id, setup, d, direction, D, subtitle, hashtags, disclaimer, work):
+    if (os.environ.get("TIKTOK_VERSION") or "0").strip().lower() not in ("1", "yes", "true", "on"):
+        return None      # TikTok is postponed: only made when the TIKTOK_VERSION variable is set to 1
+    rng = random.Random()
+    ai = tt_ai_script(setup_id, setup, d, direction)
+    source = "AI" if ai else "built-in lines"
+    title, seg = ai or tt_template_script(rng, setup_id, setup, d, direction)
+    phases = list(TT_PHASES)
+    durs, audio = make_voice(seg, work, phases=phases, prefix="tt_", min_total=TT_MIN_SECONDS)
+    if len(durs) > len(phases):          # a short end hold was added to get past one minute
+        phases.append("end")
+        seg["end"] = "Follow for a new setup every day"     # on-screen end card, no voice
+    if sum(durs) > TT_MAX_SECONDS:
+        print("TikTok version came out too long (" + str(round(sum(durs))) + " s) - skipped.")
+        return None
+    out = os.path.join(OUT_DIR, "short_tiktok.mp4")
+    state = tt_state(lesson_state(D, setup["labels"]), setup["labels"])
+    render(Canvas(title, subtitle), seg, durs, D, state, audio, out, phases=phases)
+    secs = round(sum(durs), 1)
+    hashline = " ".join(hashtags)
+    caption = (title + "\n\n" + seg["hook"] + "\n\n" + disclaimer + "\n\n" + hashline)[:2200]
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a") as fh:
+            fh.write("## 🎵 TikTok version ready (" + str(secs) + " s, script: " + source + ")\n\n"
+                     "Download the artifact at the bottom of this page and post **short_tiktok.mp4** in the "
+                     "TikTok app. Turn on TikTok's **AI-generated content** label before posting.\n\n"
+                     "**TikTok caption (copy)**\n```\n" + caption + "\n```\n\n")
+    print("TikTok version:", out, "(" + str(secs) + " s)")
+    return {"tiktok_title": title, "tiktok_caption": caption, "tiktok_seconds": secs, "tiktok_script": source}
+
+
 # -------------------------------------------------------------------- main
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     work = os.path.join(OUT_DIR, "_work")
     os.makedirs(work, exist_ok=True)
+    entries = registry.load()
+    key = registry.slot_key()
+    if registry.already_posted(entries, key):
+        msg = "This time slot (" + key + ") was already posted - skipped so nothing is posted twice."
+        print(msg)
+        with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
+            json.dump({"duplicate": True, "key": key, "message": msg}, fh)
+        return
+    avoid = registry.recent_titles(entries)
     seed = int(os.environ.get("SEED") or random.SystemRandom().randrange(10**9))
     rng, nrng = random.Random(seed), np.random.default_rng(seed)
     fmt = (os.environ.get("FORMAT") or "auto").strip().lower()
@@ -1760,7 +1965,7 @@ def main():
         # QUIZ_DAYS (e.g. "Sat,Sun" or "daily") turns the LAST short of the day (6 PM) into a quiz on those days
         days = [x.strip()[:3].lower() for x in (os.environ.get("QUIZ_DAYS") or "").split(",") if x.strip()]
         today = datetime.datetime.now(datetime.timezone.utc).strftime("%a").lower()
-        quiz_slot = (os.environ.get("QUIZ_SLOT") or os.environ.get("SLOTS_PER_DAY") or "3").strip()
+        quiz_slot = (os.environ.get("QUIZ_SLOT") or os.environ.get("SLOTS_PER_DAY") or "2").strip()
         evening = ((os.environ.get("SETUP") or "").strip().lower() == "rotate"
                    and (os.environ.get("SLOT") or "").strip() == quiz_slot)
         fmt = "quiz" if evening and (today in days or "dai" in days or "all" in days) else "lesson"
@@ -1780,7 +1985,7 @@ def main():
         state_fn = quiz_state(D, win)
     else:
         win = True
-        title, seg = ai_script(setup, d) or template_script(rng, setup, d)
+        title, seg = ai_script(setup, d, avoid) or template_script(rng, setup, d, avoid)
         D = make_chart_data(setup, nrng, direction)
         state_fn = lesson_state(D, setup["labels"])
     print("Title:", title)
@@ -1811,9 +2016,19 @@ def main():
         "voice": ", ".join(sorted(VOICE_USED)) or "none",
         "script": "built-in quiz lines" if quiz else SCRIPT_SOURCE[0],
         "slot": os.environ.get("SLOT") or "manual",
+        "key": key,
+        "script_hash": hashlib.sha1(" ".join(seg[p] for p in PHASES).encode()).hexdigest()[:16],
         "seed": seed, "seconds": round(sum(durs), 1),
+        "tiktok_seconds": None,
         "created_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
+    if not quiz:
+        try:
+            tt = make_tiktok_version(setup_id, setup, d, direction, D, subtitle, hashtags, disclaimer, work)
+            if tt:
+                meta.update(tt)
+        except Exception as e:   # the YouTube short is already made; never fail the run over this
+            print("TikTok version failed (the YouTube short is fine):", e)
     with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
         json.dump(meta, fh, indent=2)
     shutil.rmtree(work, ignore_errors=True)

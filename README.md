@@ -1,15 +1,39 @@
 # Auto AI Shorts: Price Action Setups ($0)
 
-Every day this repo makes **2** new ~40-second vertical shorts that teach price-action setups,
-and posts them to **YouTube Shorts, TikTok and Instagram Reels**. Every service used is free.
+Every day this repo makes **2** new ~40-second vertical Shorts that teach price-action setups and
+posts them to **YouTube**. TikTok and Instagram are switched off. Every service used is free.
 
-| Time (Indianapolis, winter) | Short |
+| Time (Indianapolis, winter; +1 hour in summer) | Short |
 |---|---|
-| 12 PM | **Range Breakout & Retest**, every day. Alternates bullish / bearish day to day |
-| 6 PM | **Rotating setup**, a different one each day. Becomes a **quiz** on the days you pick |
+| 12 PM | Next setup in the rotation |
+| 6 PM | Next setup in the rotation. Becomes a **quiz** on the days you pick |
+| 3 PM | Reserved for the long-form lesson (coming in Stage 2) |
 
-**Rotation (one per day, repeats every 6 days):** `fakeout`, `sr_flip`, `trendline`, `flag`,
-`orb`, `sweep`. Each time a setup comes back, it's shown in the other direction.
+**No duplicates:** `registry.py` saves every video to `content/registry.json` in this repo (the
+run commits it with GitHub's built-in token). A time slot that already has an upload is skipped, and
+recent titles are never reused.
+
+**Rotation (all 14 setups, in order, never the same setup twice in a day; a full cycle takes a
+week):** `breakout_retest`, `fakeout`, `structure`, `sr_flip`, `sr_bounce`, `trendline`,
+`trendline_bounce`, `flag`, `body_close`, `orb`, `impulse`, `sweep`, `chop_filter`, `scaling_8080`.
+Each time a setup comes back it's shown in the other direction, and each day mixes bullish and bearish.
+
+Setups added from your own charts (they use a **1:1 target with the 80/80 rule**: close 80% at 80%
+of the way and move the stop to breakeven):
+- `structure`: market structure (HH/HL, LH/LL) and break of structure. Concept video, no quiz
+- `sr_bounce`: two-candle support/resistance bounce (rejection close, retrace, stop order entry)
+- `trendline_bounce`: two-candle trendline bounce
+- `impulse`: impulse breakout with a live-break entry and tight stop
+- `body_close`: wick poke (skip) vs full 15-minute body close (take)
+- `chop_filter`: clean traffic vs chop
+- `scaling_8080`: the 80/80 scaling rule. Concept video, no quiz
+
+## TikTok version (over 1 minute)
+Every **lesson** run also makes **`short_tiktok.mp4`** (about 62-80 seconds) next to the YouTube short.
+TikTok's Creator Rewards only pay for videos over 1 minute, so this cut adds more explanation, a common
+mistake, a pro tip and a quick recap on the same chart. The run page shows a **TikTok caption** box.
+Download the artifact, post `short_tiktok.mp4` in the TikTok app, and turn on TikTok's AI-generated
+label. (Quizzes don't get a TikTok version. Set a variable `TIKTOK_VERSION` to `0` to stop making it.)
 
 ## Two formats
 - **Lesson:** an animated chart that draws each step while the voice explains it
@@ -90,20 +114,28 @@ How the video gets to Instagram: Instagram downloads videos from a public link. 
 the newest video on a `media` branch of your repo (it only ever holds one video) and gives
 Instagram its link. Videos are posted with Instagram's AI-generated label turned on.
 
-### 6. (Optional) Fresh AI scripts for lessons
-Without this step, lesson scripts are mixed from built-in lines. For new wording every time,
-use any **OpenAI-compatible API with a free tier**: secret `AI_API_KEY`, variables
-`AI_BASE_URL` and `AI_MODEL`. Quizzes always use the built-in lines, so the answer always
-matches the chart. If the AI call fails, the built-in lines are used.
+### 6. Fresh AI scripts for lessons (free, recommended at 3 a day)
+Without this step, lesson scripts are mixed from built-in lines, so titles repeat after a while.
+With it, every lesson gets a new title and new wording from a free AI (Groq, no card needed):
+1. Go to **console.groq.com**, sign up, then **API Keys → Create API Key**. Copy the key once.
+2. In GitHub: **Settings → Secrets and variables → Actions → Secrets → New repository secret**.
+   Name `AI_API_KEY`, paste the key. That's all; Groq and the model `openai/gpt-oss-120b` are the defaults.
+3. Optional variables to use another free OpenAI-compatible provider: `AI_BASE_URL` and `AI_MODEL`.
+
+Each run page shows **Script: AI (...)** or **Script: built-in lines**. The AI is also told the recent
+titles so it doesn't reuse them. If the AI is down, out of free
+quota, or writes something that breaks the rules (profit promises, wrong length), the run quietly
+uses the built-in lines instead. Quizzes always use built-in lines so the answer matches the chart.
 
 ### Other variables (optional)
 `CHANNEL_NAME` (text at the bottom of each video), `TTS_VOICE` (edge-tts voice, default
-`en-US-GuyNeural`), `IG_API_VERSION` (default `v27.0`), `QUIZ_WIN_RATE` (default `0.6`).
+`en-US-AndrewNeural`), `IG_API_VERSION` (default `v27.0`), `QUIZ_WIN_RATE` (default `0.6`).
 
 ## Change the times or the rotation
-- **Times:** edit the two `cron` lines in `.github/workflows/daily-short.yml` (UTC). If you
-  change `0 17 * * *`, change the same text in the `SETUP:` line too.
+- **Times:** edit the three `cron` lines in `.github/workflows/daily-short.yml` (UTC). If you
+  change one, change the same text in the `SLOT:` line too.
 - **Rotation order:** edit `ROTATION = [...]` in `make_short.py`. Remove a setup to stop using it.
+- **Shorts per day:** add or remove a `cron` line, map it in the `SLOT:` line, and set `SLOTS_PER_DAY`.
 
 ## Good to know
 - Daily limits are fine for 2 videos: YouTube's default API quota, about 15 TikTok uploads per
