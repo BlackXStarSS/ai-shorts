@@ -18,9 +18,46 @@ on:
         description: "Which lesson"
         type: choice
         default: next
-        options: [next, a01_trading_vs_investing, a02_stocks_etfs_bonds, a03_forex_commodities_crypto,
-                  a04_futures_options, b01_support_resistance, b02_supply_demand, b03_trendlines_channels,
-                  c01_fixed_vs_percent_risk, breakout_retest_masterclass]
+        options:
+          - next
+          - a01_trading_vs_investing
+          - a02_stocks_etfs_bonds
+          - a03_forex_commodities_crypto
+          - a04_futures_options
+          - a05_brokers_bid_ask_spread
+          - a06_supply_demand_liquidity_volatility
+          - a07_trading_sessions
+          - a08_leverage_margin
+          - a09_costs_slippage_paper_trading
+          - a10_chart_types
+          - a11_read_a_candle
+          - a12_heikin_renko_pf
+          - a13_range_tick_volume_bars
+          - a14_timeframes_scale
+          - a15_gaps_volume
+          - a16_using_your_charts
+          - b01_support_resistance
+          - b02_supply_demand
+          - b03_trendlines_channels
+          - b04_market_structure
+          - b05_consolidation_compression
+          - b06_breakouts_retests_flip
+          - b07_pullbacks_continuation
+          - b08_failed_breakouts_traps
+          - b09_reversal_bos_choch
+          - b10_structure_shift_internal_external
+          - b11_multi_timeframe
+          - b12_invalidation_gap_fills
+          - b13_double_top_bottom
+          - b14_triple_top_bottom
+          - b15_head_and_shoulders
+          - breakout_retest_masterclass
+          - c01_fixed_vs_percent_risk
+          - c02_r_multiples_expectancy
+          - c03_breakeven_winrate_slippage
+          - c04_daily_weekly_loss_limits
+          - c05_max_trailing_drawdown
+          - c06_risk_of_ruin_correlation
       privacy:
         description: "Visibility on YouTube (keep private until you have watched it)"
         type: choice
