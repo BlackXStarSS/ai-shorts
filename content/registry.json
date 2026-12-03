@@ -12,5 +12,22 @@
   "youtube_id": "-Evb_b4beHE",
   "privacy": "private",
   "run": "1"
+ },
+ {
+  "date": "2026-12-03T02:34:27Z",
+  "key": null,
+  "slot": "1",
+  "kind": "short",
+  "setup": "chop_filter",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Spotting Clean Traffic and Avoiding Chop in Bearish Moves #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "c783117152c6956e",
+  "seed": 840426887,
+  "seconds": 35.0,
+  "youtube_id": "MZnBEMYsuN4",
+  "privacy": "public",
+  "run": "27"
  }
 ]
