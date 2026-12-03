@@ -1755,7 +1755,7 @@ LESSONS = {
                 dict(say="It lets you practise reading charts and making decisions without knowing what happens next, "
                          "and without risking any money.", show="Practise decisions, no money at risk"),
                 dict(say="Many platforms have it, sometimes called bar replay or market replay. Many free charting "
-                         "sites, such as The Free Chart, have a replay mode. Check what yours offers.",
+                         "sites have a replay mode too. Check what yours offers.",
                      show="Bar replay · market replay"),
                 dict(say="Replay is practice, not proof. It can't recreate real fear, real slippage, or a real "
                          "account on the line.", show="Practice, not proof"),

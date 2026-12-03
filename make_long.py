@@ -629,8 +629,9 @@ class LongCanvas:
             a.set_axis_off()
         stroke = [pe.withStroke(linewidth=7, foreground="black")]
         self.h_chap = fig.text(0.025, 0.955, "", color=ACCENT, fontsize=30, fontweight="bold", va="center")
-        fig.text(0.975, 0.955, lesson["title"].upper(), color=MUTED, fontsize=20, fontweight="bold",
+        fig.text(0.934, 0.955, lesson["title"].upper(), color=MUTED, fontsize=20, fontweight="bold",
                  va="center", ha="right")
+        ms.add_watermark(fig, 1 - (24 + 76) / LW, 0.952 - 38 / LH, 76)   # top-right, next to the lesson title
         self.cap = fig.text(0.5, 0.115, "", color=TEXT, fontsize=36, fontweight="bold", ha="center",
                             va="center", linespacing=1.2, path_effects=stroke)
         fig.text(0.015, 0.028, "Education only - not financial advice  ·  Charts are illustrative examples",
@@ -872,6 +873,7 @@ class LongCanvas:
         """Chapter title card. Long titles shrink to fit, then split onto two lines - never off screen."""
         f = self.card
         f.clf()
+        ms.add_watermark(f, 0.5 - 70 / LW, 0.74, 140)                    # chapter cards: logo above "CHAPTER n"
         title = chapter.upper()
         r = f.canvas.get_renderer()
         max_w = LW * 0.90

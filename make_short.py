@@ -1772,6 +1772,33 @@ def draw_chart(ax, D, k, pi, label):
             fontsize=18, ha="right", va="bottom", zorder=9)
 
 
+# ------------------------------------------------------------------ channel logo (watermark)
+# assets/watermark.png is burned into every frame (Shorts + long lessons). Turn off with WATERMARK=0.
+try:
+    _HERE = os.path.dirname(os.path.abspath(__file__))
+except NameError:                                   # e.g. when loaded by a test harness
+    _HERE = os.getcwd()
+WATERMARK_FILE = os.path.join(_HERE, "assets", "watermark.png")
+_WM_IMG = []
+
+
+def add_watermark(fig, left, bottom, size_px, alpha=0.9):
+    """Puts the logo on a figure. left/bottom are figure fractions; size_px is the logo width in pixels."""
+    if (os.environ.get("WATERMARK") or "1").strip().lower() in ("0", "off", "no", "false"):
+        return
+    try:
+        if not _WM_IMG:
+            import matplotlib.image as mpimg
+            _WM_IMG.append(mpimg.imread(WATERMARK_FILE))
+        wpx, hpx = fig.get_size_inches() * fig.dpi
+        ax = fig.add_axes([left, bottom, size_px / wpx, size_px / hpx])
+        ax.imshow(_WM_IMG[0], alpha=alpha, interpolation="lanczos")
+        ax.set_axis_off()
+        ax.set_zorder(50)
+    except Exception as e:                          # noqa: BLE001  - a missing logo never stops a video
+        print("Watermark skipped:", e)
+
+
 class Canvas:
     """The 1080x1920 frame: title, chart, captions, quiz overlays, disclaimer."""
 
@@ -1794,6 +1821,7 @@ class Canvas:
         if CHANNEL:
             fig.text(0.5, 0.075, CHANNEL, ha="center", color=TEXT, fontsize=28, fontweight="bold")
         fig.text(0.5, 0.04, "Education only - not financial advice", ha="center", color=MUTED, fontsize=22)
+        add_watermark(fig, 22 / W, 1 - (14 + 118) / H, 118)          # top-left, above the title
 
     def paint(self, D, st, caption):
         draw_chart(self.ax, D, st["k"], st["ops"], st["label"])
