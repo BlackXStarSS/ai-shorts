@@ -71,5 +71,19 @@
   "youtube_id": "HO87DLczRvQ",
   "privacy": "private",
   "run": "4"
+ },
+ {
+  "date": "2026-12-03T07:43:59Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "c01_fixed_vs_percent_risk",
+  "title": "Fixed-Dollar vs Percentage Risk: How Much Should You Risk per Trade?",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 10 chapters, built-in for the rest",
+  "script_hash": "8934d1e484d4598f",
+  "seed": 410724276,
+  "seconds": 637.0,
+  "youtube_id": "rDQwt4aibTs",
+  "privacy": "private",
+  "run": "5"
  }
 ]
