@@ -3,23 +3,24 @@ name: Long Lessons - ShinobiMaster Academy
 # One long (10-15 minute, 16:9) lesson per run. For now it only runs when you click "Run workflow".
 # Long lessons upload as PRIVATE by default, so you can watch them before anyone else does.
 #
-# Daily 3 PM schedule: remove the two "#" in front of "schedule:" and "- cron" below ONCE SEVERAL
-# LESSONS EXIST. Each scheduled run takes the next unposted lesson of today's track
+# Daily 3 PM schedule: ON. It starts on LONG_START (2026-12-07 unless you set a repo variable
+# LONG_START); before that date the scheduled run skips without posting. Each scheduled run takes the next unposted lesson of today's track
 # (Mon/Wed/Fri = A Start Here & theory, Tue/Thu/Sat = B price action, Sun = C risk & psychology;
 # if that track has nothing new ready, another track's next lesson is used; if none, it skips).
 # "next" on a manual run does the same for today's weekday.
 #   20:00 UTC = 3 PM Indianapolis in winter (4 PM in summer) - between the 12 PM and 6 PM Shorts.
 on:
-  # schedule:
-  #   - cron: "0 20 * * *"
+  schedule:
+    - cron: "0 20 * * *"   # 3 PM Indianapolis (winter). Starts on LONG_START (below), skips safely before that.
   workflow_dispatch:        # "Run workflow" button
     inputs:
       lesson:
         description: "Which lesson"
         type: choice
         default: next
-        options: [next, a01_trading_vs_investing, b01_support_resistance, a02_stocks_etfs_bonds,
-                  breakout_retest_masterclass]
+        options: [next, a01_trading_vs_investing, a02_stocks_etfs_bonds, a03_forex_commodities_crypto,
+                  a04_futures_options, b01_support_resistance, b02_supply_demand, b03_trendlines_channels,
+                  c01_fixed_vs_percent_risk, breakout_retest_masterclass]
       privacy:
         description: "Visibility on YouTube (keep private until you have watched it)"
         type: choice
@@ -47,6 +48,7 @@ jobs:
       LONG_PRIVACY: ${{ github.event_name == 'workflow_dispatch' && inputs.privacy || (vars.LONG_PRIVACY || 'private') }}
       LONG_AI: ${{ github.event_name == 'workflow_dispatch' && (inputs.ai == 'off' && '0' || '1') || '1' }}
       LONG_OUT: output_long
+      LONG_START: ${{ vars.LONG_START || '2026-12-07' }}
       CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
       TTS_VOICE: ${{ vars.TTS_VOICE }}
       PIPER_VOICE: ${{ vars.PIPER_VOICE }}
