@@ -28,12 +28,13 @@ of the way and move the stop to breakeven):
 - `chop_filter`: clean traffic vs chop
 - `scaling_8080`: the 80/80 scaling rule. Concept video, no quiz
 
-## TikTok version (over 1 minute)
-Every **lesson** run also makes **`short_tiktok.mp4`** (about 62-80 seconds) next to the YouTube short.
-TikTok's Creator Rewards only pay for videos over 1 minute, so this cut adds more explanation, a common
-mistake, a pro tip and a quick recap on the same chart. The run page shows a **TikTok caption** box.
-Download the artifact, post `short_tiktok.mp4` in the TikTok app, and turn on TikTok's AI-generated
-label. (Quizzes don't get a TikTok version. Set a variable `TIKTOK_VERSION` to `0` to stop making it.)
+## TikTok version (switched off)
+TikTok is postponed. The code can also make a 60+ second TikTok cut of each lesson, but only if you
+add a repo **Variable** named `TIKTOK_VERSION` with the value `1`. Until then it is never made.
+
+## Long lessons (16:9, 10-15 minutes)
+See **LONG_VIDEOS.md**. They are made by a separate workflow, **Long Lessons - ShinobiMaster Academy**,
+run by hand for now, and upload as **private** until you review them.
 
 ## Two formats
 - **Lesson:** an animated chart that draws each step while the voice explains it
@@ -132,7 +133,7 @@ uses the built-in lines instead. Quizzes always use built-in lines so the answer
 `en-US-AndrewNeural`), `IG_API_VERSION` (default `v27.0`), `QUIZ_WIN_RATE` (default `0.6`).
 
 ## Change the times or the rotation
-- **Times:** edit the three `cron` lines in `.github/workflows/daily-short.yml` (UTC). If you
+- **Times:** edit the two `cron` lines in `.github/workflows/daily-short.yml` (UTC). If you
   change one, change the same text in the `SLOT:` line too.
 - **Rotation order:** edit `ROTATION = [...]` in `make_short.py`. Remove a setup to stop using it.
 - **Shorts per day:** add or remove a `cron` line, map it in the `SLOT:` line, and set `SLOTS_PER_DAY`.

@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""
+upload_long.py - uploads output_long/long.mp4 (a normal 16:9 lesson, not a Short) to YouTube,
+then tries to set output_long/thumbnail.jpg as the custom thumbnail.
+
+Uses the same secrets as the Shorts:  YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
+Optional:  LONG_PRIVACY = private | unlisted | public   (default: private - review it first!)
+
+Writes output_long/upload.json (video id, link, visibility, thumbnail result) for the registry.
+Captions are burned into the video; captions.srt is in the run's Artifacts. A captions-track upload
+is NOT attempted (it needs an extra Google permission).
+"""
+import json
+import os
+import sys
+import time
+
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
+from googleapiclient.http import MediaFileUpload
+
+LONG_OUT = os.environ.get("LONG_OUT", "output_long")
+
+
+def clean(name):
+    # strip spaces, line breaks and stray quote marks that sneak in when pasting secrets
+    return os.environ[name].strip().strip('"').strip("'").strip()
+
+
+def summary(text):
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a") as fh:
+            fh.write("\n" + text + "\n")
+
+
+def main():
+    need = ["YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"]
+    missing = [k for k in need if not os.environ.get(k)]
+    if missing:
+        print("Skipping YouTube upload - missing:", ", ".join(missing))
+        return
+    mp = os.path.join(LONG_OUT, "metadata.json")
+    if not os.path.exists(mp):
+        print("No lesson was made - nothing to upload.")
+        return
+    with open(mp) as fh:
+        meta = json.load(fh)
+    if meta.get("skipped") or meta.get("duplicate"):
+        print("Nothing new to upload:", meta.get("message", "skipped"))
+        return
+    video = os.path.join(LONG_OUT, "long.mp4")
+    if not os.path.exists(video):
+        raise RuntimeError("output_long/long.mp4 is missing - the make step did not finish.")
+
+    client_id = clean("YT_CLIENT_ID")
+    if not client_id.endswith(".apps.googleusercontent.com"):
+        raise RuntimeError("YT_CLIENT_ID doesn't look like a Client ID - it should end with "
+                           ".apps.googleusercontent.com (check you didn't paste the secret there).")
+    creds = Credentials(
+        None,
+        refresh_token=clean("YT_REFRESH_TOKEN"),
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=client_id,
+        client_secret=clean("YT_CLIENT_SECRET"),
+        scopes=["https://www.googleapis.com/auth/youtube.upload"],
+    )
+    yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    privacy = (os.environ.get("LONG_PRIVACY") or "private").strip().lower()
+    if privacy not in ("private", "unlisted", "public"):
+        privacy = "private"
+    body = {
+        "snippet": {
+            "title": meta["title"][:100],
+            "description": meta["description"][:4900],
+            "tags": meta.get("tags", []),
+            "categoryId": "27",  # Education
+            "defaultLanguage": "en",
+            "defaultAudioLanguage": "en",
+        },
+        "status": {
+            "privacyStatus": privacy,
+            "selfDeclaredMadeForKids": False,
+            "containsSyntheticMedia": False,  # non-realistic chart drawing; AI use is stated in the description
+        },
+    }
+    # big file: send it in 16 MB pieces and retry a piece if YouTube has a hiccup
+    media = MediaFileUpload(video, mimetype="video/mp4", chunksize=16 * 1024 * 1024, resumable=True)
+    request = yt.videos().insert(part="snippet,status", body=body, media_body=media)
+    response, tries = None, 0
+    while response is None:
+        try:
+            st, response = request.next_chunk()
+            if st:
+                print("Uploading...", int(st.progress() * 100), "%")
+            tries = 0
+        except HttpError as e:
+            if e.resp.status in (500, 502, 503, 504) and tries < 5:
+                tries += 1
+                print("YouTube hiccup (" + str(e.resp.status) + "), retrying in", 5 * tries, "s")
+                time.sleep(5 * tries)
+                continue
+            raise
+    vid = response["id"]
+    url = "https://www.youtube.com/watch?v=" + vid
+    status = (response.get("status") or {}).get("privacyStatus") or privacy
+    print("Uploaded:", url, "(" + status + ")")
+
+    # custom thumbnail - only works once the channel is phone-verified, so never fail the run on it
+    thumb = os.path.join(LONG_OUT, "thumbnail.jpg")
+    thumb_result = "not tried (no thumbnail.jpg)"
+    if os.path.exists(thumb):
+        try:
+            yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(thumb, mimetype="image/jpeg")).execute()
+            thumb_result = "custom thumbnail set"
+        except Exception as e:
+            msg = str(e)
+            if "forbidden" in msg.lower() or "403" in msg or "permission" in msg.lower():
+                thumb_result = ("not set - YouTube only allows custom thumbnails after the channel is "
+                                "phone-verified (youtube.com/verify). Upload thumbnail.jpg from Artifacts "
+                                "in YouTube Studio by hand.")
+            else:
+                thumb_result = "not set - " + msg[:200]
+    print("Thumbnail:", thumb_result)
+
+    with open(os.path.join(LONG_OUT, "upload.json"), "w") as fh:
+        json.dump({"youtube_id": vid, "url": url, "privacy": status, "thumbnail": thumb_result}, fh)
+    if status == "public":
+        note = "Open the link in a private/incognito window to check it plays for everyone."
+    else:
+        note = ("Uploaded as **" + status + "** so you can review it first. Watch it in YouTube Studio, "
+                "then click Visibility > Public. When you trust the lessons, set the LONG_PRIVACY variable "
+                "to public.")
+    summary("## ✅ Lesson uploaded to YouTube (" + status + ")\n" + url + "\n\n" + note +
+            "\n\n**Thumbnail:** " + thumb_result.replace("`", "'") +
+            "\n\n**Subtitles:** burned into the video. For a separate CC track, add captions.srt from "
+            "Artifacts in YouTube Studio > Subtitles.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        msg = str(e)
+        if "invalid_grant" in msg or "expired" in msg.lower() or "revoked" in msg.lower():
+            # Normal while the Google app is in "Testing": the login lasts 7 days.
+            print("::error::YouTube login expired. Redo the weekly 2-minute re-login "
+                  "(OAuth Playground) and update the YT_REFRESH_TOKEN secret.")
+            summary("## ⚠️ YouTube login expired - lesson NOT uploaded\n"
+                    "This happens every 7 days. Redo the 2-minute re-login in the OAuth Playground "
+                    "and paste the new refresh token into the **YT_REFRESH_TOKEN** secret. "
+                    "The lesson is still in Artifacts below, so you can upload it by hand.")
+        else:
+            print("YouTube upload failed:", e)
+            summary("## ⚠️ YouTube upload failed\n`" + msg[:300].replace("`", "'") + "`")
+        sys.exit(1)
