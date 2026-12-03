@@ -53,9 +53,10 @@ course code:
 A 3 PM run posts the next lesson of that day's track that hasn't been posted yet. If that track has nothing
 new ready, it uses another track. If nothing at all is ready, it skips safely.
 
-**Built so far (week 1):** A-01 Trading vs Investing (posted), A-02 Stocks, ETFs and Bonds, A-03 Forex,
-Commodities and Crypto, A-04 Futures and Options, B-01 Support and Resistance, B-02 Supply and Demand Zones,
-B-03 Trendlines and Channels, C-01 Fixed-Dollar vs Percentage Risk. B-26 Breakout & Retest is already posted.
+**Built so far:** 38 lessons, enough for every day from Mon Dec 7, 2026 to Sun Jan 10, 2027
+(A-01..A-16, B-01..B-15, B-26, C-01..C-06). Week 1 lessons are in `lessons_course.py`; weeks 2-5 are in
+`lessons_part_a1.py`, `lessons_part_a2.py`, `lessons_part_b1.py`, `lessons_part_b2.py`, `lessons_part_c1.py`
+(they need `lesson_tools.py`). Pattern charts and big labelled candles are drawn by `patterns.py`.
 
 **The 3 PM timer is ON** and starts on **Monday Dec 7, 2026** (repo variable `LONG_START` can change the
 date). Before that date the scheduled run skips without posting. Scheduled lessons upload as `private`

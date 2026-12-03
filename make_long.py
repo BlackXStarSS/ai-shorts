@@ -42,6 +42,7 @@ from matplotlib.patches import Rectangle, FancyBboxPatch  # noqa: E402
 
 import make_short as ms  # noqa: E402  (shared chart builders, voice, AI helper, colours)
 import registry  # noqa: E402
+import patterns  # noqa: E402  (waypoint pattern charts + big labelled candles)
 
 # ----------------------------------------------------------------- settings
 LW, LH, FPS = 1920, 1080, 24
@@ -65,6 +66,8 @@ SOURCE = {"text": "built-in script"}
 #           a question with no chart/ladder shows a big "?" picture instead
 #   compare: a table that fills in row by row             (cols, rows; segs: say, rows = rows shown)
 #   flow  : boxes joined by arrows, lit up one by one     (nodes; segs: say, upto = box index)
+#   pattern: a price chart drawn from waypoints (any chart pattern) - see patterns.py
+#   anatomy: a few big labelled candles / OHLC bars        - see patterns.py
 # "fixed": True keeps the exact wording (numbers, answers) - the AI never rewrites those scenes.
 
 BR_STEPS = ["Range", "Breakout", "Retest", "Entry", "Stop + 2R target"]
@@ -464,7 +467,12 @@ def validate_chart(D, setup_id, direction, fail):
         out = -sgn
         if not np.any(out * (C[:, 3] - level) > 0):
             bad.append("no close beyond the range")
-        if not out * (C[-1, 3] - level) < 0:
+        if fail:
+            # losing example: price must still close back inside first; it may leave again later (that's the loss)
+            first_out = next((i for i in range(len(C)) if out * (C[i, 3] - level) > 0), None)
+            if first_out is None or not np.any(out * (C[first_out + 1:, 3] - level) < 0):
+                bad.append("price never closed back inside")
+        elif not out * (C[-1, 3] - level) < 0:
             bad.append("price did not fall back inside")
     return bad
 
@@ -670,7 +678,7 @@ class LongCanvas:
     def paint(self, scene, st, caption, prog):
         kind = st[0]
         bull = scene.get("dir", "bull") == "bull"
-        chart_kind = kind in ("chart", "risk", "quiz")         # compare / flow / cards use the full width
+        chart_kind = kind in ("chart", "risk", "quiz") or (kind == "pattern" and bool(scene.get("panel")))
         self.ax.set_visible(chart_kind)
         self.panel.set_visible(chart_kind)
         self.full.set_visible(not chart_kind)
@@ -686,6 +694,16 @@ class LongCanvas:
             self._cards(scene, st)
         elif kind == "compare":
             self._compare(scene, st)
+        elif kind == "pattern":
+            _, k, ph, style, agg, label, step = st
+            target = self.ax if chart_kind else self.full
+            lab = label or (scene.get("heading") if not chart_kind else None)
+            patterns.draw(target, scene["_P"], k, ph, style, agg, lab, scene)
+            if chart_kind:
+                self._steps([_pick(x, bull) for x in scene["panel"]], step)
+        elif kind == "anatomy":
+            _, upto, tags = st
+            patterns.draw_anatomy(self.full, scene, upto, list(tags), scene.get("heading"))
         elif kind == "flow":
             self._flow(scene, st)
         elif kind == "risk":
@@ -819,6 +837,12 @@ class LongCanvas:
             draw_ladder(self.ax, 2 if stage in ("ask", "think") else 4, numbers=True)
             if stage in ("ask", "think"):
                 self.ax.text(6.7, 102, "TARGET  ?", color=TARGET_C, fontsize=26, fontweight="bold", va="center")
+        elif q.get("pattern"):
+            qp, D = q["pattern"], scene["_Q"][qi]
+            rv = stage in ("answer", "explain")
+            k = int(qp.get("reveal_upto" if rv else "upto", D["n"]))
+            ph = int(qp.get("reveal_phase" if rv else "phase", 1))
+            patterns.draw(self.ax, D, k, ph, qp.get("style", "candles"), 1, None, qp)
         elif not q.get("chart"):
             self._quiz_picture(q, stage)
         else:
@@ -921,6 +945,26 @@ def state_fn(scene):
         return lambda i, tin, dur: ("cards", i)
     if kind == "compare":
         return lambda i, tin, dur: ("compare", segs[i]["rows"])
+    if kind == "pattern":
+        n_c = scene["_P"]["n"]
+        ups, phs, last_u, last_p = [], [], 0, 1
+        for sg in segs:
+            last_u = int(sg.get("upto", last_u if ups else n_c))
+            last_p = int(sg.get("phase", last_p))
+            ups.append(last_u); phs.append(last_p)
+        style0 = scene.get("style", "candles")
+
+        def fn(i, tin, dur):
+            sg = segs[i]
+            prev = ups[i - 1] if i else 0
+            goal = ups[i]
+            prog = min(1.0, tin / max(dur * 0.85, 0.01))
+            k = int(round(prev + (goal - prev) * prog)) if goal > prev else goal
+            step = int(sg.get("step", max(0, phs[i] - 1)))
+            return ("pattern", k, phs[i], sg.get("style", style0), int(sg.get("agg", 1)), sg.get("label") or "", step)
+        return fn
+    if kind == "anatomy":
+        return lambda i, tin, dur: ("anatomy", int(segs[i].get("upto", 1)), tuple(segs[i].get("tags", [])))
     if kind == "flow":
         return lambda i, tin, dur: ("flow", segs[i]["upto"], segs[i].get("note", ""))
     if kind == "risk":
@@ -940,11 +984,16 @@ def prepare(lesson, seed):
         sc["_n"] = n
         if sc["kind"] == "chart":
             sc["_D"] = chart_for(sc["setup"], sc["dir"], sc.get("fail", False), seed + 100 * n)
+        if sc["kind"] == "pattern":
+            sc["_P"] = patterns.build(sc, seed + 100 * n)
         if sc["kind"] == "quiz":
             sc["_Q"] = []
             for j, q in enumerate(sc["questions"]):
                 c = q.get("chart")
-                sc["_Q"].append(chart_for(c["setup"], c["dir"], False, seed + 100 * n + 10 * j) if c else None)
+                if q.get("pattern"):
+                    sc["_Q"].append(patterns.build(q["pattern"], seed + 100 * n + 10 * j))
+                else:
+                    sc["_Q"].append(chart_for(c["setup"], c["dir"], False, seed + 100 * n + 10 * j) if c else None)
     return scenes
 
 

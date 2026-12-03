@@ -2279,3 +2279,19 @@ COURSE_LESSONS = {
         ]),
 
 }
+
+
+# ---------------------------------------------------------------- more lessons, one file per batch
+# Each lessons_part_*.py file holds a LESSONS dict in the same format as above. All of them must be
+# uploaded next to this file.
+from lessons_part_a1 import LESSONS as _A1  # noqa: E402  A-05 .. A-10
+from lessons_part_a2 import LESSONS as _A2  # noqa: E402  A-11 .. A-16
+from lessons_part_b1 import LESSONS as _B1  # noqa: E402  B-04 .. B-09
+from lessons_part_b2 import LESSONS as _B2  # noqa: E402  B-10 .. B-15
+from lessons_part_c1 import LESSONS as _C1  # noqa: E402  C-02 .. C-06
+
+for _part in (_A1, _A2, _B1, _B2, _C1):
+    for _k in _part:
+        if _k in COURSE_LESSONS:
+            raise ValueError("Lesson id used twice: " + _k)
+    COURSE_LESSONS.update(_part)
