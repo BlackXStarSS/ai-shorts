@@ -102,5 +102,22 @@
   "youtube_id": "iYFp--Pwtsc",
   "privacy": "public",
   "run": "28"
+ },
+ {
+  "date": "2026-12-04T21:57:48Z",
+  "key": "2026-12-04-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_standard_doji",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "The Doji Candle in 30 Seconds #shorts",
+  "script": "built-in lines",
+  "script_hash": "db9e7e85665b78c5",
+  "seed": 106807377,
+  "seconds": 41.8,
+  "youtube_id": "HeuiiDg1B1s",
+  "privacy": "public",
+  "run": "29"
  }
 ]
