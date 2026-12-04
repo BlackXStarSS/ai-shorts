@@ -119,5 +119,22 @@
   "youtube_id": "HeuiiDg1B1s",
   "privacy": "public",
   "run": "29"
+ },
+ {
+  "date": "2026-12-04T23:51:03Z",
+  "key": "2026-12-04-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "structure",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "How to Spot a Bullish Break of Structure #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "538dd4447c07efce",
+  "seed": 153058783,
+  "seconds": 36.9,
+  "youtube_id": "GvCyzs9ft6w",
+  "privacy": "public",
+  "run": "31"
  }
 ]
