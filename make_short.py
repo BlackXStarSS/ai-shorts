@@ -42,6 +42,7 @@ import wave
 import numpy as np
 
 import registry
+import candle_patterns  # noqa: E402  (candlestick pattern Shorts data)
 import matplotlib
 
 matplotlib.use("Agg")
@@ -1327,6 +1328,256 @@ SETUPS.update({
     ),
 })
 
+
+# ===================================================================== candlestick pattern Shorts
+# One Short per pattern (topics 061-176). The data lives in candle_patterns.py / candle_part_*.py
+# (format: candle_tools.py). Bearish patterns are built in the bullish orientation here and mirrored
+# by make_chart_data, exactly like the other setups, so the drawn chart is the real pattern.
+CP_U = 0.2                                 # one unit (a normal candle body) = 0.2 x the chart span
+CP_FLIP = {"down": "up", "up": "down", "range": "range", "down_support": "up_resistance",
+           "up_resistance": "down_support", "range_low": "range_high", "range_high": "range_low",
+           "under_level": "above_level", "above_level": "under_level"}
+CP_BULL_CONTEXTS = ("down", "up", "range", "down_support", "range_low", "under_level")
+CP_STEP1 = {"down": "1  THE DOWNTREND", "up": "1  THE UPTREND", "range": "1  THE RANGE",
+            "down_support": "1  BACK AT SUPPORT", "up_resistance": "1  BACK AT RESISTANCE",
+            "range_low": "1  AT THE RANGE LOW", "range_high": "1  AT THE RANGE HIGH",
+            "under_level": "1  UNDER RESISTANCE", "above_level": "1  ABOVE SUPPORT"}
+CP_P1 = {"down": "First, the context. Price has been falling, and sellers are in control.",
+         "up": "First, the context. Price has been rising, and buyers are in control.",
+         "range": "First, the context. Price is moving sideways, stuck in a range.",
+         "down_support": "First, the context. Price falls back to a support level that held before.",
+         "up_resistance": "First, the context. Price rallies back to a resistance level that held before.",
+         "range_low": "First, the context. Price is stuck in a range, and it's back at the range low.",
+         "range_high": "First, the context. Price is stuck in a range, and it's back at the range high.",
+         "under_level": "First, the context. Price keeps stalling under the same resistance level.",
+         "above_level": "First, the context. Price keeps holding above the same support level."}
+CP_P4 = {"bull": "On its own it's only a warning. Wait for the next candle to close above the pattern's high.",
+         "bear": "On its own it's only a warning. Wait for the next candle to close below the pattern's low.",
+         "neutral": "This candle alone doesn't pick a side. Mark its high and its low, and wait for a close "
+                    "beyond one of them."}
+CP_P5 = {"bull": "Go long on that close, with the stop just below the pattern's low and a target at two times "
+                 "the risk.",
+         "bear": "Go short on that close, with the stop just above the pattern's high and a target at two times "
+                 "the risk.",
+         "up": "Here price breaks above the high, so buyers won this round. The candle only told you to pay "
+               "attention.",
+         "down": "Here price breaks below the low, so sellers won this round. The candle only told you to pay "
+                 "attention."}
+CP_OUTROS = [
+    "Candlestick patterns are clues, not promises. Backtest them first, and follow for the next pattern.",
+    "A pattern can fail, so the stop comes first. Practice on past charts, and follow for more patterns.",
+    "This is education, not financial advice. Test it on a demo, and follow for the next candlestick pattern.",
+]
+CP_ROLE = {("bull", "reversal"): "BULLISH REVERSAL PATTERN", ("bear", "reversal"): "BEARISH REVERSAL PATTERN",
+           ("bull", "continuation"): "BULLISH CONTINUATION PATTERN",
+           ("bear", "continuation"): "BEARISH CONTINUATION PATTERN",
+           ("bull", "trap"): "BULLISH TRAP PATTERN", ("bear", "trap"): "BEARISH TRAP PATTERN"}
+
+
+def _cp_flip(c):
+    o, h, l, cl = c
+    return (-o, -l, -h, -cl)
+
+
+def _cp_part(c, part):
+    return {"low": c[2], "high": c[1], "top": max(c[0], c[3]), "bottom": min(c[0], c[3]),
+            "body": (c[0] + c[3]) / 2.0, "open": c[0], "close": c[3]}[part]
+
+
+def _cp_level(cs, conf, bear, want):
+    """('high'|'low', i) in the pattern's real orientation -> y in units, in the built orientation."""
+    part, k = conf
+    if bear:
+        part = {"high": "low", "low": "high"}[part]
+    if part != want:
+        raise ValueError("pattern level " + str(conf) + " points the wrong way for this pattern")
+    return cs[k][1] if part == "high" else cs[k][2]
+
+
+def build_candle_pattern(r, base, fail, sp):
+    s = r.uniform(3.0, 4.5)
+    U = CP_U * s
+    bear = sp["kind"] == "bear"
+    sg = -1.0 if bear else 1.0
+    act = [tuple(float(v) for v in c) for c in sp["candles"]]
+    cs = [_cp_flip(c) for c in act] if bear else act
+    ctx = CP_FLIP[sp["context"]] if bear else sp["context"]
+    if ctx not in CP_BULL_CONTEXTS:
+        raise ValueError(sp["name"] + ": context '" + sp["context"] + "' doesn't fit a " + sp["kind"] + " pattern")
+
+    def Y(v):
+        return base + v * U
+
+    lo_p, hi_p = Y(min(c[2] for c in cs)), Y(max(c[1] for c in cs))
+    ch = Chart(r, s, base)
+    keep_lo, keep_hi = lo_p + 0.15 * U, hi_p - 0.15 * U
+    lbl = (lambda bull_t, bear_t: bear_t if bear else bull_t)
+    first = 0
+    # ---------------------------------------------------------------- 1. context
+    if ctx == "down":
+        ch.p = Y(r.uniform(4.6, 6.0))
+        ch.walk(Y(r.uniform(2.0, 2.7)), int(r.integers(4, 6)), noise=0.05, cap_lo=keep_lo)
+        ch.walk(Y(r.uniform(2.9, 3.5)), 2, noise=0.03, cap_lo=keep_lo)
+        ch.walk(Y(0), int(r.integers(4, 6)), noise=0.05, cap_lo=keep_lo)
+    elif ctx == "up":
+        ch.p = Y(r.uniform(-6.0, -4.6))
+        ch.walk(Y(r.uniform(-2.7, -2.0)), int(r.integers(4, 6)), noise=0.05, cap_hi=keep_hi)
+        ch.walk(Y(r.uniform(-3.5, -2.9)), 2, noise=0.03, cap_hi=keep_hi)
+        ch.walk(Y(0), int(r.integers(4, 6)), noise=0.05, cap_hi=keep_hi)
+    elif ctx == "range":
+        lo_r, hi_r = max(keep_lo, Y(-1.6)), min(max(keep_hi, Y(0.6)), Y(1.6))
+        ch.p = Y(r.uniform(-0.6, 0.6))
+        n = int(r.integers(9, 13))
+        for k in range(n):
+            goal = Y(0) if k == n - 1 else r.uniform(lo_r + 0.2 * U, hi_r - 0.2 * U)
+            ch.walk(goal, 1, cap_lo=lo_r, cap_hi=hi_r)
+    elif ctx == "down_support":
+        S = lo_p
+        ch.p = Y(r.uniform(4.6, 5.6))
+        ch.walk(S + U * r.uniform(0.7, 1.0), int(r.integers(4, 6)), noise=0.05, cap_lo=S + 0.1 * U)
+        first = ch.bar(S + U * r.uniform(0.35, 0.6), l=S)
+        ch.walk(S + U * r.uniform(2.6, 3.2), 3, noise=0.04, cap_lo=S + 0.1 * U)
+        ch.walk(Y(0), int(r.integers(4, 6)), noise=0.05, cap_lo=S + 0.12 * U)
+        ch.op("hline", 1, y=S, x0=first - 0.5, color=LEVEL, label=lbl("SUPPORT", "RESISTANCE"), dashed=True)
+        ch.op("circle", 1, x=first, y=S, size=1300)
+    elif ctx == "range_low":
+        S = lo_p
+        Rr = S + U * r.uniform(3.2, 3.9)
+        ch.p = S + U * r.uniform(1.2, 2.0)
+        ch.walk(Rr - 0.4 * U, 2, cap_hi=Rr - 0.05 * U, cap_lo=S + 0.1 * U)
+        first = ch.bar(Rr - U * r.uniform(0.3, 0.5), h=Rr)
+        ch.walk(S + 0.6 * U, 3, cap_hi=Rr - 0.05 * U, cap_lo=S + 0.1 * U)
+        ch.bar(S + U * r.uniform(0.4, 0.6), l=S)
+        ch.walk(Rr - 0.5 * U, 3, cap_hi=Rr - 0.05 * U, cap_lo=S + 0.1 * U)
+        ch.bar(Rr - U * r.uniform(0.35, 0.55), h=Rr)
+        ch.walk(Y(0), 3, cap_hi=Rr - 0.05 * U, cap_lo=S + 0.12 * U)
+        ch.op("hline", 1, y=Rr, x0=-0.5, color=LEVEL, label=lbl("RANGE HIGH", "RANGE LOW"), dashed=True)
+        ch.op("hline", 1, y=S, x0=-0.5, color=LEVEL, label=lbl("RANGE LOW", "RANGE HIGH"), dashed=True)
+    elif ctx == "under_level":
+        Rr = Y(sg * float(sp["level"]))
+        if Rr <= Y(0) + 0.2 * U:
+            raise ValueError(sp["name"] + ": the level must be beyond the pattern's first open")
+        ch.p = Rr - U * r.uniform(2.6, 3.2)
+        ch.walk(Rr - 0.4 * U, 3, noise=0.04, cap_hi=Rr - 0.05 * U)
+        first = ch.bar(Rr - U * r.uniform(0.3, 0.5), h=Rr)
+        ch.walk(Rr - U * r.uniform(1.6, 2.0), 2, cap_hi=Rr - 0.05 * U)
+        ch.walk(Rr - 0.4 * U, 2, cap_hi=Rr - 0.05 * U)
+        ch.bar(Rr - U * r.uniform(0.3, 0.5), h=Rr)
+        ch.walk(Y(0), 3, cap_hi=Rr - 0.08 * U)
+        ch.op("hline", 1, y=Rr, x0=first - 0.5, color=LEVEL, label=lbl("RESISTANCE", "SUPPORT"), dashed=True)
+    # ---------------------------------------------------------------- 2. the pattern
+    i0 = ch.i
+    for (o, h, l, c) in cs:
+        ch.bar(Y(c), h=Y(h), l=Y(l), o=Y(o))
+    i1 = ch.i - 1
+    ch.op("box", 2, x0=i0 - 0.45, x1=i1 + 0.45, y0=lo_p - 0.04 * s, y1=hi_p + 0.04 * s, color=ACCENT,
+          label="", lx=i0, ly=hi_p)
+    # ---------------------------------------------------------------- 3. what it shows
+    zy = [lo_p, hi_p]
+    for m in (sp.get("marks") or [])[:2]:
+        k = int(m["candle"])
+        v = _cp_part(act[k], m["part"])
+        dy = m.get("dy")
+        if dy is None:
+            dy = {"low": -0.9, "bottom": -0.9, "high": 0.9, "top": 0.9}.get(m["part"], 0.0)
+        dx = float(m.get("dx", (len(cs) - k) + 1.2))         # default: to the right, where it's still empty
+        col = {"up": UP, "down": DN}.get(m.get("color"), ACCENT)
+        ty = Y(sg * (v + dy))
+        zy.append(ty)
+        ch.op("arrow", 3, x=i0 + k, y=Y(sg * v), tx=i0 + k + dx, ty=ty, text=m["text"], color=col,
+              ha="left" if dx >= 0 else "right", size=24, bg=True, upto=4)
+    # the camera zooms in on the pattern for steps 2 and 3
+    for j in range(max(0, i0 - 4), i0):
+        zy += [ch.C[j][1], ch.C[j][2]]
+    zlo, zhi = min(zy), max(zy)
+    pad = max(0.35 * (zhi - zlo), 1.0 * U)
+    ch.op("zoom", 2, upto=4, x0=i0 - 6.5, x1=i1 + 12.5, y0=zlo - pad, y1=zhi + pad)
+    # ---------------------------------------------------------------- 4 + 5. confirmation, stop, target
+    if sp["kind"] == "neutral":
+        ch.op("hline", 4, y=hi_p, x0=i0 - 0.4, color=LEVEL, label="BREAK ABOVE?", dashed=True, until=6)
+        ch.op("hline", 4, y=lo_p, x0=i0 - 0.4, color=LEVEL, label="BREAK BELOW?", dashed=True, until=6)
+        up = sp.get("breaks", "up") == "up"
+        o = ch.p
+        ch.bar(o + U * r.uniform(-0.2, 0.2), cap_hi=hi_p - 0.05 * U, cap_lo=lo_p + 0.05 * U)
+        if up:
+            end = ch.walk(hi_p + U * r.uniform(2.0, 2.6), 5, noise=0.04, cap_lo=lo_p + 0.1 * U)
+        else:
+            end = ch.walk(lo_p - U * r.uniform(2.0, 2.6), 5, noise=0.04, cap_hi=hi_p - 0.1 * U)
+        y_end = ch.C[end][3]
+        ch.op("text", 5, x=end - 3, ty=y_end + (0.5 if up else -0.5) * s,
+              text="BUYERS TOOK OVER" if up else "SELLERS TOOK OVER", color=UP if up else DN)
+        ch.op("keep", 0, x0=i0 - 1, x1=i1 + 2)
+        return ch, [max(1, i0 - 3), i0, i1 + 1, i1 + 1, i1 + 2, ch.i, ch.i]
+    conf = sp.get("confirm")
+    if conf == "none":
+        i_en, entry = i1, ch.C[i1][3]
+        ch.op("circle", 4, x=i_en, y=entry, size=1300)
+    else:
+        lvl = hi_p if conf is None else Y(_cp_level(cs, conf, bear, "high"))
+        st0 = lo_p if sp.get("stop") is None else Y(_cp_level(cs, sp["stop"], bear, "low"))
+        o = ch.p
+        c_new = max(lvl + U * r.uniform(0.3, 0.6), o + 0.4 * U)
+        i_en = ch.bar(c_new, h=c_new + ch.u(0.02, 0.05), l=max(min(o, c_new) - ch.u(0.02, 0.05), st0 + 0.03 * s), o=o)
+        entry = c_new
+        ch.op("hline", 4, y=lvl, x0=i0 - 0.4, color=LEVEL,
+              label=lbl("CLOSE ABOVE = CONFIRMED", "CLOSE BELOW = CONFIRMED"), dashed=True, until=5)
+        ch.op("circle", 4, x=i_en, y=entry, size=1300)
+    st0 = lo_p if sp.get("stop") is None else Y(_cp_level(cs, sp["stop"], bear, "low"))
+    stop = st0 - 0.04 * s
+    ch.trade(entry, stop, i_en, rr=sp.get("rr", 2), x0=i0 - 0.4, entry_label=lbl("BUY ENTRY", "SELL ENTRY"))
+    ch.op("keep", 0, x0=i0 - 1, x1=i_en + 1)
+    return ch, [max(1, i0 - 3), i0, i1 + 1, i1 + 1, i_en + 1, ch.i, ch.i]
+
+
+def _cp_setup(pid, sp):
+    name = sp["name"]
+    role = CP_ROLE.get((sp["kind"], sp["role"]), "INDECISION CANDLE" if sp["kind"] == "neutral" else "CANDLESTICK PATTERN")
+    conf = sp.get("confirm")
+    step4 = "4  WAIT FOR A BREAK" if sp["kind"] == "neutral" else ("4  THE ENTRY" if conf == "none" else "4  CONFIRMATION")
+    step5 = "5  PRICE DECIDES" if sp["kind"] == "neutral" else \
+        "5  STOP + " + ("1:1 TARGET" if sp.get("rr", 2) == 1 else str(sp.get("rr", 2)) + "R TARGET")
+    p5 = sp.get("p5") or (CP_P5[sp.get("breaks", "up")] if sp["kind"] == "neutral" else CP_P5[sp["kind"]])
+    lines = {"p1": [sp.get("p1") or CP_P1[sp["context"]]], "p2": [sp["p2"]], "p3": [sp["p3"]],
+             "p4": [sp.get("p4") or CP_P4[sp["kind"]]], "p5": [p5]}
+    word = re.sub(r"[^a-z0-9]", "", name.lower())
+    kind_tag = {"reversal": "reversal patterns", "continuation": "continuation patterns",
+                "indecision": "indecision candles", "trap": "trap patterns"}.get(sp["role"], "candlestick patterns")
+    tags = [name.lower() + " candlestick", name.lower() + " pattern", "candlestick patterns", kind_tag,
+            "how to read candlesticks", "japanese candlesticks"] + list(sp.get("tags") or [])
+    return dict(
+        name=name + " (candlestick pattern)", short=name, build=(lambda r, base, fail=False, _sp=sp: build_candle_pattern(r, base, fail, _sp)),
+        quiz=False, ai=False, fixed_dir="bear" if sp["kind"] == "bear" else "bull", playlist="Candlestick Patterns",
+        subtitle=(role, role), hooks=list(sp["hooks"]), lines=lines, outros=CP_OUTROS, candle=sp, topic=sp["topic"],
+        labels={1: CP_STEP1[sp["context"]], 2: "2  " + name.upper(), 3: "3  WHAT IT SHOWS", 4: step4, 5: step5,
+                6: "RECAP"},
+        tags=tags[:1], hashtags=["#candlestickpatterns"],
+        seo=dict(tags=tags, hashtags=["#candlestickpatterns", "#" + word, "#candlesticks", "#priceaction"]))
+
+
+CANDLE_ORDER = list(candle_patterns.ORDER)          # posting order of the candlestick series (topic order)
+SETUPS.update({_pid: _cp_setup(_pid, candle_patterns.PATTERNS[_pid]) for _pid in CANDLE_ORDER})
+
+# The 3rd daily Short (9 AM Indianapolis) is the candlestick series: one pattern a day, in topic order.
+# The 12 PM and 6 PM Shorts keep the 16-setup rotation exactly as before.
+CANDLE_SLOT = "3"
+
+
+def next_candle(entries):
+    """Next pattern of the candlestick series, strictly in topic order -> (id, None) or (None, reason).
+    A pattern only posts when every earlier topic exists, so the series never skips ahead."""
+    posted = {e.get("setup") for e in entries if e.get("kind", "short") == "short" and e.get("youtube_id")}
+    expected = None
+    for pid in CANDLE_ORDER:
+        t = SETUPS[pid]["topic"]
+        if expected is not None and t != expected:
+            return None, ("The next candlestick pattern (topic " + str(expected) + ") isn't written yet - "
+                          "skipped, nothing was posted.")
+        expected = t + 1
+        if pid not in posted:
+            return pid, None
+    return None, "The candlestick series is finished - every pattern has been posted."
+
+
 # Every scheduled slot takes the NEXT setup in this list, so no setup repeats within a day.
 # With 2 slots a day the 14 setups cycle once a week; each time a setup comes back it
 # is shown in the other direction (bullish <-> bearish), and each day mixes both.
@@ -1682,7 +1933,7 @@ def vary_candles(ch, reveal, r):
         return reveal
     keep = {0, n - 1}
     for o in ch.ops:
-        if o["kind"] == "seg":          # trendlines: candles between the touches stay as they are
+        if o["kind"] in ("seg", "keep"):   # trendlines / candle patterns: those candles stay as they are
             a, b = sorted((float(o["x0"]), float(o["x1"])))
             keep.update(range(int(np.floor(a)) - 1, int(np.ceil(b)) + 2))
         for k in XKEYS:
@@ -1833,6 +2084,7 @@ SEO = {
               "trade management", "risk management", "risk reward", "exit strategy"],
         hashtags=["#riskmanagement", "#trademanagement", "#takeprofit", "#breakeven"]),
 }
+SEO.update({_k: _v["seo"] for _k, _v in SETUPS.items() if "seo" in _v})      # candlestick pattern Shorts
 COMMON_HASHTAGS = ["#priceaction", "#daytrading", "#tradingstrategy", "#technicalanalysis",
                    "#tradingforbeginners", "#chartpatterns", "#forex", "#stocks", "#crypto", "#trendingshorts"]
 
@@ -1917,7 +2169,11 @@ def draw_chart(ax, D, k, pi, label):
     ax.tick_params(left=False, bottom=False, labelleft=False, labelbottom=False)
     ax.grid(True, color=GRID, lw=1.2); ax.set_axisbelow(True)
     ax.set_xlim(-D.get("lpad", 1.0), n + 8); ax.set_ylim(D["ylo"], D["yhi"])
-    right = n + 7.8
+    zoom = [o for o in D["ops"] if o["kind"] == "zoom" and o["phase"] <= pi < o.get("upto", 99)]
+    if zoom:                      # candlestick Shorts: the camera moves in on the pattern
+        z = zoom[-1]
+        ax.set_xlim(z["x0"], z["x1"]); ax.set_ylim(*sorted((z["y0"], z["y1"])))
+    right = ax.get_xlim()[1] - 0.2
     tag = dict(fontsize=24, fontweight="bold", va="center", zorder=8,
                bbox=dict(boxstyle="round,pad=0.25", fc=BG, ec="none", alpha=0.85))
     ops = [o for o in D["ops"] if o["phase"] <= pi < o.get("upto", 99)]
@@ -1964,8 +2220,9 @@ def draw_chart(ax, D, k, pi, label):
         elif kind == "arrow":
             c = o.get("color", TEXT)
             ax.annotate(pick(o["text"]), xy=(o["x"], o["y"]), xytext=(o["tx"], o["ty"]), color=c,
-                        fontsize=26, fontweight="bold", ha="center", va="center", zorder=9,
-                        arrowprops=dict(arrowstyle="-|>", color=c, lw=3, mutation_scale=30))
+                        fontsize=o.get("size", 26), fontweight="bold", ha=o.get("ha", "center"), va="center",
+                        zorder=9, arrowprops=dict(arrowstyle="-|>", color=c, lw=3, mutation_scale=30),
+                        bbox=(dict(boxstyle="round,pad=0.25", fc=BG, ec="none", alpha=0.85) if o.get("bg") else None))
 
     if pending:
         px = max(ax.get_window_extent().height, 1.0)
@@ -2401,7 +2658,16 @@ def main():
                    and (os.environ.get("SLOT") or "").strip() == quiz_slot)
         fmt = "quiz" if evening and (today in days or "dai" in days or "all" in days) else "lesson"
     quiz = fmt == "quiz"
-    if key is None and (os.environ.get("GITHUB_EVENT_NAME") or "") == "workflow_dispatch":
+    if key is not None and (os.environ.get("SLOT") or "").strip() == CANDLE_SLOT:
+        setup_id, why = next_candle(entries)          # 9 AM: the candlestick pattern series
+        if why:
+            print(why)
+            with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
+                json.dump({"duplicate": True, "key": key, "message": why}, fh)
+            return
+        direction = SETUPS[setup_id]["fixed_dir"]
+        quiz, fmt = False, "lesson"
+    elif key is None and (os.environ.get("GITHUB_EVENT_NAME") or "") == "workflow_dispatch":
         setup_id, direction, why = manual_pick(entries, rng)
         if why:
             print(why)
@@ -2410,6 +2676,8 @@ def main():
             return
     else:
         setup_id, direction = pick_setup(rng)
+    if SETUPS[setup_id].get("fixed_dir"):          # candlestick patterns have one real direction
+        direction = SETUPS[setup_id]["fixed_dir"]
     setup, d = SETUPS[setup_id], DIRS[direction]
     if quiz and not setup.get("quiz", True):
         print("No quiz version of", setup_id, "- making a lesson instead.")
@@ -2451,7 +2719,7 @@ def main():
         "tags": tags,
         "tags_text": ", ".join(tags),
         "hashtags": hashline,
-        "format": fmt, "setup": setup_id, "direction": direction,
+        "format": fmt, "setup": setup_id, "direction": direction, "playlist_name": setup.get("playlist"),
         "quiz_answer": ("A" if win else "B") if quiz else None,
         "voice": ", ".join(sorted(VOICE_USED)) or "none",
         "script": "built-in quiz lines" if quiz else SCRIPT_SOURCE[0],

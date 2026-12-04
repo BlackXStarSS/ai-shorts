@@ -52,6 +52,8 @@ def targets(meta, kind):
         return LONG_BY_LESSON.get(meta.get("lesson") or meta.get("lesson_id"), LONG_DEFAULT)
     if meta.get("format") == "quiz":
         return QUIZ
+    if meta.get("playlist_name"):                # e.g. the candlestick pattern series
+        return [meta["playlist_name"]]
     return SHORT_BY_SETUP.get(meta.get("setup"), SHORT_DEFAULT)
 
 
