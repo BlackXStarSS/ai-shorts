@@ -140,6 +140,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python registry.py save
 
+      - name: Final check (red = not uploaded, or not remembered)
+        if: always()
+        run: python check_run.py short
+
       - name: Upload to TikTok (as a draft in your inbox)
         if: env.TT_REFRESH_TOKEN != ''
         continue-on-error: true

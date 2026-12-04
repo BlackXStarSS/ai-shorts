@@ -117,7 +117,7 @@ jobs:
       LONG_PRIVACY: ${{ github.event_name == 'workflow_dispatch' && inputs.privacy || (vars.LONG_PRIVACY || 'private') }}
       LONG_AI: ${{ github.event_name == 'workflow_dispatch' && (inputs.ai == 'off' && '0' || '1') || '1' }}
       LONG_OUT: output_long
-      LONG_START: ${{ vars.LONG_START || '2026-12-07' }}
+      LONG_START: ${{ vars.LONG_START || '2026-12-04' }}
       CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
       TTS_VOICE: ${{ vars.TTS_VOICE }}
       PIPER_VOICE: ${{ vars.PIPER_VOICE }}
@@ -205,3 +205,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python make_long.py save
+
+      - name: Final check (red = not uploaded, or not remembered)
+        if: always()
+        run: python check_run.py long
