@@ -2298,8 +2298,10 @@ from lessons_part_a5 import LESSONS as _A5  # noqa: E402  A-41 .. A-46  (fact-ch
 from lessons_part_a6 import LESSONS as _A6  # noqa: E402  A-47 .. A-52  (fact-checked, futures)
 from lessons_part_a7 import LESSONS as _A7  # noqa: E402  A-53, A-65 .. A-69  (fact-checked)
 from lessons_part_x1 import LESSONS as _X1  # noqa: E402  A-91 .. A-94, C-13  (fact-checked)
+from lessons_part_b5 import LESSONS as _B5  # noqa: E402  B-52 .. B-55  ShinobiMaster Two-Candle Method
+from lessons_part_b6 import LESSONS as _B6  # noqa: E402  B-56 .. B-58  ShinobiMaster Two-Candle Method
 
-for _part in (_A1, _A2, _B1, _B2, _C1, _A3, _A4, _B3, _B4, _C2, _A5, _A6, _A7, _X1):
+for _part in (_A1, _A2, _B1, _B2, _C1, _A3, _A4, _B3, _B4, _C2, _A5, _A6, _A7, _X1, _B5, _B6):
     for _k in _part:
         if _k in COURSE_LESSONS:
             raise ValueError("Lesson id used twice: " + _k)
