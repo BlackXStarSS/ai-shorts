@@ -1199,12 +1199,61 @@ def pick_lesson(entries):
     posted = {e.get("lesson") for e in entries if e.get("kind") == "long" and e.get("youtube_id")}
     today = TRACK_BY_DAY[registry.local_now().weekday()]
     for track in [today] + [t for t in "ABC" if t != today]:
-        for lid in LESSON_ORDER:
-            if LESSONS[lid].get("track", "B") == track and lid not in posted:
-                if track != today:
-                    print("No new", TRACK_NAMES[today], "lesson ready today - using", TRACK_NAMES[track], "instead.")
-                return lid
+        lid = next_in_track(track, posted)
+        if lid:
+            if track != today:
+                print("No new", TRACK_NAMES[today], "lesson ready today - using", TRACK_NAMES[track], "instead.")
+            return lid
     return None
+
+
+def next_in_track(track, posted):
+    """The next unposted lesson of a track, strictly in course order. Lessons written ahead of time
+    (for example the fact-checked futures lessons A-41..A-53) wait until every earlier lesson of their
+    track exists, so the course never jumps ahead and comes back later."""
+    expected = 1
+    for lid in LESSON_ORDER:
+        les = LESSONS[lid]
+        if les.get("track", "B") != track:
+            continue
+        num = int(les.get("code", track + "-999").split("-")[1])
+        if num != expected:
+            return None                      # a lesson in between isn't written yet - wait for it
+        expected = num + 1
+        if lid not in posted:
+            return lid
+    return None
+
+
+FACT_MAX_DAYS = int(os.environ.get("FACT_MAX_DAYS") or 180)
+
+
+def facts_status(lesson):
+    """Lessons with real-world details (contract specs, rules) carry facts_checked='YYYY-MM-DD' and
+    sources. If the check is older than FACT_MAX_DAYS, the lesson uploads as PRIVATE for a review."""
+    fc = lesson.get("facts_checked")
+    if not fc:
+        return "", False
+    try:
+        age = (registry.local_now().date() - datetime.date.fromisoformat(fc)).days
+    except ValueError:
+        return "Facts check date is not a valid date: " + str(fc), True
+    if age > FACT_MAX_DAYS:
+        return ("Facts were last checked " + str(age) + " days ago (" + fc + ") - this lesson uploads as PRIVATE so "
+                "the details can be re-checked before it goes public."), True
+    return "Facts checked on " + fc + " (" + str(age) + " days ago).", False
+
+
+def sources_text(lesson):
+    src = lesson.get("sources") or []
+    if not src:
+        return ""
+    lines = ["Details checked on " + str(lesson.get("facts_checked", "?")) + " against:"]
+    for name, url in src[:6]:
+        lines.append("• " + name + ": " + url)
+    lines.append("Contract details, hours and rules can change. Always check the exchange or your broker for "
+                 "the current version.")
+    return "\n".join(lines) + "\n\n"
 
 
 def long_key():
@@ -1242,6 +1291,9 @@ def main():
         print("All lessons already posted - nothing to do.")
         return
     lesson = json.loads(json.dumps(LESSONS[lesson_id]))
+    facts_note, facts_stale = facts_status(lesson)
+    if facts_note:
+        print(facts_note)
     seed = int(os.environ.get("SEED") or random.SystemRandom().randrange(10**9))
     print("Lesson:", lesson_id, "| estimated", round(estimate_seconds(lesson) / 60, 1), "min | seed", seed)
 
@@ -1286,8 +1338,8 @@ def main():
                   "teaching only.\nScript and voice made with AI.")
     desc = (lesson["summary"] + "\n\nIn this lesson:\n" + "\n".join("• " + o for o in lesson["objectives"]) +
             "\n\nCHAPTERS\n" + "\n".join(a + " " + b for a, b in chapters) +
-            "\n\nPractice on past charts or a demo account before risking real money.\n\n" + disclaimer +
-            "\n\n" + " ".join(lesson["hashtags"]))
+            "\n\nPractice on past charts or a demo account before risking real money.\n\n" + sources_text(lesson) +
+            disclaimer + "\n\n" + " ".join(lesson["hashtags"]))
     tags = build_tags(lesson)
     text_all = " ".join(sg["say"] for sc in scenes for sg in sc["segs"])
     meta = {
@@ -1297,6 +1349,7 @@ def main():
         "seconds": round(total, 1), "minutes": round(total / 60, 1), "words": words(text_all),
         "script": SOURCE["text"], "voice": ", ".join(sorted(ms.VOICE_USED)) or "none",
         "seed": seed, "key": key, "playlist": lesson.get("level"),
+        "facts_checked": lesson.get("facts_checked"), "facts_stale": facts_stale, "facts_note": facts_note,
         "playlist_name": lesson.get("playlist"), "code": lesson.get("code"), "track": lesson.get("track"),
         "script_hash": hashlib.sha1(text_all.encode()).hexdigest()[:16],
         "too_short": total < MIN_SECONDS,

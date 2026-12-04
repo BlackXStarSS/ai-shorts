@@ -101,6 +101,9 @@ def main():
     privacy = (os.environ.get("LONG_PRIVACY") or "private").strip().lower()
     if privacy not in ("private", "unlisted", "public"):
         privacy = "private"
+    if meta.get("facts_stale") and privacy != "private":
+        print("Facts check is too old - uploading as private for a review.")
+        privacy = "private"
     body = {
         "snippet": {
             "title": safe_text(meta["title"], max_chars=100),
@@ -162,7 +165,10 @@ def main():
     with open(os.path.join(LONG_OUT, "upload.json"), "w") as fh:
         json.dump({"youtube_id": vid, "url": url, "privacy": status, "thumbnail": thumb_result,
                    "playlist": pl}, fh)
-    if status == "public":
+    if meta.get("facts_stale"):
+        note = ("**Held as private:** " + meta.get("facts_note", "") + " Ask for a fact re-check, then set it to "
+                "Public in YouTube Studio.")
+    elif status == "public":
         note = "Open the link in a private/incognito window to check it plays for everyone."
     else:
         note = ("Uploaded as **" + status + "** so you can review it first. Watch it in YouTube Studio, "
