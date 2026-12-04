@@ -84,6 +84,7 @@ LESSONS = {
         thumb_tag="FULL LESSON",
         level="Price Action Masterclass - beginner",
         playlist="Price Action Masterclass", track="B", code="B-26", topics=[302],
+        thumb_setup="breakout_retest", panel_tag="FULL LESSON\nfrom zero",
         seo_setup="breakout_retest",
         extra_tags=["breakout and retest masterclass", "breakout and retest strategy", "breakout retest",
                     "how to trade breakouts", "trading for beginners full course"],
@@ -647,8 +648,9 @@ class LongCanvas:
             a.set_axis_off()
         stroke = [pe.withStroke(linewidth=7, foreground="black")]
         self.h_chap = fig.text(0.025, 0.955, "", color=ACCENT, fontsize=30, fontweight="bold", va="center")
-        fig.text(0.934, 0.955, lesson["title"].upper(), color=MUTED, fontsize=20, fontweight="bold",
-                 va="center", ha="right")
+        self.h_title = fig.text(0.934, 0.955, lesson["title"].upper(), color=MUTED, fontsize=20, fontweight="bold",
+                                va="center", ha="right")
+        self._head_size = {}
         ms.add_watermark(fig, 1 - (24 + 76) / LW, 0.952 - 38 / LH, 76)   # top-right, next to the lesson title
         self.cap = fig.text(0.5, 0.115, "", color=TEXT, fontsize=36, fontweight="bold", ha="center",
                             va="center", linespacing=1.2, path_effects=stroke)
@@ -739,7 +741,20 @@ class LongCanvas:
                 y -= 0.056 * (txt.count("\n") + 1) + 0.024
         elif kind == "quiz":
             self._quiz(scene, st)
-        self.h_chap.set_text(str(scene["_n"]) + ".  " + scene["chapter"].upper())
+        head = str(scene["_n"]) + ".  " + scene["chapter"].upper()
+        if head not in self._head_size:          # measured once per chapter name
+            rend = self.fig.canvas.get_renderer()
+            limit = self.h_title.get_window_extent(renderer=rend).x0 - 30
+            size = 30
+            self.h_chap.set_text(head)
+            while size > 18:
+                self.h_chap.set_fontsize(size)
+                if self.h_chap.get_window_extent(renderer=rend).x1 <= limit:
+                    break
+                size -= 1
+            self._head_size[head] = size
+        self.h_chap.set_fontsize(self._head_size[head])
+        self.h_chap.set_text(head)
         self.cap.set_text(esc("\n".join(textwrap.wrap(caption, 62)[:2])))
         self.bar.set_width(prog)
 
@@ -1126,10 +1141,25 @@ def make_thumbnail(lesson, seed, path):
             ax.scatter([i_rt], [C[i_rt, 2]], s=2600, facecolors="none", edgecolors=ACCENT, lw=6)
     t1, t2, t3 = lesson["thumb"]
     stroke = [pe.withStroke(linewidth=10, foreground="black")]
-    big = 74 if max(len(t1), len(t2)) <= 10 else 62
+    # the two big lines shrink until they end before the chart (it starts at 56% of the width)
+    rend = fig.canvas.get_renderer()
+    room = (0.545 - 0.04) * fig.get_figwidth() * fig.dpi
+
+    def width(text, size):
+        t = fig.text(0, 0, text, fontsize=size, fontweight="bold", path_effects=stroke)
+        w = t.get_window_extent(renderer=rend).width
+        t.remove()
+        return w
+
+    big = 74
+    while big > 40 and max(width(t1, big), width(t2, big)) > room:
+        big -= 2
+    tag_size = 50
+    while tag_size > 30 and width(t3, tag_size) + 30 > room:
+        tag_size -= 2
     fig.text(0.04, 0.78, t1, color=TEXT, fontsize=big, fontweight="bold", va="center", path_effects=stroke)
     fig.text(0.04, 0.58, t2, color=ACCENT, fontsize=big, fontweight="bold", va="center", path_effects=stroke)
-    fig.text(0.04, 0.37, t3, color=BG, fontsize=50, fontweight="bold", va="center",
+    fig.text(0.04, 0.37, t3, color=BG, fontsize=tag_size, fontweight="bold", va="center",
              bbox=dict(boxstyle="round,pad=0.3", fc=ACCENT, ec="none"))
     fig.text(0.04, 0.17, lesson.get("thumb_tag", "FULL LESSON"), color=TEXT, fontsize=32, fontweight="bold",
              va="center", path_effects=stroke)
@@ -1301,35 +1331,8 @@ def save_registry():
              "script_hash": meta.get("script_hash"), "seed": meta.get("seed"), "seconds": meta.get("seconds"),
              "youtube_id": up.get("youtube_id"), "privacy": up.get("privacy"),
              "run": os.environ.get("GITHUB_RUN_NUMBER")}
-    token, repo = os.environ.get("GITHUB_TOKEN") or "", os.environ.get("GITHUB_REPOSITORY") or ""
-    if not token or not repo:
-        print("Not running on GitHub - registry not saved.")
-        return
-    import base64
-    url = "https://api.github.com/repos/" + repo + "/contents/" + registry.PATH
-    for attempt in range(3):
-        try:
-            try:
-                cur = registry._api("GET", url, token)
-                entries = json.loads(base64.b64decode(cur["content"]).decode() or "[]")
-                sha = cur["sha"]
-            except urllib.error.HTTPError as e:
-                if e.code != 404:
-                    raise
-                entries, sha = [], None
-            entries = (entries + [entry])[-registry.KEEP:]
-            body = {"message": "registry: long " + str(entry["lesson"]) + " [skip ci]",
-                    "content": base64.b64encode(json.dumps(entries, indent=1).encode()).decode(),
-                    "committer": {"name": "github-actions", "email": "github-actions@users.noreply.github.com"}}
-            if sha:
-                body["sha"] = sha
-            registry._api("PUT", url, token, body)
-            print("Saved to the registry (" + str(len(entries)) + " videos remembered).")
-            return
-        except urllib.error.HTTPError as e:
-            print("Registry save attempt", attempt + 1, "failed: HTTP", e.code)
-            time.sleep(3)
-    print("::warning::Could not save the registry this time. The video is fine.")
+    registry.commit_entry(entry, "registry: long " + str(entry["lesson"]) + " " + str(entry["key"] or "manual"),
+                          LONG_OUT)
 
 
 if __name__ == "__main__":

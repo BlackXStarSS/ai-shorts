@@ -20,9 +20,42 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
+import time
+
+from googleapiclient.errors import HttpError
+
 import playlists
 
 OUT_DIR = os.environ.get("OUT_DIR", "output")
+
+
+def safe_text(text, max_bytes=None, max_chars=None):
+    """YouTube rejects < and > in titles, descriptions and tags, limits titles to 100 characters and
+    descriptions to 5,000 BYTES (letters like • or é take 2-3 bytes). This keeps every upload valid."""
+    t = str(text or "").replace("<", " ").replace(">", " ")
+    t = "\n".join(" ".join(line.split(" ")).replace("  ", " ") for line in t.split("\n"))
+    while "  " in t:
+        t = t.replace("  ", " ")
+    if max_chars is not None:
+        t = t[:max_chars]
+    if max_bytes is not None:
+        while len(t.encode("utf-8")) > max_bytes:
+            t = t[:-50] if len(t) > 50 else t[:-1]
+    return t.strip()
+
+
+def safe_tags(tags):
+    out, total = [], 0
+    for tag in tags or []:
+        tag = safe_text(tag).replace(",", " ").strip()
+        if not tag:
+            continue
+        cost = len(tag) + (2 if " " in tag else 0) + (1 if out else 0)
+        if total + cost > 480:
+            break
+        out.append(tag)
+        total += cost
+    return out
 
 
 def main():
@@ -56,9 +89,9 @@ def main():
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
     body = {
         "snippet": {
-            "title": meta["title"][:100],
-            "description": meta["description"][:4900],
-            "tags": meta.get("tags", []),
+            "title": safe_text(meta["title"], max_chars=100),
+            "description": safe_text(meta["description"], max_bytes=4900),
+            "tags": safe_tags(meta.get("tags", [])),
             "categoryId": "27",  # Education
         },
         "status": {
@@ -68,18 +101,31 @@ def main():
         },
     }
     media = MediaFileUpload(os.path.join(OUT_DIR, "short.mp4"), mimetype="video/mp4",
-                            chunksize=-1, resumable=True)
+                            chunksize=8 * 1024 * 1024, resumable=True)
     request = yt.videos().insert(part="snippet,status", body=body, media_body=media)
-    response = None
+    response, tries = None, 0
     while response is None:
-        _, response = request.next_chunk()
+        try:
+            _, response = request.next_chunk()
+            tries = 0
+        except HttpError as e:
+            if e.resp.status in (500, 502, 503, 504) and tries < 5:
+                tries += 1
+                print("YouTube hiccup (" + str(e.resp.status) + "), retrying in", 5 * tries, "s")
+                time.sleep(5 * tries)
+                continue
+            raise
     url = "https://youtube.com/shorts/" + response["id"]
     status = (response.get("status") or {}).get("privacyStatus") or body["status"]["privacyStatus"]
     print("Uploaded:", url, "(" + status + ")")
+    record = {"youtube_id": response["id"], "url": url, "privacy": status}
+    with open(os.path.join(OUT_DIR, "upload.json"), "w") as fh:     # saved at once, so nothing can lose it
+        json.dump(record, fh)
     pl = playlists.add(yt, response["id"], meta, "short")
     print("Playlist:", pl)
+    record["playlist"] = pl
     with open(os.path.join(OUT_DIR, "upload.json"), "w") as fh:
-        json.dump({"youtube_id": response["id"], "url": url, "privacy": status, "playlist": pl}, fh)
+        json.dump(record, fh)
     if status == "public":
         note = "Open the link in a private/incognito window to check it plays for everyone."
     else:

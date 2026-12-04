@@ -69,7 +69,9 @@ def main():
                   "Add GH_PAT (see README) or run get_tiktok_token.py again if TikTok uploads stop.")
 
     # 2) start the draft upload
-    path = os.path.join(OUT_DIR, "short.mp4")
+    path = os.path.join(OUT_DIR, "short_tiktok.mp4")      # the over-1-minute version, if it was made
+    if not os.path.exists(path):
+        path = os.path.join(OUT_DIR, "short.mp4")
     size = os.path.getsize(path)
     if size > 64 * 1024 * 1024:
         raise RuntimeError("Video is over 64 MB - too big for a single-piece upload.")

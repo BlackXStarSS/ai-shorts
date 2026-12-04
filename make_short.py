@@ -1327,6 +1327,11 @@ def ai_script(setup, d, avoid=()):
                 raise ValueError("title was already used")
             if BANNED.search(allt) or "{" in allt:
                 raise ValueError("script broke the content rules")
+            # the chart shows ONE direction - a script that talks about the other one would teach it wrong
+            wrong = r"\b(bullish|go long|long entry|buy entry)\b" if d["label"] == "BEARISH" else \
+                r"\b(bearish|go short|short entry|sell entry)\b"
+            if re.search(wrong, " ".join(seg[p] for p in PHASES if p != "hook"), re.I):
+                raise ValueError("script described the wrong direction")
             print("Script written by AI (" + model + ").")
             SCRIPT_SOURCE[0] = "AI (" + model + ")"
             return title, seg
@@ -2231,7 +2236,7 @@ def main():
         body = " ".join(seg[p] for p in PHASES)
     hashline = " ".join(hashtags)
     meta = {
-        "title": (title + " #shorts")[:100],
+        "title": title[:100 - len(" #shorts")].rstrip() + " #shorts",
         "description": (title + "\n\n" + body + "\n\n" + disclaimer + "\n\n" + hashline)[:4900],
         "caption": (title + "\n\n" + blurb + "\n\n" + disclaimer + "\n\n" + hashline)[:2200],
         "tags": tags,

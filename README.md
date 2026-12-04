@@ -42,7 +42,8 @@ GitHub's schedule is "best effort": a run can start hours late or be skipped whe
 slot has a backup time - Shorts 12:07 PM (backup 1:37 PM) and 6:07 PM (backup 7:37 PM), lesson 3:07 PM
 (backups 4:37 PM and 6:07 PM), Indianapolis winter time. A backup run reads `content/registry.json`, sees
 the slot was already posted and stops with "⏭️ Skipped" - that's normal and means the main run worked.
-Days are counted in Indianapolis time.
+Days are counted in Indianapolis time. The last step of every run ("Final check") turns the run **red**
+if a video was made but not uploaded, or uploaded but not saved in the registry - GitHub then emails you.
 
 ## Automatic playlists
 After each upload, `playlists.py` adds the video to its playlist by name: price-action Shorts and
@@ -77,6 +78,8 @@ On those days the 6 PM short is a quiz. The 12 PM breakout & retest lesson never
 |---|---|
 | `make_short.py` | Builds `output/short.mp4` and `output/metadata.json` |
 | `upload_youtube.py` | Uploads to YouTube |
+| `check_run.py` | Last step of every run: turns the run red (GitHub emails you) if a video wasn't uploaded, or wasn't remembered |
+| `patterns.py`, `lessons_*.py`, `lesson_tools.py`, `make_long.py`, `upload_long.py` | The long lessons (see LONG_VIDEOS.md) |
 | `upload_tiktok.py` | Sends the video to your TikTok inbox as a draft |
 | `upload_instagram.py` | Publishes the video as an Instagram Reel |
 | `secret_store.py` | Saves renewed TikTok / Instagram logins back into GitHub Secrets |

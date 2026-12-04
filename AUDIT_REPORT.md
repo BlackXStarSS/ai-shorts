@@ -1,42 +1,39 @@
-# Audit report: ShinobiMaster AI Shorts (Stage 1)
+# Audit report - Dec 3, 2026 (evening)
 
-Date: December 2, 2026. Scope: every file in the repo, the GitHub Actions workflow, and how the
-channel is set up. "Tested" below means checked offline here (syntax, logic, simulated rotation,
-mocked AI replies). A full video render and a live upload are only tested by running on GitHub.
+Audited: the repo as downloaded from GitHub (ai-shorts-main.zip, 7:39 PM EST), against the reference copies.
 
-## What works (confirmed by real runs on GitHub)
-| Area | Status |
-|---|---|
-| Video maker (`make_short.py`) | Working. 14 setups, bullish and bearish, lessons and quizzes |
-| Natural voice | Working (edge-tts, Andrew). Offline natural backup voice (Piper) |
-| Free AI scripts | Working (Groq, `openai/gpt-oss-120b`), with built-in lines as backup |
-| YouTube upload | Working, public, to ShinobiMaster. Title, description, tags, Education category |
-| Workflow | Working. Node 24 building blocks, no warnings |
-| TikTok / Instagram | Present but switched off (no keys), as the master plan asks |
+## Checked and OK
+- All 33 repo files present; every Python file and both workflows load without errors.
+- 66 long lessons load together; **66/66 pass** the lesson kit (structure, 10+ minutes, every chart, table,
+  diagram and quiz drawn on several random seeds, chapter cards on screen).
+- YouTube limits for every lesson: titles <= 100 characters, descriptions <= 1,615 bytes (limit 5,000),
+  tags <= 480 characters (limit 500), no "<" or ">" characters, every chapter >= 13.7 s (YouTube needs 10 s),
+  first chapter at 0:00.
+- Shorts: all 14 setups x both directions x lesson/quiz build valid charts; built-in titles <= 54 characters,
+  descriptions <= 1,037 bytes, <= 14 hashtags, tags <= 479 characters.
+- Quiz answer keys match the spoken answers in all 198 questions; beginner intros have no advanced labels.
+- Spot-checked facts (market hours, pips, option contract size, daily futures settlement, session overlaps,
+  initial balance) and the worked example numbers.
+- Schedule simulation (Dec 4-7, including dropped GitHub runs): one Short at each slot and one lesson a day,
+  nothing doubled.
+- YouTube quota: 100 uploads/day allowance (3 used) + 10,000 units for other calls (about 300 used).
 
-## Problems found and what Stage 1 did about them
-| # | Problem | Severity | Fix in Stage 1 |
-|---|---|---|---|
-| 1 | No memory between runs: a re-run of a scheduled slot would post a second copy | High | **Fixed.** `registry.py` + `content/registry.json` remember every video; a slot that already has an upload is skipped |
-| 2 | Titles repeat over time (built-in lines are a small set) | Medium | **Fixed.** The last 120 titles are remembered; the AI is told not to reuse them and repeats are rejected; built-in titles skip recent ones |
-| 3 | YouTube login expires every 7 days (Google app in "Testing") | High (uploads stop) | **Blocked.** Publishing needs a home page and privacy policy on a domain you own; Google rejects plain `github.io` addresses. The two pages are ready in `site/`. Until then: weekly re-login |
-| 4 | 3 Shorts a day vs the plan's 2 Shorts + long video | Low | **Fixed.** 2 Shorts a day (12 PM, 6 PM). 3 PM kept free for the long lesson |
-| 5 | TikTok version code would turn on with the next `make_short.py` | Low | **Fixed.** Off by default; only made when variable `TIKTOK_VERSION` = `1` |
-| 6 | Captions are timed by text length, not real word timing | Low | Open. Planned for the long-video engine (real word timings from the voice) |
-| 7 | README out of date (Desktop-app login, old voice, old schedule) | Low | Partly fixed (schedule, registry, AI). Login section still describes the original method; the method actually used is the OAuth Playground |
-| 8 | GitHub may skip or delay scheduled runs | Low | Known GitHub behaviour. Duplicate protection makes manual re-runs safe |
-| 9 | All Shorts share one look | Monetization risk | Open (your choice to keep it). Revisit once long videos exist |
+## Fixed in this update
+1. Thumbnails: on 33 lessons the title text ran into the chart -> text now shrinks to fit.
+2. Lesson header: 3 chapter names touched the lesson title -> they now shrink to fit.
+3. Duplicate-post risk: the "uploaded" note was written only at the end of the upload step, and the registry
+   save gave up after 3 tries on one kind of error -> the note is written the moment YouTube accepts the
+   video; the save retries 6 times on any error and skips entries already saved.
+4. Silent failures: a failed upload left the run green -> new last step `check_run.py` turns it red.
+5. The registry dropped its oldest entries after 1,000 videos (about 11 months), which would have re-posted
+   old lessons -> long-lesson entries are now never dropped.
+6. Uploads now remove "<" and ">" (YouTube rejects them), keep descriptions under 5,000 bytes and tags under
+   500 characters; Short uploads retry on YouTube 5xx errors.
+7. Short titles: " #shorts" could be cut off a long title -> the title is shortened instead.
+8. AI Short scripts are rejected (built-in lines used) if they describe the wrong direction for the chart.
+9. Small: B-26 lesson got the two newer settings; LONG_START fallback set to 2026-12-04;
+   upload_tiktok.py synced (TikTok stays off).
 
-## Security check
-- No keys, tokens or passwords are stored in any file. All live in GitHub Secrets.
-- The registry stores titles, setups and YouTube video ids only, never secrets.
-- The registry is saved with GitHub's built-in token, which only works inside this repo's runs.
-- Keys shown in earlier screenshots were replaced (Groq key, Google client secret).
-
-## Costs
-$0. GitHub Actions (public repo), Groq free tier (~1,000 requests a day for this model), edge-tts,
-YouTube Data API (default quota). Nothing paid is used.
-
-## Next: Stage 2
-Long-form engine (16:9, 10-15 minutes, scenes, chapters, captions) and a private demo:
-"Breakout & Retest Masterclass".
+## Not changed (by choice)
+- The YouTube login still lasts 7 days (app in Testing); next re-login Tue Dec 8.
+- Lesson 1 exists 3 times as private test uploads - delete the spare private copies in YouTube Studio.

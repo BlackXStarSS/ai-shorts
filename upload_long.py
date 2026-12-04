@@ -25,6 +25,35 @@ import playlists
 LONG_OUT = os.environ.get("LONG_OUT", "output_long")
 
 
+def safe_text(text, max_bytes=None, max_chars=None):
+    """YouTube rejects < and > in titles, descriptions and tags, limits titles to 100 characters and
+    descriptions to 5,000 BYTES (letters like • or é take 2-3 bytes). This keeps every upload valid."""
+    t = str(text or "").replace("<", " ").replace(">", " ")
+    t = "\n".join(" ".join(line.split(" ")).replace("  ", " ") for line in t.split("\n"))
+    while "  " in t:
+        t = t.replace("  ", " ")
+    if max_chars is not None:
+        t = t[:max_chars]
+    if max_bytes is not None:
+        while len(t.encode("utf-8")) > max_bytes:
+            t = t[:-50] if len(t) > 50 else t[:-1]
+    return t.strip()
+
+
+def safe_tags(tags):
+    out, total = [], 0
+    for tag in tags or []:
+        tag = safe_text(tag).replace(",", " ").strip()
+        if not tag:
+            continue
+        cost = len(tag) + (2 if " " in tag else 0) + (1 if out else 0)
+        if total + cost > 480:
+            break
+        out.append(tag)
+        total += cost
+    return out
+
+
 def clean(name):
     # strip spaces, line breaks and stray quote marks that sneak in when pasting secrets
     return os.environ[name].strip().strip('"').strip("'").strip()
@@ -74,9 +103,9 @@ def main():
         privacy = "private"
     body = {
         "snippet": {
-            "title": meta["title"][:100],
-            "description": meta["description"][:4900],
-            "tags": meta.get("tags", []),
+            "title": safe_text(meta["title"], max_chars=100),
+            "description": safe_text(meta["description"], max_bytes=4900),
+            "tags": safe_tags(meta.get("tags", [])),
             "categoryId": "27",  # Education
             "defaultLanguage": "en",
             "defaultAudioLanguage": "en",
@@ -108,6 +137,8 @@ def main():
     url = "https://www.youtube.com/watch?v=" + vid
     status = (response.get("status") or {}).get("privacyStatus") or privacy
     print("Uploaded:", url, "(" + status + ")")
+    with open(os.path.join(LONG_OUT, "upload.json"), "w") as fh:   # saved at once, so nothing can lose it
+        json.dump({"youtube_id": vid, "url": url, "privacy": status}, fh)
 
     # custom thumbnail - only works once the channel is phone-verified, so never fail the run on it
     thumb = os.path.join(LONG_OUT, "thumbnail.jpg")

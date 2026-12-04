@@ -17,7 +17,7 @@ import urllib.error
 import urllib.request
 
 PATH = "content/registry.json"
-KEEP = 1000          # newest entries kept (the file stays well under GitHub's 1 MB limit)
+KEEP = 1000          # newest SHORT entries kept; long lessons are never dropped (so none is ever re-posted)
 OUT_DIR = os.environ.get("OUT_DIR", "output")
 
 
@@ -64,6 +64,57 @@ def _api(method, url, token, body=None):
         return json.load(r)
 
 
+def trim(entries):
+    """Keeps every long-lesson entry (the lesson schedule depends on them) and the newest KEEP others."""
+    longs = [e for e in entries if e.get("kind") == "long"]
+    others = [e for e in entries if e.get("kind") != "long"][-KEEP:]
+    keep = {id(e) for e in longs + others}
+    return [e for e in entries if id(e) in keep]
+
+
+def commit_entry(entry, message, out_dir):
+    """Adds one entry to content/registry.json through the GitHub API. Retries with a fresh copy on
+    every attempt (another run may have saved in between). Writes <out_dir>/registry_saved.json on
+    success, which the last workflow step checks. Returns True/False - never raises."""
+    token = os.environ.get("GITHUB_TOKEN") or ""
+    repo = os.environ.get("GITHUB_REPOSITORY") or ""
+    if not token or not repo:
+        print("Not running on GitHub - registry not saved.")
+        return False
+    url = "https://api.github.com/repos/" + repo + "/contents/" + PATH
+    for attempt in range(6):
+        try:
+            try:
+                cur = _api("GET", url, token)
+                entries = json.loads(base64.b64decode(cur["content"]).decode() or "[]")
+                sha = cur["sha"]
+            except urllib.error.HTTPError as e:
+                if e.code != 404:
+                    raise
+                entries, sha = [], None
+            if entry.get("youtube_id") and any(e.get("youtube_id") == entry["youtube_id"] for e in entries):
+                print("Already in the registry.")
+            else:
+                entries = trim(entries + [entry])
+                body = {"message": message + " [skip ci]",
+                        "content": base64.b64encode(json.dumps(entries, indent=1).encode()).decode(),
+                        "committer": {"name": "github-actions", "email": "github-actions@users.noreply.github.com"}}
+                if sha:
+                    body["sha"] = sha
+                _api("PUT", url, token, body)
+                print("Saved to the registry (" + str(len(entries)) + " videos remembered).")
+            with open(os.path.join(out_dir, "registry_saved.json"), "w") as fh:
+                json.dump({"saved": True, "key": entry.get("key"), "youtube_id": entry.get("youtube_id")}, fh)
+            return True
+        except Exception as e:                      # noqa: BLE001 - network hiccups, conflicts, rate limits
+            code = getattr(e, "code", "")
+            print("Registry save attempt", attempt + 1, "of 6 failed:", code or e)
+            time.sleep(min(60, 5 * 2 ** attempt))
+    print("::error::Could not save the registry. If the video was uploaded, a backup run might post it "
+          "again - check YouTube Studio.")
+    return False
+
+
 def save():
     meta_path = os.path.join(OUT_DIR, "metadata.json")
     if not os.path.exists(meta_path):
@@ -87,35 +138,7 @@ def save():
         "youtube_id": up.get("youtube_id"), "privacy": up.get("privacy"),
         "run": os.environ.get("GITHUB_RUN_NUMBER"),
     }
-    token = os.environ.get("GITHUB_TOKEN") or ""
-    repo = os.environ.get("GITHUB_REPOSITORY") or ""
-    if not token or not repo:
-        print("Not running on GitHub - registry not saved.")
-        return
-    url = "https://api.github.com/repos/" + repo + "/contents/" + PATH
-    for attempt in range(3):
-        try:
-            try:
-                cur = _api("GET", url, token)
-                entries = json.loads(base64.b64decode(cur["content"]).decode() or "[]")
-                sha = cur["sha"]
-            except urllib.error.HTTPError as e:
-                if e.code != 404:
-                    raise
-                entries, sha = [], None
-            entries = (entries + [entry])[-KEEP:]
-            body = {"message": "registry: " + str(entry["setup"]) + " " + str(entry["key"] or "manual") + " [skip ci]",
-                    "content": base64.b64encode(json.dumps(entries, indent=1).encode()).decode(),
-                    "committer": {"name": "github-actions", "email": "github-actions@users.noreply.github.com"}}
-            if sha:
-                body["sha"] = sha
-            _api("PUT", url, token, body)
-            print("Saved to the registry (" + str(len(entries)) + " videos remembered).")
-            return
-        except urllib.error.HTTPError as e:
-            print("Registry save attempt", attempt + 1, "failed: HTTP", e.code)
-            time.sleep(3)
-    print("::warning::Could not save the registry this time. The video is fine.")
+    commit_entry(entry, "registry: " + str(entry["setup"]) + " " + str(entry["key"] or "manual"), OUT_DIR)
 
 
 if __name__ == "__main__":
