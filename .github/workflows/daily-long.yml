@@ -11,7 +11,11 @@ name: Long Lessons - ShinobiMaster Academy
 #   20:00 UTC = 3 PM Indianapolis in winter (4 PM in summer) - between the 12 PM and 6 PM Shorts.
 on:
   schedule:
-    - cron: "0 20 * * *"   # 3 PM Indianapolis (winter). Starts on LONG_START (below), skips safely before that.
+    # 3:07 PM Indianapolis (winter). GitHub's timer can be hours late or skip a run when it is busy, so there
+    # are two BACKUP times. A backup sees that today's lesson was already posted and stops (nothing doubles).
+    - cron: "7 20 * * *"     # 3:07 PM
+    - cron: "37 21 * * *"    # backup 4:37 PM
+    - cron: "7 23 * * *"     # backup 6:07 PM (runs at the same time as the 6 PM Short - that's fine)
   workflow_dispatch:        # "Run workflow" button
     inputs:
       lesson:

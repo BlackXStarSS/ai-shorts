@@ -1,15 +1,21 @@
 name: Daily AI Shorts - Price Action Setups
 
-# 2 Shorts a day. Cron times are UTC (GitHub may start a few minutes late).
-#   17:00 UTC = 12 PM Indianapolis in winter (1 PM in summer)  -> slot 1
-#   23:00 UTC =  6 PM Indianapolis in winter (7 PM in summer)  -> slot 2 (a QUIZ on the QUIZ_DAYS days)
+# 2 Shorts a day. Cron times are UTC. GitHub's timer is "best effort": runs can start hours late or be
+# skipped when GitHub is busy (it happened on Dec 3), so each slot has a BACKUP time. The backup run sees
+# in content/registry.json that the slot was already posted and stops - so nothing is ever posted twice.
+# Times are a few minutes past the hour on purpose (the top of the hour is GitHub's busiest moment).
+#   17:07 UTC = 12:07 PM Indianapolis in winter -> slot 1   (backup 18:37 UTC = 1:37 PM)
+#   23:07 UTC =  6:07 PM Indianapolis in winter -> slot 2   (backup 00:37 UTC = 7:37 PM) - a QUIZ on QUIZ_DAYS
+#   (summer time: everything one hour later on the clock)
 # 3 PM is kept free for the long-form lesson (separate workflow, added later).
 # Every slot takes the next of the 14 setups, so no setup repeats within a day.
 # content/registry.json remembers every video, so a slot is never posted twice.
 on:
   schedule:
-    - cron: "0 17 * * *"
-    - cron: "0 23 * * *"
+    - cron: "7 17 * * *"     # slot 1
+    - cron: "37 18 * * *"    # slot 1 backup
+    - cron: "7 23 * * *"     # slot 2
+    - cron: "37 0 * * *"     # slot 2 backup
   workflow_dispatch:        # "Run workflow" button for manual tests
     inputs:
       setup:
@@ -41,7 +47,7 @@ jobs:
     timeout-minutes: 40
     env:
       SETUP: ${{ github.event_name == 'workflow_dispatch' && inputs.setup || 'rotate' }}
-      SLOT: ${{ github.event.schedule == '0 17 * * *' && '1' || (github.event.schedule == '0 23 * * *' && '2' || '1') }}
+      SLOT: ${{ (github.event.schedule == '7 23 * * *' || github.event.schedule == '37 0 * * *') && '2' || '1' }}
       SLOTS_PER_DAY: "2"
       TIKTOK_VERSION: ${{ vars.TIKTOK_VERSION }}
       DIRECTION: ${{ github.event_name == 'workflow_dispatch' && inputs.direction || 'auto' }}
