@@ -22,7 +22,7 @@ on:
         description: "Which setup"
         type: choice
         default: rotate
-        options: [rotate, breakout_retest, fakeout, sr_flip, trendline, flag, orb, sweep, structure, sr_bounce, trendline_bounce, impulse, body_close, chop_filter, scaling_8080]
+        options: [rotate, breakout_retest, fakeout, sr_flip, trendline, flag, orb, sweep, structure, sr_bounce, trendline_bounce, impulse, body_close, chop_filter, scaling_8080, two_candle_a, two_candle_b]
       direction:
         description: "Direction"
         type: choice
