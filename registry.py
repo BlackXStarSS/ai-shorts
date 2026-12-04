@@ -30,11 +30,21 @@ def load(path=PATH):
         return []
 
 
+def local_now():
+    """Time in the channel's home time zone (Indianapolis). GitHub's clock is UTC; a backup run at
+    00:37 UTC is still 'today' at 7:37 PM in Indianapolis, so days are counted in local time."""
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.datetime.now(ZoneInfo(os.environ.get("CHANNEL_TZ") or "America/Indiana/Indianapolis"))
+    except Exception:                               # noqa: BLE001  - no time-zone data: use EST
+        return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5)))
+
+
 def slot_key():
     """'2026-12-03-slot1' for scheduled runs; None for manual runs (those are never blocked)."""
     if (os.environ.get("GITHUB_EVENT_NAME") or "") != "schedule":
         return None
-    day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    day = local_now().strftime("%Y-%m-%d")
     return day + "-slot" + (os.environ.get("SLOT") or "1")
 
 

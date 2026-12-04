@@ -1155,7 +1155,7 @@ ROTATION = ["breakout_retest", "fakeout", "structure", "sr_flip", "sr_bounce", "
 
 def slot_number():
     """Position of this run in the rotation: slots-per-day x day + slot (0-based)."""
-    day = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.date(2026, 1, 1)).days
+    day = (registry.local_now().date() - datetime.date(2026, 1, 1)).days
     per_day = max(1, int(os.environ.get("SLOTS_PER_DAY") or 2))
     slot = max(1, min(per_day, int(os.environ.get("SLOT") or 1)))
     return day * per_day + (slot - 1)
@@ -2182,7 +2182,7 @@ def main():
     if fmt not in ("lesson", "quiz"):
         # QUIZ_DAYS (e.g. "Sat,Sun" or "daily") turns the LAST short of the day (6 PM) into a quiz on those days
         days = [x.strip()[:3].lower() for x in (os.environ.get("QUIZ_DAYS") or "").split(",") if x.strip()]
-        today = datetime.datetime.now(datetime.timezone.utc).strftime("%a").lower()
+        today = registry.local_now().strftime("%a").lower()
         quiz_slot = (os.environ.get("QUIZ_SLOT") or os.environ.get("SLOTS_PER_DAY") or "2").strip()
         evening = ((os.environ.get("SETUP") or "").strip().lower() == "rotate"
                    and (os.environ.get("SLOT") or "").strip() == quiz_slot)

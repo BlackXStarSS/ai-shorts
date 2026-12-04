@@ -377,7 +377,7 @@ def _code_key(lid):
 
 
 LESSON_ORDER = sorted(LESSONS, key=_code_key)
-# Mixed weekly order for the 3 PM lesson (weekday in UTC = the same day in Indianapolis at 3 PM):
+# Mixed weekly order for the 3 PM lesson (weekday in Indianapolis time):
 #   A = Start Here and beginner-to-advanced theory (Mon, Wed, Fri)
 #   B = price action and strategies                (Tue, Thu, Sat)
 #   C = risk, psychology and testing               (Sun)
@@ -1167,7 +1167,7 @@ def pick_lesson(entries):
             raise SystemExit("Unknown lesson '" + want + "'. Choose one of: " + ", ".join(LESSON_ORDER))
         return want
     posted = {e.get("lesson") for e in entries if e.get("kind") == "long" and e.get("youtube_id")}
-    today = TRACK_BY_DAY[datetime.datetime.now(datetime.timezone.utc).weekday()]
+    today = TRACK_BY_DAY[registry.local_now().weekday()]
     for track in [today] + [t for t in "ABC" if t != today]:
         for lid in LESSON_ORDER:
             if LESSONS[lid].get("track", "B") == track and lid not in posted:
@@ -1180,7 +1180,7 @@ def pick_lesson(entries):
 def long_key():
     if (os.environ.get("GITHUB_EVENT_NAME") or "") != "schedule":
         return None
-    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d") + "-long"
+    return registry.local_now().strftime("%Y-%m-%d") + "-long"
 
 
 def write_meta(obj):
@@ -1200,7 +1200,7 @@ def main():
         print("Already posted today - skipped.")
         return
     start = (os.environ.get("LONG_START") or "").strip()          # e.g. 2026-12-07: timer waits until then
-    today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    today = registry.local_now().strftime("%Y-%m-%d")
     if (os.environ.get("GITHUB_EVENT_NAME") or "") == "schedule" and start and today < start:
         write_meta({"skipped": True, "message": "The 3 PM lesson timer starts on " + start + " - nothing posted today."})
         print("Timer starts on", start, "- skipped.")

@@ -37,6 +37,13 @@ of the way and move the stop to breakeven):
   picks the direction that hasn't been posted lately; with setup `rotate` it picks the setup that was
   posted longest ago. Scheduled 12 PM / 6 PM Shorts are not changed.
 
+## Backup run times (GitHub's timer can be late)
+GitHub's schedule is "best effort": a run can start hours late or be skipped when GitHub is busy. So every
+slot has a backup time - Shorts 12:07 PM (backup 1:37 PM) and 6:07 PM (backup 7:37 PM), lesson 3:07 PM
+(backups 4:37 PM and 6:07 PM), Indianapolis winter time. A backup run reads `content/registry.json`, sees
+the slot was already posted and stops with "⏭️ Skipped" - that's normal and means the main run worked.
+Days are counted in Indianapolis time.
+
 ## Automatic playlists
 After each upload, `playlists.py` adds the video to its playlist by name: price-action Shorts and
 long lessons go to **Price Action Masterclass**, quizzes to **Trading Practice & Quizzes**. A missing
