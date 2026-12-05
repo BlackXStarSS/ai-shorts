@@ -201,5 +201,19 @@
   "youtube_id": "O5v8pfm4aUQ",
   "privacy": "public",
   "run": "36"
+ },
+ {
+  "date": "2026-12-05T20:16:24Z",
+  "key": "2026-12-05-long",
+  "kind": "long",
+  "lesson": "b01_support_resistance",
+  "title": "Support and Resistance Explained: The Levels Every Trader Watches",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 14 of 15 chapters, built-in for the rest",
+  "script_hash": "3937f2720711ddc7",
+  "seed": 550424615,
+  "seconds": 648.1,
+  "youtube_id": "MMLQU8n-gKM",
+  "privacy": "public",
+  "run": "9"
  }
 ]
