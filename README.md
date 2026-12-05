@@ -1,21 +1,26 @@
 # Auto AI Shorts: Price Action Setups ($0)
 
-Every day this repo makes **2** new ~40-second vertical Shorts that teach price-action setups and
-posts them to **YouTube**. TikTok and Instagram are switched off. Every service used is free.
+Every day this repo makes **3** new ~40-second vertical Shorts and **1** long lesson and posts them to
+**YouTube**. TikTok and Instagram are switched off. Every service used is free.
 
-| Time (Indianapolis, winter; +1 hour in summer) | Short |
+| Time (Indianapolis) | Video |
 |---|---|
+| 9 AM | Candlestick pattern Short (topics 061-176, one a day, in order) |
 | 12 PM | Next setup in the rotation |
+| 3 PM | Long lesson (see LONG_VIDEOS.md) |
 | 6 PM | Next setup in the rotation. Becomes a **quiz** on the days you pick |
-| 3 PM | Reserved for the long-form lesson (coming in Stage 2) |
+
+**On time:** the **Timer** workflow (`timer.yml` + `timer.py`) checks every 15 minutes and starts
+whatever is due - see "How the timing works" below.
 
 **No duplicates:** `registry.py` saves every video to `content/registry.json` in this repo (the
 run commits it with GitHub's built-in token). A time slot that already has an upload is skipped, and
 recent titles are never reused.
 
-**Rotation (all 14 setups, in order, never the same setup twice in a day; a full cycle takes a
-week):** `breakout_retest`, `fakeout`, `structure`, `sr_flip`, `sr_bounce`, `trendline`,
-`trendline_bounce`, `flag`, `body_close`, `orb`, `impulse`, `sweep`, `chop_filter`, `scaling_8080`.
+**Rotation of the 12 PM / 6 PM Shorts (16 setups, in order, never the same setup twice in a day):**
+`breakout_retest`, `fakeout`, `structure`, `sr_flip`, `sr_bounce`, `trendline`, `trendline_bounce`,
+`flag`, `body_close`, `orb`, `two_candle_b`, `impulse`, `sweep`, `chop_filter`, `scaling_8080`,
+`two_candle_a` (the two ShinobiMaster Two-Candle versions).
 Each time a setup comes back it's shown in the other direction, and each day mixes bullish and bearish.
 
 Setups added from your own charts (they use a **1:1 target with the 80/80 rule**: close 80% at 80%
@@ -37,13 +42,27 @@ of the way and move the stop to breakeven):
   picks the direction that hasn't been posted lately; with setup `rotate` it picks the setup that was
   posted longest ago. Scheduled 12 PM / 6 PM Shorts are not changed.
 
-## Backup run times (GitHub's timer can be late)
-GitHub's schedule is "best effort": a run can start hours late or be skipped when GitHub is busy. So every
-slot has a backup time - Shorts 12:07 PM (backup 1:37 PM) and 6:07 PM (backup 7:37 PM), lesson 3:07 PM
-(backups 4:37 PM and 6:07 PM), Indianapolis winter time. A backup run reads `content/registry.json`, sees
-the slot was already posted and stops with "⏭️ Skipped" - that's normal and means the main run worked.
-Days are counted in Indianapolis time. The last step of every run ("Final check") turns the run **red**
-if a video was made but not uploaded, or uploaded but not saved in the registry - GitHub then emails you.
+## How the timing works (GitHub's own timer can be hours late)
+GitHub runs schedules "best effort": on busy days a scheduled run starts 4-8 hours late or is dropped
+(Dec 4: the 9 AM Short ran at 4:56 PM). So:
+- **Timer** (`timer.yml`, every 15 minutes, ~10 seconds): reads `content/registry.json` live and starts the
+  video that is due and not posted yet - like clicking "Run workflow", which GitHub starts right away.
+  When the next video is due within 14 minutes it waits and starts it on the dot. If several are late,
+  it starts them one at a time, at least 45 minutes apart for Shorts. No extra account or token.
+- **Today's board:** open any Timer run - it lists today's 4 videos: ✅ posted (with the YouTube link),
+  🕒 waiting, 🔄 running, ⚠️ retrying, ❌ problem.
+- **Never twice:** every video run reads the registry LIVE at the start and again right before uploading,
+  so even two runs for the same slot can't post it twice.
+- **A day runs from 3 AM to 3 AM**, so a 6 PM Short that starts after midnight still counts for its own day.
+  A run that GitHub starts before a video's time skips ("Too early").
+- **Alerts:** if a video still isn't posted after 3 tries, the Timer turns **red once that day** and GitHub
+  emails you (most often the weekly YouTube re-login is due). The last step of every video run ("Final
+  check") also turns red if a video was made but not uploaded, or uploaded but not remembered.
+- The old schedules in `daily-short.yml` / `daily-long.yml` stay as backups; they skip when the Timer
+  already posted the slot ("⏭️ Skipped" is normal).
+- **The safe button:** if something looks late, open Actions → "Timer - starts each video on time" →
+  Run workflow. Don't start the Shorts / Lessons workflows by hand (that posts an extra video).
+- Turn the Timer off with the repo Variable `TIMER_ON` = `0`.
 
 ## Automatic playlists
 After each upload, `playlists.py` adds the video to its playlist by name: price-action Shorts and
@@ -84,7 +103,11 @@ On those days the 6 PM short is a quiz. The 12 PM breakout & retest lesson never
 | `upload_instagram.py` | Publishes the video as an Instagram Reel |
 | `secret_store.py` | Saves renewed TikTok / Instagram logins back into GitHub Secrets |
 | `get_youtube_token.py` / `get_tiktok_token.py` | Run once on your PC to get the logins |
-| `.github/workflows/daily-short.yml` | The twice-daily timer (GitHub Actions) |
+| `.github/workflows/timer.yml`, `timer.py` | The Timer: starts each video on time, shows today's board |
+| `.github/workflows/daily-short.yml` | Makes and posts the Shorts (started by the Timer; old schedule = backup) |
+| `.github/workflows/daily-long.yml` | Makes and posts the long lesson (started by the Timer; old schedule = backup) |
+| `registry.py` | Remembers every video (`content/registry.json`), day and due-time rules |
+| `candle_tools.py`, `candle_patterns.py`, `candle_part_*.py` | The 116 candlestick pattern Shorts |
 
 Each platform only runs if its secrets are set. If one platform fails, the others still post.
 
@@ -166,9 +189,9 @@ uses the built-in lines instead. Quizzes always use built-in lines so the answer
 - **Shorts per day:** add or remove a `cron` line, map it in the `SLOT:` line, and set `SLOTS_PER_DAY`.
 
 ## Good to know
-- Daily limits are fine for 2 videos: YouTube's default API quota, about 15 TikTok uploads per
-  account, and 100 Instagram posts per 24 hours.
-- GitHub may start a scheduled run a few minutes late.
-- GitHub turns off scheduled workflows on public repos with no activity for 60 days. Make a small commit now and then.
+- Daily limits are fine for 4 videos a day: YouTube's default API quota allows far more uploads.
+- GitHub's own schedules can be hours late - the Timer takes care of that (see above).
+- GitHub turns off scheduled workflows on public repos with no activity for 60 days. The daily registry
+  saves are commits, so this shouldn't happen - if a workflow ever shows "disabled", click "Enable workflow".
 - Every chart is generated example data, not a real trade. The video and captions say so.
 - Check each service's free limits and rules from time to time, since they change.

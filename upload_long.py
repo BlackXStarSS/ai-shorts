@@ -21,6 +21,7 @@ from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
 import playlists
+import registry
 
 LONG_OUT = os.environ.get("LONG_OUT", "output_long")
 
@@ -80,6 +81,16 @@ def main():
         meta = json.load(fh)
     if meta.get("skipped") or meta.get("duplicate"):
         print("Nothing new to upload:", meta.get("message", "skipped"))
+        return
+    if registry.posted_now(meta.get("key")):
+        # another run posted today's lesson while this one was rendering - never post it twice
+        meta["skipped"] = True
+        meta["message"] = ("Another run posted " + str(meta.get("key")) + " a moment ago - this copy was NOT "
+                           "uploaded, so nothing is posted twice.")
+        with open(mp, "w") as fh:
+            json.dump(meta, fh, indent=2)
+        print(meta["message"])
+        summary("## ⏭️ Skipped: " + meta["message"])
         return
     video = os.path.join(LONG_OUT, "long.mp4")
     if not os.path.exists(video):

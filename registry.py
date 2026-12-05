@@ -27,12 +27,57 @@ KEY_RE = r"^\d{4}-\d{2}-\d{2}-(slot[123]|long)$"
 
 
 def load(path=PATH):
+    """The list of posted videos. On GitHub it is read LIVE through the API (with the run's built-in
+    key), not from the run's own copy of the repo: a run that waited in the queue would otherwise see
+    an old list and could post a video a second time. Falls back to the file if the API can't be read."""
+    live = load_live()
+    if live is not None:
+        return live
+    return load_file(path)
+
+
+def load_file(path=PATH):
     try:
         with open(path) as fh:
             data = json.load(fh)
         return data if isinstance(data, list) else []
     except Exception:
         return []
+
+
+def load_live():
+    """content/registry.json as it is on GitHub right now -> list, or None when it can't be read."""
+    token = os.environ.get("GITHUB_TOKEN") or ""
+    repo = os.environ.get("GITHUB_REPOSITORY") or ""
+    if not token or not repo:
+        return None
+    url = "https://api.github.com/repos/" + repo + "/contents/" + PATH
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={
+                "Authorization": "Bearer " + token, "Accept": "application/vnd.github.raw+json",
+                "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ai-shorts-registry"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                raw = r.read().decode() or "[]"
+            data = json.loads(raw)
+            return data if isinstance(data, list) else []
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return []                         # no video remembered yet
+            print("Live registry read failed (HTTP " + str(e.code) + "), attempt", attempt + 1)
+        except Exception as e:                      # noqa: BLE001 - network hiccup
+            print("Live registry read failed:", e, "- attempt", attempt + 1)
+        time.sleep(3 * (attempt + 1))
+    print("::warning::Could not read the live registry - using the copy in this run.")
+    return None
+
+
+def posted_now(key):
+    """Last check right before an upload: was this slot posted by another run in the meantime?"""
+    if not key:
+        return False
+    live = load_live()
+    return bool(live) and already_posted(live, key)
 
 
 def local_now():

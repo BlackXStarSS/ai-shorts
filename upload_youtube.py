@@ -25,6 +25,7 @@ import time
 from googleapiclient.errors import HttpError
 
 import playlists
+import registry
 
 OUT_DIR = os.environ.get("OUT_DIR", "output")
 
@@ -68,6 +69,16 @@ def main():
         meta = json.load(fh)
     if meta.get("duplicate"):
         print("Already posted for this time slot - upload skipped.")
+        return
+    if registry.posted_now(meta.get("key")):
+        # another run posted this slot while this one was making its video - never post it twice
+        meta["duplicate"] = True
+        meta["message"] = ("Another run posted " + str(meta.get("key")) + " a moment ago - this copy was NOT "
+                           "uploaded, so nothing is posted twice.")
+        with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
+            json.dump(meta, fh, indent=2)
+        print(meta["message"])
+        summary("## ⏭️ Skipped: " + meta["message"])
         return
 
     # strip spaces, line breaks and stray quote marks that sneak in when pasting secrets
