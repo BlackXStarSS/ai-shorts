@@ -184,5 +184,22 @@
   "youtube_id": "dpGlQc2hK-M",
   "privacy": "public",
   "run": "35"
+ },
+ {
+  "date": "2026-12-05T17:03:05Z",
+  "key": "2026-12-05-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "sr_bounce",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Bullish TwoCandle Bounce Explained #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "2c9ffd9662a87311",
+  "seed": 897811617,
+  "seconds": 34.3,
+  "youtube_id": "O5v8pfm4aUQ",
+  "privacy": "public",
+  "run": "36"
  }
 ]
