@@ -167,5 +167,22 @@
   "youtube_id": "zlRQcSYQvpU",
   "privacy": "public",
   "run": "33"
+ },
+ {
+  "date": "2026-12-05T14:01:35Z",
+  "key": "2026-12-05-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_long_legged_doji",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "The Long-Legged Doji Explained #shorts",
+  "script": "built-in lines",
+  "script_hash": "4189673d8c366f6f",
+  "seed": 172051859,
+  "seconds": 44.5,
+  "youtube_id": "dpGlQc2hK-M",
+  "privacy": "public",
+  "run": "35"
  }
 ]
