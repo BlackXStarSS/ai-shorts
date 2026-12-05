@@ -36,6 +36,9 @@ PLAYLISTS = {
                                                       "alternative charts." + DISCLAIMER,
     "Options & Pro Strategies": "Options income, volatility, hedging and pairs trading, explained "
                                 "carefully." + DISCLAIMER,
+    "ShinobiMaster Two-Candle Method": "The channel's own two-candle range breakout method on the 15-minute "
+                                       "chart: the range, the 50% body rule, retests, Stop A vs Stop B and the 1:1 "
+                                       "target. Not independently backtested - test it on past charts first." + DISCLAIMER,
 }
 
 # which playlist(s) each video goes into
