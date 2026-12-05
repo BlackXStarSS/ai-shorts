@@ -2306,9 +2306,19 @@ from lessons_part_a9 import LESSONS as _A9  # noqa: E402  A-35 .. A-39  indicato
 from lessons_part_b7 import LESSONS as _B7  # noqa: E402  B-29 .. B-34  strategies
 from lessons_part_b8 import LESSONS as _B8  # noqa: E402  B-35 .. B-40  strategies
 from lessons_part_c3 import LESSONS as _C3  # noqa: E402  C-11, C-12, C-14 .. C-16
+from lessons_part_b9 import LESSONS as _B9  # noqa: E402  B-41 .. B-46  smart money
+from lessons_part_b10 import LESSONS as _B10  # noqa: E402  B-47 .. B-51  smart money
+from lessons_part_a11 import LESSONS as _A11  # noqa: E402  A-54 .. A-58  order flow
+from lessons_part_a12 import LESSONS as _A12  # noqa: E402  A-59 .. A-64  profile, auction, VSA
+from lessons_part_a13 import LESSONS as _A13  # noqa: E402  A-70 .. A-75  Pine Script, APIs
+from lessons_part_a14 import LESSONS as _A14  # noqa: E402  A-76 .. A-81  automation safety
+from lessons_part_a15 import LESSONS as _A15  # noqa: E402  A-82 .. A-86  harmonics
+from lessons_part_a16 import LESSONS as _A16  # noqa: E402  A-87 .. A-90  Elliott, Wyckoff, P&F
+from lessons_part_c4 import LESSONS as _C4  # noqa: E402  C-17 .. C-21  backtest statistics
+from lessons_part_c5 import LESSONS as _C5  # noqa: E402  C-22 .. C-25  biases + course finale
 
 for _part in (_A1, _A2, _B1, _B2, _C1, _A3, _A4, _B3, _B4, _C2, _A5, _A6, _A7, _X1, _B5, _B6,
-              _A8, _A10, _A9, _B7, _B8, _C3):
+              _A8, _A10, _A9, _B7, _B8, _C3, _B9, _B10, _A11, _A12, _A13, _A14, _A15, _A16, _C4, _C5):
     for _k in _part:
         if _k in COURSE_LESSONS:
             raise ValueError("Lesson id used twice: " + _k)

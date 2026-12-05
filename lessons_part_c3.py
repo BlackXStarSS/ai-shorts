@@ -1559,9 +1559,9 @@ LESSONS = {
                      show="Honest tests, not perfect predictions"),
             ]),
             dict(id="next", chapter="What's next", kind="cards", heading="What's next", segs=[
-                dict(say="In the next Pro Lab lesson, we'll read a backtest report properly: expectancy, drawdown and "
-                         "profit factor, and what each one really tells you.",
-                     show="Next: Expectancy, Drawdown, Profit Factor"),
+                dict(say="In the next Pro Lab lesson, we'll look at sample size and confidence intervals: how many "
+                         "trades a test needs before its results mean anything.",
+                     show="Next: Sample Size and Confidence"),
                 dict(say="All the backtesting lessons are in the Pro Lab: Backtesting and Algo playlist.",
                      show="Playlist: Pro Lab: Backtesting & Algo"),
                 dict(say="Thanks for watching, and see you next Sunday.", show="See you next time"),
