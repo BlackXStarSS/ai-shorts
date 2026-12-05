@@ -10,6 +10,7 @@ in the login (YT_REFRESH_TOKEN). With an upload-only login it skips and says so.
 Turn it off with a repo Variable  AUTO_PLAYLISTS = 0.
 """
 import os
+import time
 
 DISCLAIMER = " Educational content only, not financial advice."
 PLAYLISTS = {
@@ -79,6 +80,26 @@ def _find_or_create(yt, title, cache):
     return made["id"]
 
 
+def _insert(yt, pid, video_id):
+    """Adds the video to the playlist. A playlist that was JUST created often isn't ready for a few
+    seconds (YouTube answers 'playlist not found'), and YouTube sometimes hiccups - so it retries."""
+    last = None
+    for attempt in range(6):
+        try:
+            yt.playlistItems().insert(part="snippet", body={
+                "snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": video_id}}
+            }).execute()
+            return
+        except Exception as e:                      # noqa: BLE001
+            last = e
+            msg = str(e).lower()
+            if "insufficient" in msg or "scope" in msg or "forbidden" in msg:
+                raise                                   # a permission problem won't fix itself
+            print("Playlist add attempt", attempt + 1, "of 6 failed:", str(e)[:160])
+            time.sleep(min(30, 3 * 2 ** attempt))
+    raise last
+
+
 def add(yt, video_id, meta, kind="short"):
     """Returns a short plain-English result line for the run page."""
     if (os.environ.get("AUTO_PLAYLISTS") or "1").strip().lower() in ("0", "no", "false", "off"):
@@ -88,9 +109,7 @@ def add(yt, video_id, meta, kind="short"):
     try:
         for name in names:
             pid = _find_or_create(yt, name, cache)
-            yt.playlistItems().insert(part="snippet", body={
-                "snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": video_id}}
-            }).execute()
+            _insert(yt, pid, video_id)
             done.append(name)
         return "added to " + ", ".join(done)
     except Exception as e:
