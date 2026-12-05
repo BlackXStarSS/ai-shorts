@@ -80,11 +80,43 @@ on:
           - a51_settlement_price_session_vwap
           - a52_futures_position_sizing_exchange
           - a53_futures_scalping_swing_trading
+          - a54_order_book_dom_time_sales
+          - a55_market_passive_orders_bid_ask
+          - a56_footprint_volume_delta
+          - a57_absorption_exhaustion_imbalances
+          - a58_icebergs_spoofing
+          - a59_volume_profile_market_profile
+          - a60_poc_value_area_nodes
+          - a61_single_prints_initial_balance
+          - a62_acceptance_rejection_rotation
+          - a63_order_flow_confirmation_limits
+          - a64_volume_spread_analysis
           - a65_gann_angles_andrews_pitchfork
           - a66_intermarket_analysis_dxy_yields
           - a67_sentiment_contrarian_trading
           - a68_seasonality_calendar_effects
           - a69_global_macro_fundamental_analysis
+          - a70_tradingview_pine_indicators
+          - a71_pine_strategies_closed_bar
+          - a72_alerts_webhooks
+          - a73_python_data_trading_apis
+          - a74_paper_execution_order_states
+          - a75_duplicate_orders_reconciliation
+          - a76_risk_limits_kill_switch
+          - a77_logging_live_gaps_latency
+          - a78_data_integrity_ml_drift
+          - a79_monitoring_credentials_permissions
+          - a80_trading_playbook_review
+          - a81_final_simulated_assessment
+          - a82_abcd_three_drives
+          - a83_gartley_bat
+          - a84_butterfly_crab_deep_crab
+          - a85_shark_cypher
+          - a86_harmonic_invalidation_confluence
+          - a87_elliott_impulse_correction
+          - a88_wyckoff_accumulation_distribution
+          - a89_wyckoff_springs_upthrusts
+          - a90_pf_renko_heikin_trend
           - a91_statistical_arbitrage_pairs_trading
           - a92_carry_yield_trading
           - a93_options_income_covered_calls
@@ -129,6 +161,17 @@ on:
           - b38_gap_fade_gap_continuation
           - b39_liquidity_sweep_reversal
           - b40_market_regime_no_trade_conditions
+          - b41_buy_sell_side_liquidity
+          - b42_liquidity_sweeps_stop_runs
+          - b43_internal_external_liquidity
+          - b44_fair_value_gaps
+          - b45_order_blocks_breakers
+          - b46_mitigation_rejection_blocks
+          - b47_displacement_imbalance
+          - b48_premium_discount_ote
+          - b49_session_ranges
+          - b50_session_liquidity_sweep_reclaim
+          - b51_liquidity_invalidation_smc_limits
           - b52_two_candle_range
           - b53_fifty_pct_body_rule_entry
           - b54_retest_variants_next_candle
@@ -152,6 +195,15 @@ on:
           - c14_when_to_stop_trading
           - c15_manual_automated_forward_testing
           - c16_in_out_sample_walk_forward
+          - c17_sample_size_confidence
+          - c18_expectancy_profit_factor
+          - c19_drawdown_sharpe_sortino
+          - c20_monte_carlo_bootstrap
+          - c21_regimes_parameter_sensitivity
+          - c22_backtest_biases
+          - c23_commissions_slippage_intrabar
+          - c24_robustness_distribution_equity
+          - c25_benchmarks_reproducibility
       privacy:
         description: "Visibility on YouTube (keep private until you have watched it)"
         type: choice
