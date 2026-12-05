@@ -1,0 +1,36 @@
+name: Timer - starts each video on time
+
+# GitHub's own schedules run "best effort": on busy days they start 4-8 hours late or get dropped
+# (Dec 4: the 9 AM Short ran at 4:56 PM). This tiny job runs every 15 minutes, takes about 10 seconds,
+# checks content/registry.json and starts the Short or lesson that is due and not posted yet - like
+# clicking "Run workflow", which GitHub starts right away. Uses GitHub's built-in key: no extra account.
+#   9 AM candlestick Short - 12 PM Short - 3 PM lesson - 6 PM Short (Indianapolis time)
+# Safe to run by hand ("Run workflow"): it only starts what is due, and nothing is ever posted twice.
+# Most runs just say "Nothing due right now" - that's normal.
+# Turn it off with a repo Variable TIMER_ON = 0.
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write            # lets it start the Shorts and lesson workflows
+  contents: read
+
+concurrency:
+  group: timer
+  cancel-in-progress: true
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TIMER_ON: ${{ vars.TIMER_ON }}
+      LONG_START: ${{ vars.LONG_START || '2026-12-04' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Start whatever is due
+        run: python3 timer.py

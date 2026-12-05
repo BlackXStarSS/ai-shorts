@@ -1,5 +1,9 @@
 name: Long Lessons - ShinobiMaster Academy
+run-name: ${{ inputs.timer_key && format('Timer {0}', inputs.timer_key) || github.workflow }}
 
+# The daily 3 PM lesson is normally started on time by the Timer workflow (timer.yml, every 15 min);
+# the schedule below is only a BACKUP.
+#
 # One long (10-15 minute, 16:9) lesson per run. For now it only runs when you click "Run workflow".
 # Long lessons upload as PRIVATE by default, so you can watch them before anyone else does.
 #
@@ -100,6 +104,11 @@ on:
         type: choice
         default: "on"
         options: ["on", "off"]
+      timer_key:
+        description: "Leave this EMPTY (it is filled in by the Timer)"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: write           # lets the run save content/registry.json
@@ -113,9 +122,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      LESSON: ${{ github.event_name == 'workflow_dispatch' && inputs.lesson || 'next' }}
-      LONG_PRIVACY: ${{ github.event_name == 'workflow_dispatch' && inputs.privacy || (vars.LONG_PRIVACY || 'private') }}
-      LONG_AI: ${{ github.event_name == 'workflow_dispatch' && (inputs.ai == 'off' && '0' || '1') || '1' }}
+      TIMER_KEY: ${{ inputs.timer_key }}
+      LESSON: ${{ (github.event_name == 'workflow_dispatch' && !inputs.timer_key) && inputs.lesson || 'next' }}
+      LONG_PRIVACY: ${{ (github.event_name == 'workflow_dispatch' && !inputs.timer_key) && inputs.privacy || (vars.LONG_PRIVACY || 'private') }}
+      LONG_AI: ${{ (github.event_name == 'workflow_dispatch' && !inputs.timer_key) && (inputs.ai == 'off' && '0' || '1') || '1' }}
       LONG_OUT: output_long
       LONG_START: ${{ vars.LONG_START || '2026-12-04' }}
       CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
