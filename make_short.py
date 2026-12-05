@@ -1595,7 +1595,7 @@ ROTATION_OFFSET = 4            # sr_bounce's place in the new list (even, so eve
 
 def slot_number():
     """Position of this run in the rotation: slots-per-day x day + slot (0-based)."""
-    day = (registry.local_now().date() - datetime.date(2026, 1, 1)).days
+    day = (registry.service_day() - datetime.date(2026, 1, 1)).days
     per_day = max(1, int(os.environ.get("SLOTS_PER_DAY") or 2))
     slot = max(1, min(per_day, int(os.environ.get("SLOT") or 1)))
     return day * per_day + (slot - 1)
@@ -2645,6 +2645,15 @@ def main():
         with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
             json.dump({"duplicate": True, "key": key, "message": msg}, fh)
         return
+    slot_name = "slot" + ((os.environ.get("SLOT") or "1").strip())
+    if key and slot_name in registry.SLOT_TIMES and not registry.is_due(slot_name):
+        # GitHub sometimes starts a timer run hours off; never post a slot before its time
+        msg = ("Too early for " + key + " (due " + registry.due_at(slot_name).strftime("%I:%M %p").lstrip("0") +
+               ") - skipped, nothing posted.")
+        print(msg)
+        with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
+            json.dump({"duplicate": True, "key": key, "message": msg}, fh)
+        return
     avoid = registry.recent_titles(entries)
     seed = int(os.environ.get("SEED") or random.SystemRandom().randrange(10**9))
     rng, nrng = random.Random(seed), np.random.default_rng(seed)
@@ -2652,7 +2661,7 @@ def main():
     if fmt not in ("lesson", "quiz"):
         # QUIZ_DAYS (e.g. "Sat,Sun" or "daily") turns the LAST short of the day (6 PM) into a quiz on those days
         days = [x.strip()[:3].lower() for x in (os.environ.get("QUIZ_DAYS") or "").split(",") if x.strip()]
-        today = registry.local_now().strftime("%a").lower()
+        today = registry.service_day().strftime("%a").lower()
         quiz_slot = (os.environ.get("QUIZ_SLOT") or os.environ.get("SLOTS_PER_DAY") or "2").strip()
         evening = ((os.environ.get("SETUP") or "").strip().lower() == "rotate"
                    and (os.environ.get("SLOT") or "").strip() == quiz_slot)
@@ -2663,7 +2672,7 @@ def main():
         if why:
             print(why)
             with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
-                json.dump({"duplicate": True, "key": key, "message": why}, fh)
+                json.dump({"duplicate": True, "final": True, "key": key, "message": why}, fh)
             return
         direction = SETUPS[setup_id]["fixed_dir"]
         quiz, fmt = False, "lesson"

@@ -19,6 +19,11 @@ import urllib.request
 PATH = "content/registry.json"
 KEEP = 1000          # newest SHORT entries kept; long lessons are never dropped (so none is ever re-posted)
 OUT_DIR = os.environ.get("OUT_DIR", "output")
+# When each video is due, in Indianapolis time. A "day" runs from 3 AM to 3 AM, so a run that GitHub
+# starts late (after midnight) still counts for the day it belongs to - nothing shifts to the next day.
+SLOT_TIMES = {"slot3": (9, 0), "slot1": (12, 0), "long": (15, 0), "slot2": (18, 0)}
+DAY_START_HOUR = 3
+KEY_RE = r"^\d{4}-\d{2}-\d{2}-(slot[123]|long)$"
 
 
 def load(path=PATH):
@@ -40,16 +45,81 @@ def local_now():
         return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5)))
 
 
+def timer_key():
+    """The key passed by the Timer workflow (e.g. '2026-12-05-slot3'), or '' for other runs."""
+    import re
+    k = (os.environ.get("TIMER_KEY") or "").strip()
+    return k if re.match(KEY_RE, k) else ""
+
+
+def scheduled():
+    """True for runs started by a timer (GitHub's own schedule or the Timer workflow)."""
+    return (os.environ.get("GITHUB_EVENT_NAME") or "") == "schedule" or bool(timer_key())
+
+
+def service_day():
+    """The channel day this run belongs to. Days start at 3 AM Indianapolis time."""
+    k = timer_key()
+    if k:
+        return datetime.date.fromisoformat(k[:10])
+    return (local_now() - datetime.timedelta(hours=DAY_START_HOUR)).date()
+
+
+def due_at(name, day=None):
+    """When slot 'slot1' / 'slot2' / 'slot3' / 'long' of a day is due (time-zone aware)."""
+    day = day or service_day()
+    h, m = SLOT_TIMES[name]
+    return datetime.datetime(day.year, day.month, day.day, h, m, tzinfo=local_now().tzinfo)
+
+
+def is_due(name):
+    return local_now() >= due_at(name)
+
+
+def _apply_timer_key():
+    """A Timer run names its slot in TIMER_KEY; make SLOT match it, so every script agrees."""
+    k = timer_key()
+    if k and k.endswith(("slot1", "slot2", "slot3")):
+        os.environ["SLOT"] = k[-1]
+
+
+_apply_timer_key()
+
+
 def slot_key():
     """'2026-12-03-slot1' for scheduled runs; None for manual runs (those are never blocked)."""
-    if (os.environ.get("GITHUB_EVENT_NAME") or "") != "schedule":
+    if not scheduled():
         return None
-    day = local_now().strftime("%Y-%m-%d")
-    return day + "-slot" + (os.environ.get("SLOT") or "1")
+    k = timer_key()
+    if k:
+        return k
+    return service_day().strftime("%Y-%m-%d") + "-slot" + (os.environ.get("SLOT") or "1")
+
+
+def long_key():
+    """'2026-12-03-long' for scheduled lesson runs; None for manual runs."""
+    if not scheduled():
+        return None
+    k = timer_key()
+    if k:
+        return k
+    return service_day().strftime("%Y-%m-%d") + "-long"
 
 
 def already_posted(entries, key):
-    return bool(key) and any(e.get("key") == key and e.get("youtube_id") for e in entries)
+    """True when this slot already has a video - or was closed on purpose (nothing to post that day)."""
+    return bool(key) and any(e.get("key") == key and (e.get("youtube_id") or e.get("skipped")) for e in entries)
+
+
+def record_skip(key, message, out_dir):
+    """Closes a slot that has nothing to post today (e.g. the series is finished), so the Timer
+    doesn't keep trying every 15 minutes. Only for scheduled runs."""
+    if not key:
+        return False
+    entry = {"date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+             "key": key, "kind": "skip", "skipped": True, "message": message,
+             "run": os.environ.get("GITHUB_RUN_NUMBER")}
+    return commit_entry(entry, "registry: closed " + key + " (nothing to post)", out_dir)
 
 
 def recent_titles(entries, n=120):
@@ -123,7 +193,10 @@ def save():
     with open(meta_path) as fh:
         meta = json.load(fh)
     if meta.get("duplicate"):
-        print("This slot was already posted - nothing new to remember.")
+        if meta.get("final") and meta.get("key"):
+            record_skip(meta["key"], meta.get("message", "nothing to post"), OUT_DIR)
+        else:
+            print("This slot was already posted - nothing new to remember.")
         return
     up = {}
     up_path = os.path.join(OUT_DIR, "upload.json")

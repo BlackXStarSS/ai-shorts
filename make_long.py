@@ -1197,7 +1197,7 @@ def pick_lesson(entries):
             raise SystemExit("Unknown lesson '" + want + "'. Choose one of: " + ", ".join(LESSON_ORDER))
         return want
     posted = {e.get("lesson") for e in entries if e.get("kind") == "long" and e.get("youtube_id")}
-    today = TRACK_BY_DAY[registry.local_now().weekday()]
+    today = TRACK_BY_DAY[registry.service_day().weekday()]
     for track in [today] + [t for t in "ABC" if t != today]:
         lid = next_in_track(track, posted)
         if lid:
@@ -1257,9 +1257,7 @@ def sources_text(lesson):
 
 
 def long_key():
-    if (os.environ.get("GITHUB_EVENT_NAME") or "") != "schedule":
-        return None
-    return registry.local_now().strftime("%Y-%m-%d") + "-long"
+    return registry.long_key()
 
 
 def write_meta(obj):
@@ -1278,16 +1276,23 @@ def main():
         write_meta({"skipped": True, "message": "Today's long lesson was already posted."})
         print("Already posted today - skipped.")
         return
+    if key and not registry.is_due("long"):
+        # GitHub sometimes starts a timer run hours off; never post the lesson before 3 PM
+        write_meta({"skipped": True, "message": "Too early for " + key + " (due 3 PM) - nothing posted."})
+        print("Too early - skipped.")
+        return
     start = (os.environ.get("LONG_START") or "").strip()          # e.g. 2026-12-07: timer waits until then
-    today = registry.local_now().strftime("%Y-%m-%d")
-    if (os.environ.get("GITHUB_EVENT_NAME") or "") == "schedule" and start and today < start:
-        write_meta({"skipped": True, "message": "The 3 PM lesson timer starts on " + start + " - nothing posted today."})
+    today = registry.service_day().strftime("%Y-%m-%d")
+    if registry.scheduled() and start and today < start:
+        write_meta({"skipped": True, "final": True, "key": key,
+                    "message": "The 3 PM lesson timer starts on " + start + " - nothing posted today."})
         print("Timer starts on", start, "- skipped.")
         return
     lesson_id = pick_lesson(entries)
     if lesson_id is None:
-        write_meta({"skipped": True, "message": "Every lesson has already been posted. Add a new lesson to "
-                                                "LESSONS in make_long.py (or run one by name)."})
+        write_meta({"skipped": True, "final": True, "key": key,
+                    "message": "No new lesson is ready today - every written lesson has been posted. Upload the "
+                               "next lesson batch."})
         print("All lessons already posted - nothing to do.")
         return
     lesson = json.loads(json.dumps(LESSONS[lesson_id]))
@@ -1372,7 +1377,10 @@ def save_registry():
     with open(mp) as fh:
         meta = json.load(fh)
     if meta.get("skipped"):
-        print("Nothing new to remember.")
+        if meta.get("final") and meta.get("key"):
+            registry.record_skip(meta["key"], meta.get("message", "nothing to post"), LONG_OUT)
+        else:
+            print("Nothing new to remember.")
         return
     up = {}
     upp = os.path.join(LONG_OUT, "upload.json")
