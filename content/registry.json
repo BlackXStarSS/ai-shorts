@@ -136,5 +136,19 @@
   "youtube_id": "GvCyzs9ft6w",
   "privacy": "public",
   "run": "31"
+ },
+ {
+  "date": "2026-12-05T02:33:41Z",
+  "key": "2026-12-04-long",
+  "kind": "long",
+  "lesson": "a02_stocks_etfs_bonds",
+  "title": "What Are Stocks, ETFs and Bonds? (Beginner Lesson 2)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 13 chapters, built-in for the rest",
+  "script_hash": "d479593067ad9232",
+  "seed": 478140527,
+  "seconds": 648.2,
+  "youtube_id": "IdzowDA4kLU",
+  "privacy": "public",
+  "run": "6"
  }
 ]
