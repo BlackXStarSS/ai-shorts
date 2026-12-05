@@ -1,18 +1,17 @@
 name: Long Lessons - ShinobiMaster Academy
 run-name: ${{ inputs.timer_key && format('Timer {0}', inputs.timer_key) || github.workflow }}
 
-# The daily 3 PM lesson is normally started on time by the Timer workflow (timer.yml, every 15 min);
-# the schedule below is only a BACKUP.
+# The daily 3 PM lesson is started on time by the Timer workflow (timer.yml, every 15 minutes).
+# The schedule below is only a BACKUP (GitHub's own timer can be hours late or skip a run).
+# Every run reads content/registry.json live, so a lesson is never posted twice.
 #
-# One long (10-15 minute, 16:9) lesson per run. For now it only runs when you click "Run workflow".
-# Long lessons upload as PRIVATE by default, so you can watch them before anyone else does.
+# Each daily run takes the next lesson of the day's track, strictly in course order:
+#   Mon/Wed/Fri = A (Start Here & theory), Tue/Thu/Sat = B (price action), Sun = C (risk & psychology).
+# If that track has nothing new ready, another track's next lesson is used; if none, it skips.
+# Daily lessons upload with the repo Variable LONG_PRIVACY (yours: public). The daily timer starts on
+# LONG_START (repo Variable). Days run 3 AM to 3 AM Indianapolis, so a late lesson keeps its own day.
 #
-# Daily 3 PM schedule: ON. It starts on LONG_START (2026-12-07 unless you set a repo variable
-# LONG_START); before that date the scheduled run skips without posting. Each scheduled run takes the next unposted lesson of today's track
-# (Mon/Wed/Fri = A Start Here & theory, Tue/Thu/Sat = B price action, Sun = C risk & psychology;
-# if that track has nothing new ready, another track's next lesson is used; if none, it skips).
-# "next" on a manual run does the same for today's weekday.
-#   20:00 UTC = 3 PM Indianapolis in winter (4 PM in summer) - between the 12 PM and 6 PM Shorts.
+# "Run workflow" by hand = a TEST lesson (private by default) - don't do this on a normal day.
 on:
   schedule:
     # 3:07 PM Indianapolis (winter). GitHub's timer can be hours late or skip a run when it is busy, so there
@@ -56,6 +55,40 @@ on:
           - a26_scalping_day_trading_position
           - a27_moving_averages_sma_ema
           - a28_popular_ema_setups_9
+          - a29_vwap_anchored_vwap
+          - a30_rsi_rsi_divergence
+          - a31_macd_histogram
+          - a32_stochastic_stoch_rsi
+          - a33_atr_bollinger_keltner_donchian
+          - a34_adx_supertrend_parabolic_sar
+          - a35_ichimoku_cloud
+          - a36_cci_williams_r_roc
+          - a37_obv_mfi_cmf
+          - a38_fibonacci_retracement_extension
+          - a39_pivot_points
+          - a40_indicator_lag_confluence_limits
+          - a41_index_futures_nq_mnq
+          - a42_dow_russell_futures_ym
+          - a43_metals_energy_gc_mgc
+          - a44_multipliers_tick_values_point
+          - a45_expiration_rollover_continuous_charts
+          - a46_futures_margin_initial_maintenance
+          - a47_sessions_overnight_exposure_gap
+          - a48_trading_around_economic_releases
+          - a49_opening_range_initial_balance
+          - a50_previous_day_week_highs
+          - a51_settlement_price_session_vwap
+          - a52_futures_position_sizing_exchange
+          - a53_futures_scalping_swing_trading
+          - a65_gann_angles_andrews_pitchfork
+          - a66_intermarket_analysis_dxy_yields
+          - a67_sentiment_contrarian_trading
+          - a68_seasonality_calendar_effects
+          - a69_global_macro_fundamental_analysis
+          - a91_statistical_arbitrage_pairs_trading
+          - a92_carry_yield_trading
+          - a93_options_income_covered_calls
+          - a94_straddles_delta_neutral_trading
           - b01_support_resistance
           - b02_supply_demand
           - b03_trendlines_channels
@@ -84,6 +117,25 @@ on:
           - breakout_retest_masterclass
           - b27_opening_range_initial_balance
           - b28_previous_day_high_low
+          - b29_trendline_channel_breakouts
+          - b30_support_bounce_resistance_rejection
+          - b31_failed_breakout_reversals
+          - b32_vwap_pullback_reclaim_rejection
+          - b33_ema_crossover_trend_pullback
+          - b34_momentum_volatility_volume_breakouts
+          - b35_mean_reversion_range_scalping
+          - b36_trend_following_pullback_continuation
+          - b37_multi_timeframe_session_breakouts
+          - b38_gap_fade_gap_continuation
+          - b39_liquidity_sweep_reversal
+          - b40_market_regime_no_trade_conditions
+          - b52_two_candle_range
+          - b53_fifty_pct_body_rule_entry
+          - b54_retest_variants_next_candle
+          - b55_stop_placement_tick_buffer
+          - b56_one_to_one_target_failed
+          - b57_missed_entries_no_trade
+          - b58_ema_vwap_combo_multi_timeframe
           - c01_fixed_vs_percent_risk
           - c02_r_multiples_expectancy
           - c03_breakeven_winrate_slippage
@@ -94,6 +146,12 @@ on:
           - c08_losing_streaks_capital_protection
           - c09_journal_pre_market_checklist
           - c10_fomo_revenge_trading_overtrading
+          - c11_confirmation_bias_loss_aversion
+          - c12_discipline_trading_routine
+          - c13_prop_firm_evaluations_payouts
+          - c14_when_to_stop_trading
+          - c15_manual_automated_forward_testing
+          - c16_in_out_sample_walk_forward
       privacy:
         description: "Visibility on YouTube (keep private until you have watched it)"
         type: choice
@@ -122,6 +180,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # reads content/registry.json live (never posts twice)
       TIMER_KEY: ${{ inputs.timer_key }}
       LESSON: ${{ (github.event_name == 'workflow_dispatch' && !inputs.timer_key) && inputs.lesson || 'next' }}
       LONG_PRIVACY: ${{ (github.event_name == 'workflow_dispatch' && !inputs.timer_key) && inputs.privacy || (vars.LONG_PRIVACY || 'private') }}

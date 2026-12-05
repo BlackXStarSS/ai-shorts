@@ -57,6 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # reads content/registry.json live (never posts twice)
       TIMER_KEY: ${{ inputs.timer_key }}
       SETUP: ${{ (github.event_name == 'workflow_dispatch' && !inputs.timer_key) && inputs.setup || 'rotate' }}
       SLOT: ${{ (github.event.schedule == '7 14 * * *' || github.event.schedule == '37 15 * * *') && '3' || ((github.event.schedule == '7 23 * * *' || github.event.schedule == '37 0 * * *') && '2' || '1') }}

@@ -2,11 +2,12 @@ name: Timer - starts each video on time
 
 # GitHub's own schedules run "best effort": on busy days they start 4-8 hours late or get dropped
 # (Dec 4: the 9 AM Short ran at 4:56 PM). This tiny job runs every 15 minutes, takes about 10 seconds,
-# checks content/registry.json and starts the Short or lesson that is due and not posted yet - like
+# reads content/registry.json live and starts the Short or lesson that is due and not posted yet - like
 # clicking "Run workflow", which GitHub starts right away. Uses GitHub's built-in key: no extra account.
 #   9 AM candlestick Short - 12 PM Short - 3 PM lesson - 6 PM Short (Indianapolis time)
+# Open any Timer run to see TODAY'S BOARD: what posted (with YouTube links), what's waiting, any problem.
 # Safe to run by hand ("Run workflow"): it only starts what is due, and nothing is ever posted twice.
-# Most runs just say "Nothing due right now" - that's normal.
+# If a video still isn't posted after 3 tries, the Timer turns red ONCE that day, so GitHub emails you.
 # Turn it off with a repo Variable TIMER_ON = 0.
 on:
   schedule:
@@ -15,22 +16,27 @@ on:
 
 permissions:
   actions: write            # lets it start the Shorts and lesson workflows
-  contents: read
+  contents: write           # lets it note a once-a-day alert in content/registry.json
 
-concurrency:
+concurrency:                # one tick at a time; a tick that arrives meanwhile waits its turn
   group: timer
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20       # it may wait up to 14 minutes to start a video right on time
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TIMER_ON: ${{ vars.TIMER_ON }}
       LONG_START: ${{ vars.LONG_START || '2026-12-04' }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            timer.py
+            registry.py
+          sparse-checkout-cone-mode: false
 
       - name: Start whatever is due
         run: python3 timer.py
