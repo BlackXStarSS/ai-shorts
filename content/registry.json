@@ -232,5 +232,22 @@
   "youtube_id": "9TWAs6zMWpU",
   "privacy": "public",
   "run": "39"
+ },
+ {
+  "date": "2026-12-06T02:31:30Z",
+  "key": null,
+  "slot": "1",
+  "kind": "short",
+  "setup": "two_candle_a",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "ShinobiMaster Two-Candle Breakout: Stop A #shorts",
+  "script": "built-in lines",
+  "script_hash": "632a445a85106d98",
+  "seed": 725022330,
+  "seconds": 41.0,
+  "youtube_id": "Gb4pDlk1wTE",
+  "privacy": "public",
+  "run": "42"
  }
 ]
