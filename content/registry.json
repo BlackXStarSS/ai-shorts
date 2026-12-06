@@ -283,5 +283,22 @@
   "youtube_id": "Bvw11DVw5us",
   "privacy": "public",
   "run": "1"
+ },
+ {
+  "date": "2026-12-06T14:01:36Z",
+  "key": "2026-12-06-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_dragonfly_doji",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Stop Buying Every Dragonfly Doji \u2014 Do This First #shorts",
+  "script": "built-in lines",
+  "script_hash": "02a417b1d83db4fd",
+  "seed": 755745687,
+  "seconds": 45.6,
+  "youtube_id": "RU6sJbkDhOw",
+  "privacy": "public",
+  "run": "45"
  }
 ]
