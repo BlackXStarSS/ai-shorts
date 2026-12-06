@@ -317,5 +317,22 @@
   "youtube_id": "S-nXU0vy2i4",
   "privacy": "public",
   "run": "2"
+ },
+ {
+  "date": "2026-12-06T17:02:08Z",
+  "key": "2026-12-06-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "trendline_bounce",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Stop Chasing Trends \u2014 Trade the Trendline Pullback #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "8411f08c05111f2a",
+  "seed": 603003727,
+  "seconds": 42.5,
+  "youtube_id": "vlD6rglwYWU",
+  "privacy": "public",
+  "run": "46"
  }
 ]
