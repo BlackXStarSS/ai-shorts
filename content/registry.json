@@ -266,5 +266,22 @@
   "youtube_id": "wjaUyFC6lck",
   "privacy": "public",
   "run": "1"
+ },
+ {
+  "date": "2026-12-06T09:01:20Z",
+  "key": null,
+  "slot": "1",
+  "kind": "short",
+  "setup": "sp_double_bottom",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Double Bottom Strategy for Beginners #shorts",
+  "script": "built-in lines",
+  "script_hash": "73df7991d743524a",
+  "seed": 358555904,
+  "seconds": 47.7,
+  "youtube_id": "Bvw11DVw5us",
+  "privacy": "public",
+  "run": "1"
  }
 ]
