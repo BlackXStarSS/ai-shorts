@@ -1,0 +1,136 @@
+name: "Post Chart Strategy Now"
+run-name: "Chart Strategy Now - ${{ inputs.pattern }} - ${{ inputs.direction }}"
+
+# ONE-CLICK BUTTON: posts a chart-pattern STRATEGY Short right away, whenever you want.
+#   Actions tab -> "Post Chart Strategy Now" -> Run workflow -> green Run workflow button.
+# Strategy Shorts are MANUAL ONLY: they never post on the daily schedule, and this button does NOT change it
+# (9 AM, 12 PM, 3 PM, 6 PM keep posting as normal).
+# Every click = one more public video. Click it ONCE and wait about 10-15 minutes.
+# pattern "auto" = the next strategy Short not posted yet (series order); once all are posted, the one posted
+# longest ago. direction "auto" = whichever side of that pattern is due. It never refuses to post.
+on:
+  workflow_dispatch:
+    inputs:
+      pattern:
+        description: "Which pattern (auto = the next one in the series)"
+        type: choice
+        default: auto
+        options:
+          - "auto"
+          - "Double Bottom / Double Top"
+          - "Triple Bottom / Triple Top"
+          - "Inverse Head and Shoulders / Head and Shoulders"
+          - "Bullish Continuation / Bearish Continuation"
+          - "Diamond Bottom / Diamond Top"
+          - "Bullish Rectangle / Bearish Rectangle"
+          - "Falling Wedge / Rising Wedge"
+          - "Expanding Wedge (Bullish) / Expanding Wedge (Bearish)"
+          - "Bullish Pennant / Bearish Pennant"
+          - "Uptrend Corridor / Downtrend Corridor"
+          - "Cup and Handle / Inverse Cup and Handle"
+          - "Rounding Bottom / Rounding Top"
+          - "Broadening Bottom / Broadening Top"
+          - "Symmetrical Triangle (Bullish Breakout) / Symmetrical Triangle (Bearish Breakout)"
+          - "Ascending Triangle / Descending Triangle"
+          - "Bullish J-Hook / Bearish J-Hook"
+          - "Falling Wedge Break and Retest / Rising Wedge Break and Retest"
+          - "Bullish Wolfe Wave / Bearish Wolfe Wave"
+          - "Bullish Quasimodo / Bearish Quasimodo"
+          - "Failed Head and Shoulders Top / Failed Inverse Head and Shoulders"
+          - "Bullish Island Reversal / Bearish Island Reversal"
+          - "V-Bottom Reversal / V-Top Reversal"
+          - "Adam and Eve Double Bottom / Adam and Eve Double Top"
+          - "Bump and Run Bottom / Bump and Run Top"
+          - "Bullish ABCD Pattern / Bearish ABCD Pattern"
+          - "Bullish Three Drives / Bearish Three Drives"
+      direction:
+        description: "BUY or SELL (auto = it picks for you)"
+        type: choice
+        default: auto
+        options: [auto, buy, sell]
+
+permissions:
+  contents: write           # saves the video in content/registry.json
+
+concurrency:                # one button-press at a time (never blocks the daily schedule)
+  group: strategy-now
+  cancel-in-progress: false
+
+jobs:
+  make-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SETUP: ${{ inputs.pattern == 'auto' && 'strategy_auto' || format('strategy:{0}', inputs.pattern) }}
+      DIRECTION: ${{ inputs.direction == 'buy' && 'bull' || (inputs.direction == 'sell' && 'bear' || 'auto') }}
+      FORMAT: lesson
+      ALLOW_REPEAT: "1"
+      SLOT: "1"
+      SLOTS_PER_DAY: "2"
+      CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+      TTS_VOICE: ${{ vars.TTS_VOICE }}
+      PIPER_VOICE: ${{ vars.PIPER_VOICE }}
+      ALLOW_ROBOT_VOICE: ${{ vars.ALLOW_ROBOT_VOICE }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+      AI_MODEL: ${{ vars.AI_MODEL }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg + backup voice
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+
+      - name: Install Python packages
+        run: pip install -U -r requirements.txt
+
+      - name: Download the backup natural voice
+        continue-on-error: true
+        run: python -m piper.download_voices "${PIPER_VOICE:-en_US-ryan-high}" --data-dir voices
+
+      - name: Make the short
+        run: python make_short.py
+
+      - name: Save the video (download it from the run page)
+        uses: actions/upload-artifact@v6
+        with:
+          name: chart-strategy-${{ github.run_number }}
+          path: output/
+          retention-days: 14
+
+      - name: Show title and settings
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          m = json.load(open("output/metadata.json"))
+          if m.get("duplicate"):
+              print("### Not posted: " + m.get("message", ""))
+              raise SystemExit(0)
+          print("### " + m["title"])
+          print("")
+          side = "BUY" if m["direction"] == "bull" else "SELL"
+          print("Pattern: " + m["setup"] + " | " + side + " | playlist: " + str(m.get("playlist_name")) +
+                " | voice: " + m.get("voice", "?"))
+          EOF
+
+      - name: Upload to YouTube
+        if: env.YT_REFRESH_TOKEN != ''
+        continue-on-error: true
+        run: python upload_youtube.py
+
+      - name: Remember this video
+        if: always()
+        continue-on-error: true
+        run: python registry.py save
+
+      - name: Final check (red = not uploaded, or not remembered)
+        if: always()
+        run: python check_run.py short
