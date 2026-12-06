@@ -152,7 +152,7 @@ class Chart:
         kw.update(kind=kind, phase=phase)
         self.ops.append(kw)
 
-    def trade(self, entry, stop, i_en, target=None, target_label=None, n_follow=7,
+    def trade(self, entry, stop, i_en, target=None, target_label=None, n_follow=None,
               rr=2, x0=None, entry_label="ENTRY", scale=False):
         """Entry/stop/target lines + risk zones, then candles that run to the target.
         rr = reward:risk (2 = 2R, 1 = 1:1). scale = also draw the 80/80 line."""
@@ -176,11 +176,16 @@ class Chart:
             self.op("text", 6, x=self.i + 1.5, ty=low - 0.3 * self.s, text="STOPPED OUT", color=STOP_C)
         else:
             floor = entry - 0.3 * risk
+            if n_follow is None:                      # owner's rule: the run to the target takes 1-3 candles
+                n_follow = int(self.r.integers(1, 4))
+            first = self.i
             for k, goal in enumerate(np.linspace(self.p, target, n_follow + 1)[1:]):
                 if k == n_follow - 1:
                     self.bar(target - 0.03 * self.s, h=target + 0.02 * self.s)
                 else:
                     self.bar(goal + self.u(-0.07, 0.03), cap_lo=floor, cap_hi=target)
+            self.follow = (first, self.i)
+            self.op("keep", 0, x0=first - 0.5, x1=self.i)     # chart variety never adds candles to the run
             self.op("text", 6, x=self.i - 3, ty=target + 0.3 * self.s, text="TARGET HIT", color=TARGET_C)
         return target
 
@@ -661,9 +666,9 @@ def build_scaling_8080(r, base, fail=False):
     risk = entry - stop
     tp = entry + risk
     e80 = entry + 0.8 * risk
-    i_80 = ch.walk(e80, 4, last_h=e80 + 0.01 * s, cap_lo=entry + 0.05 * s, cap_hi=e80 + 0.01 * s)
+    i_80 = ch.walk(e80, int(r.integers(1, 4)), last_h=e80 + 0.01 * s, cap_lo=entry + 0.05 * s, cap_hi=e80 + 0.01 * s)
     ch.walk(entry + 0.35 * risk, 2, cap_lo=entry + 0.2 * risk)
-    i_tp = ch.walk(tp, 3, last_h=tp + 0.02 * s, cap_lo=entry + 0.3 * risk, cap_hi=tp + 0.02 * s)
+    i_tp = ch.walk(tp, int(r.integers(1, 4)), last_h=tp + 0.02 * s, cap_lo=entry + 0.3 * risk, cap_hi=tp + 0.02 * s)
     ch.bar(tp - 0.03 * s)
     x0 = i_en - 0.4
     ch.op("hline", 1, y=entry, x0=x0, color=ENTRY_C, label=("BUY ENTRY", "SELL ENTRY"), until=4)
@@ -674,10 +679,11 @@ def build_scaling_8080(r, base, fail=False):
     ch.op("hline", 3, y=e80, x0=x0, color=SCALE_C, label="80%: CLOSE 80%")
     ch.op("circle", 3, x=i_80, y=e80, size=1600)
     ch.op("hline", 4, y=entry, x0=x0, color=STOP_C, label="STOP = BREAKEVEN", dashed=True)
-    ch.op("arrow", 4, x=x0 + 4.5, y=entry - 0.03 * s, tx=x0 + 4.5, ty=stop, text=("STOP MOVES UP", "STOP MOVES DOWN"),
+    ch.op("arrow", 4, x=i_80 + 4.5, y=entry - 0.03 * s, tx=i_80 + 4.5, ty=stop, text=("STOP MOVES UP", "STOP MOVES DOWN"),
           color=STOP_C)
     ch.op("circle", 5, x=i_tp, y=tp, size=1600)
     ch.op("text", 5, x=i_tp - 2, ty=tp + 0.35 * s, text="20% RUNNER HITS 1:1", color=TARGET_C)
+    ch.op("keep", 0, x0=i_en - 0.5, x1=ch.i)          # chart variety never adds candles to the runs
     return ch, [4, i_en + 1, i_en + 1, i_80 + 1, i_80 + 3, ch.i, ch.i]
 
 
@@ -775,7 +781,7 @@ def _two_candle(r, base, fail, variant):
             if o.get("label") == "STOP":
                 o["label"] = "STOP A"
         ch.op("circle", 5, x=i_rt, y=l_rt, size=1500)
-        ch.op("text", 5, x=i_rt + 0.9, ty=lo_bo - buf - 0.32 * s, text="RETEST: ANY COLOR", color=ACCENT, ha="left")
+        ch.op("text", 5, x=i_rt + 0.9, ty=lo_bo - buf - 0.32 * s, text="RETEST: ANY COLOR", color=ACCENT, ha="left", clamp=True)
         i_end = i_rt
         reveal = [i1, i_bo, i_bo + 1, i_bo + 1, i_bo + 1, None, None]
     elif variant == "A":                              # weaker breakout: order at the wick tip
@@ -798,7 +804,7 @@ def _two_candle(r, base, fail, variant):
         i_rt = ch.bar(c_rt, h=min(max(c_bo, c_rt) + ch.u(0.01, 0.04), cap), l=R - ch.u(0.0, 0.03), o=c_bo)
         l_rt = ch.C[i_rt][2]
         ch.op("circle", 3, x=i_rt, y=l_rt, size=1500)
-        ch.op("text", 3, x=i_rt + 0.9, ty=l_rt - 0.42 * s, text="RETEST: ANY COLOR", color=ACCENT, ha="left", upto=5)
+        ch.op("text", 3, x=i_rt + 0.9, ty=l_rt - 0.42 * s, text="RETEST: ANY COLOR", color=ACCENT, ha="left", upto=5, clamp=True)
         i_tr = tip_break(c_rt, l_rt + 0.03 * s)
         ch.trade(hi_bo, l_rt - buf, i_tr, rr=1, x0=i_tr - 0.4,
                  entry_label=("BUY AT TIP", "SELL AT TIP"))
@@ -807,7 +813,7 @@ def _two_candle(r, base, fail, variant):
                 o["label"] = "STOP B"
         i_end = i_tr
         reveal = [i1, i_bo, i_bo + 1, i_rt + 1, i_tr + 1, None, None]
-    ch.op("keep", 0, x0=min(i1, i2) - 1, x1=i_end + 1)    # chart variety never re-cuts the setup candles
+    ch.op("keep", 0, x0=min(i1, i2) - 1, x1=ch.i + 1)    # chart variety never re-cuts the setup or target candles
     reveal[5] = reveal[6] = ch.i
     return ch, reveal
 
@@ -1601,10 +1607,11 @@ def build_candle_pattern(r, base, fail, sp):
         up = sp.get("breaks", "up") == "up"
         o = ch.p
         ch.bar(o + U * r.uniform(-0.2, 0.2), cap_hi=hi_p - 0.05 * U, cap_lo=lo_p + 0.05 * U)
+        n_run = int(ch.r.integers(1, 4))                     # the move after the break: 1-3 candles
         if up:
-            end = ch.walk(hi_p + U * r.uniform(2.0, 2.6), 5, noise=0.04, cap_lo=lo_p + 0.1 * U)
+            end = ch.walk(hi_p + U * r.uniform(2.0, 2.6), n_run, noise=0.04, cap_lo=lo_p + 0.1 * U)
         else:
-            end = ch.walk(lo_p - U * r.uniform(2.0, 2.6), 5, noise=0.04, cap_hi=hi_p - 0.1 * U)
+            end = ch.walk(lo_p - U * r.uniform(2.0, 2.6), n_run, noise=0.04, cap_hi=hi_p - 0.1 * U)
         y_end = ch.C[end][3]
         ch.op("text", 5, x=end - 3, ty=y_end + (0.5 if up else -0.5) * s,
               text="BUYERS TOOK OVER" if up else "SELLERS TOOK OVER", color=UP if up else DN)
@@ -2269,6 +2276,32 @@ def _spread(ys, gap):
     return out
 
 
+def _keep_inside_text(ax, txt):
+    """Slide a text label sideways so it never runs off the left/right edge of the chart."""
+    try:
+        r = ax.figure.canvas.get_renderer()
+        bb = Text.get_window_extent(txt, r)
+        box = ax.get_window_extent(r)
+        while bb.x1 > box.x1 - 10 and txt.get_fontsize() > 18:      # first try a slightly smaller font
+            txt.set_fontsize(txt.get_fontsize() - 2)
+            bb = Text.get_window_extent(txt, r)
+        if bb.x1 > box.x1 - 10 and "\n" not in txt.get_text() and " " in txt.get_text():
+            a_, b_ = txt.get_text().split(" ", 1)                       # then two lines
+            txt.set_text(a_ + "\n" + b_)
+            bb = Text.get_window_extent(txt, r)
+        dx = 0.0
+        if bb.x1 > box.x1 - 10:
+            dx = box.x1 - 10 - bb.x1
+        if bb.x0 + dx < box.x0 + 10:
+            dx = box.x0 + 10 - bb.x0
+        if dx:
+            x, y = txt.get_position()
+            px = ax.transData.transform((x, y))
+            txt.set_position(tuple(ax.transData.inverted().transform((px[0] + dx, px[1]))))
+    except Exception:
+        pass
+
+
 def _keep_inside(ax, ann, tx, ty):
     """Slide an arrow's text sideways so it never runs off the left/right edge of the chart."""
     try:
@@ -2347,8 +2380,10 @@ def draw_chart(ax, D, k, pi, label):
             ax.scatter([o["x"]], [o["y"]], s=o.get("size", 2600), facecolors="none",
                        edgecolors=ACCENT, lw=4, zorder=7)
         elif kind == "text":
-            ax.text(o["x"], o["ty"], pick(o["text"]), color=o.get("color", TEXT), ha=o.get("ha", "center"),
-                    va="center", fontsize=o.get("size", 26), fontweight="bold", zorder=9)
+            txt = ax.text(o["x"], o["ty"], pick(o["text"]), color=o.get("color", TEXT), ha=o.get("ha", "center"),
+                          va="center", fontsize=o.get("size", 26), fontweight="bold", zorder=9)
+            if o.get("clamp"):
+                _keep_inside_text(ax, txt)
         elif kind == "arrow":
             c = o.get("color", TEXT)
             ann = ax.annotate(pick(o["text"]), xy=(o["x"], o["y"]), xytext=(o["tx"], o["ty"]), color=c,

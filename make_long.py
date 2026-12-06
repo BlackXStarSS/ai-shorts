@@ -1020,12 +1020,14 @@ def prepare(lesson, seed):
         if sc["kind"] == "chart":
             sc["_D"] = chart_for(sc["setup"], sc["dir"], sc.get("fail", False), seed + 100 * n)
         if sc["kind"] == "pattern":
+            sc.update(patterns.shorten_runs(sc, seed + 100 * n))     # entry -> target in 1-3 candles
             sc["_P"] = patterns.build(sc, seed + 100 * n)
         if sc["kind"] == "quiz":
             sc["_Q"] = []
             for j, q in enumerate(sc["questions"]):
                 c = q.get("chart")
                 if q.get("pattern"):
+                    q["pattern"] = patterns.shorten_runs(q["pattern"], seed + 100 * n + 10 * j)
                     sc["_Q"].append(patterns.build(q["pattern"], seed + 100 * n + 10 * j))
                 else:
                     sc["_Q"].append(chart_for(c["setup"], c["dir"], False, seed + 100 * n + 10 * j) if c else None)

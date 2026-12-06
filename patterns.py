@@ -36,6 +36,9 @@ kind="anatomy"  - a few BIG candles (or OHLC bars) with labelled parts, for "how
 
 Every chart is an illustrative example drawn from made-up data, never a real market.
 """
+import json
+import re
+
 import numpy as np
 from matplotlib.patches import Rectangle, FancyBboxPatch
 
@@ -515,3 +518,115 @@ def _callout(ax, xy, xyt, text, c, left=False):
     ax.annotate(text, xy=xy, xytext=xyt, color=c, fontsize=27, fontweight="bold", va="center",
                 ha="right" if left else "left", zorder=9,
                 arrowprops=dict(arrowstyle="-", color=c, lw=2.5, shrinkA=6, shrinkB=2))
+
+
+# ------------------------------------------------------------------ owner's rule (Dec 6, 2026)
+# The final run into the target takes only 1-3 candles in every video. Lesson charts were written with
+# longer runs, so that last leg is shortened here before the chart is drawn. Pullbacks, retests and every
+# other part of the chart stay exactly as written.
+# A chart is left as it is when shortening could make it wrong: a label points at a candle inside the run,
+# the narration counts candles, or the chart has more than one entry or target.
+_COUNT_WORDS = re.compile(r"\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(more\s+)?candles?\b|"
+                          r"\bcandle\s+\d+", re.I)
+_XKEYS = ("at", "x", "x0", "x1")
+
+
+def shorten_runs(scene, seed, report=None):
+    """Returns a copy of `scene` whose entry -> target run is 1-3 candles (or the scene unchanged)."""
+    def why(msg):
+        if report is not None:
+            report.append(msg)
+        return scene
+    marks = scene.get("marks") or []
+    ent = [m for m in marks if m.get("kind") == "hline" and m.get("color") == "entry"]
+    tgt = [m for m in marks if m.get("kind") == "hline" and m.get("color") == "target"]
+    if not ent or not tgt:
+        return why("no trade")
+    ent = [m for m in ent if "x0" in m]
+    if not ent:
+        return why("skip: entry has no start candle")
+    e = max(ent, key=lambda m: float(m["x0"]))         # the entry actually taken (the latest one drawn)
+    try:
+        pts = _points(scene["path"])
+    except Exception:                                   # noqa: BLE001
+        return why("skip: bad path")
+    xe, ye = int(round(float(e["x0"]))), float(e["y"])
+    best = None                                         # several targets (T1, T2): the first one reached
+    for tg_ in tgt:
+        yt_ = float(tg_["y"])
+        sg_ = 1.0 if yt_ > ye else -1.0
+        h_ = next((i for i, (x, y, _) in enumerate(pts) if x > xe and sg_ * (y - yt_) >= -0.005), None)
+        if h_ is not None and (best is None or h_ < best[0]):
+            best = (h_, tg_)
+    if best is None:
+        return why("no target hit")
+    hit, tg = best
+    xw = pts[hit][0]
+    # Only the LAST leg into the target is shortened: every pullback / retest the lesson shows before it stays.
+    # The leg starts at the last waypoint before the target (or at the entry candle if that is later).
+    xe = max(xe, pts[hit - 1][0])
+    run = xw - xe
+    if run <= 3:
+        return why("already short")
+    for m in marks:
+        if m is e or m is tg:
+            continue
+        if m.get("kind") in ("text", "measure", "zone"):  # labels and price zones just move along with the run
+            continue
+        if m.get("kind") == "seg":                       # trend / indicator lines shorten with the run
+            continue
+        for k in _XKEYS:
+            v = m.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and xe < float(v) < xw:
+                return why("skip: a label points inside the run")
+    for sg in scene.get("segs", []):
+        u = sg.get("upto")
+        if u is not None and xe < int(u) <= xw + 2 and _COUNT_WORDS.search(sg.get("say", "")):
+            return why("skip: narration counts candles")
+    m_new = int(np.random.default_rng(int(seed) + 7).integers(1, 4))
+    delta = run - m_new
+
+    def mx(v):
+        v = float(v)
+        if v >= xw:
+            return v - delta
+        if v > xe:
+            return xe + (v - xe) * m_new / run
+        return v
+
+    out = json.loads(json.dumps(scene))
+    joints = {(round(float(o["x0"]), 6), round(float(o["y0"]), 6))   # where one line piece starts the next
+              for o in marks if o.get("kind") == "seg"}
+    new_path = []
+    for p_raw, (x, y, g) in zip(scene["path"], pts):
+        if xe < x < xw:
+            continue                                    # the slow middle of the run goes
+        q = list(p_raw)
+        q[0] = int(round(mx(x)))
+        new_path.append(q)
+    out["path"] = new_path
+    for m in out.get("marks", []):
+        if m.get("kind") == "seg" and float(m["x0"]) <= xe < float(m["x1"]) and \
+                (round(float(m["x1"]), 6), round(float(m["y1"]), 6)) not in joints:
+            x0, y0, x1, y1 = (float(m[k]) for k in ("x0", "y0", "x1", "y1"))
+            nx1 = mx(x1)                                # a line from before the run: same slope, ends sooner
+            m["y1"] = y0 + (y1 - y0) * (nx1 - x0) / (x1 - x0) if x1 != x0 else y1
+            m["x1"] = nx1
+            continue
+        if m.get("kind") == "seg":                      # pieces of an indicator line move with the candles
+            m["x0"], m["x1"] = mx(m["x0"]), mx(m["x1"])
+            continue
+        for k in _XKEYS:
+            v = m.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                m[k] = type(v)(round(mx(v))) if isinstance(v, int) else mx(v)
+    for sg in out.get("segs", []):
+        u = sg.get("upto")
+        if u is not None:
+            u = int(u)
+            sg["upto"] = u if u <= xe else (u - delta if u >= xw else xe + max(1, int(round((u - xe) * m_new / run))))
+    if out.get("vol"):
+        out["vol"] = [[int(round(mx(x))), mult] for x, mult in out["vol"] if not (xe < x < xw)]
+    if report is not None:
+        report.append("shortened %d -> %d candles" % (run, m_new))
+    return out
