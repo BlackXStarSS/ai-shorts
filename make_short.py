@@ -49,6 +49,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import matplotlib.patheffects as pe  # noqa: E402
 from matplotlib.colors import to_rgba  # noqa: E402
+from matplotlib.text import Text
 from matplotlib.patches import Rectangle  # noqa: E402
 
 # ----------------------------------------------------------------- settings
@@ -736,6 +737,7 @@ def _two_candle(r, base, fail, variant):
     lo_bo = ch.C[i_bo][2]
     buf = 0.05 * s                                    # "3-5 ticks" on the illustration
     ch.style = style if variant == "A" else "B"
+    ch.rpad = 10                                      # room on the right for the line labels
     ch.op("box", 1, x0=min(i1, i2) - 0.45, x1=max(i1, i2) + 0.45, y0=S - 0.03 * s, y1=R + 0.03 * s,
           color=ACCENT, label="2 CANDLES", lx=min(i1, i2) - 0.45, ly=S - 0.25 * s)
     ch.op("hline", 1, y=R, x0=i1 - 0.5, color=LEVEL, label=("R = HIGHEST WICK", "S = LOWEST WICK"), dashed=True,
@@ -748,7 +750,8 @@ def _two_candle(r, base, fail, variant):
     else:
         note = {"strong": "STRONG: 50%+ BODY", "weak_body": "WEAKER: 25-50% OUT",
                 "weak_wick": "WEAKER: LONG WICK"}[style]
-    ch.op("arrow", 2, x=i_bo - 0.3, y=(R + c_bo) / 2, tx=i_bo - 6, ty=c_bo + 0.75 * s, text=note, color=TARGET_C)
+    ch.op("arrow", 2, x=i_bo - 0.3, y=(R + c_bo) / 2, tx=i_bo - 6.5, ty=hi_bo + 0.6 * s, text=note, color=TARGET_C,
+          upto=5, clamp=True)                                     # leaves when the trade plays out
     first = len(ch.ops)
 
     def tip_break(o, floor):
@@ -772,13 +775,13 @@ def _two_candle(r, base, fail, variant):
             if o.get("label") == "STOP":
                 o["label"] = "STOP A"
         ch.op("circle", 5, x=i_rt, y=l_rt, size=1500)
-        ch.op("text", 5, x=i_rt + 4.5, ty=lo_bo - buf - 0.32 * s, text="RETEST: ANY COLOR", color=ACCENT)
+        ch.op("text", 5, x=i_rt + 0.9, ty=lo_bo - buf - 0.32 * s, text="RETEST: ANY COLOR", color=ACCENT, ha="left")
         i_end = i_rt
         reveal = [i1, i_bo, i_bo + 1, i_bo + 1, i_bo + 1, None, None]
     elif variant == "A":                              # weaker breakout: order at the wick tip
         i_tr = tip_break(c_bo, R + 0.03 * s)
         ch.trade(hi_bo, lo_bo - buf, i_tr, rr=1, x0=i_tr - 0.4,
-                 entry_label=("BUY STOP AT WICK TIP", "SELL STOP AT WICK TIP"))
+                 entry_label=("BUY AT TIP", "SELL AT TIP"))
         for o in ch.ops[first:]:
             if o["phase"] in (4, 5):
                 o["phase"] -= 1
@@ -795,10 +798,10 @@ def _two_candle(r, base, fail, variant):
         i_rt = ch.bar(c_rt, h=min(max(c_bo, c_rt) + ch.u(0.01, 0.04), cap), l=R - ch.u(0.0, 0.03), o=c_bo)
         l_rt = ch.C[i_rt][2]
         ch.op("circle", 3, x=i_rt, y=l_rt, size=1500)
-        ch.op("text", 3, x=i_rt + 4.5, ty=l_rt - 0.42 * s, text="RETEST: ANY COLOR", color=ACCENT)
+        ch.op("text", 3, x=i_rt + 0.9, ty=l_rt - 0.42 * s, text="RETEST: ANY COLOR", color=ACCENT, ha="left", upto=5)
         i_tr = tip_break(c_rt, l_rt + 0.03 * s)
         ch.trade(hi_bo, l_rt - buf, i_tr, rr=1, x0=i_tr - 0.4,
-                 entry_label=("BUY STOP AT BREAKOUT TIP", "SELL STOP AT BREAKOUT TIP"))
+                 entry_label=("BUY AT TIP", "SELL AT TIP"))
         for o in ch.ops[first:]:
             if o.get("label") == "STOP":
                 o["label"] = "STOP B"
@@ -2116,7 +2119,7 @@ def make_chart_data(setup, nrng, direction, fail=False):
     s = ch.s
     ys = list(C[:, 1]) + list(C[:, 2]) + [o[k] for o in ops for k in YKEYS if k in o]
     return dict(C=C, ops=ops, span=s, n=len(C), reveal=reveal, bull=direction == "bull",
-                style=getattr(ch, "style", None),
+                style=getattr(ch, "style", None), rpad=getattr(ch, "rpad", 8),
                 ylo=min(ys) - nrng.uniform(0.2, 0.45) * s, yhi=max(ys) + nrng.uniform(0.55, 0.8) * s,
                 cw=float(nrng.uniform(0.56, 0.72)), lpad=float(nrng.uniform(1.0, 2.5)))
 
@@ -2266,6 +2269,25 @@ def _spread(ys, gap):
     return out
 
 
+def _keep_inside(ax, ann, tx, ty):
+    """Slide an arrow's text sideways so it never runs off the left/right edge of the chart."""
+    try:
+        r = ax.figure.canvas.get_renderer()
+        bb = Text.get_window_extent(ann, r)
+        box = ax.get_window_extent(r)
+        pad = 10
+        dx = 0.0
+        if bb.x0 < box.x0 + pad:
+            dx = box.x0 + pad - bb.x0
+        elif bb.x1 > box.x1 - pad:
+            dx = box.x1 - pad - bb.x1
+        if dx:
+            x_px, y_px = ax.transData.transform((tx, ty))
+            ann.xyann = tuple(ax.transData.inverted().transform((x_px + dx, y_px)))
+    except Exception:
+        pass
+
+
 def draw_chart(ax, D, k, pi, label):
     C, n, bull, s = D["C"], D["n"], D["bull"], D["span"]
 
@@ -2278,7 +2300,7 @@ def draw_chart(ax, D, k, pi, label):
         sp.set_visible(False)
     ax.tick_params(left=False, bottom=False, labelleft=False, labelbottom=False)
     ax.grid(True, color=GRID, lw=1.2); ax.set_axisbelow(True)
-    ax.set_xlim(-D.get("lpad", 1.0), n + 8); ax.set_ylim(D["ylo"], D["yhi"])
+    ax.set_xlim(-D.get("lpad", 1.0), n + D.get("rpad", 8)); ax.set_ylim(D["ylo"], D["yhi"])
     zoom = [o for o in D["ops"] if o["kind"] == "zoom" and o["phase"] <= pi < o.get("upto", 99)]
     if zoom:                      # candlestick Shorts: the camera moves in on the pattern
         z = zoom[-1]
@@ -2329,10 +2351,12 @@ def draw_chart(ax, D, k, pi, label):
                     va="center", fontsize=o.get("size", 26), fontweight="bold", zorder=9)
         elif kind == "arrow":
             c = o.get("color", TEXT)
-            ax.annotate(pick(o["text"]), xy=(o["x"], o["y"]), xytext=(o["tx"], o["ty"]), color=c,
-                        fontsize=o.get("size", 26), fontweight="bold", ha=o.get("ha", "center"), va="center",
-                        zorder=9, arrowprops=dict(arrowstyle="-|>", color=c, lw=3, mutation_scale=30),
-                        bbox=(dict(boxstyle="round,pad=0.25", fc=BG, ec="none", alpha=0.85) if o.get("bg") else None))
+            ann = ax.annotate(pick(o["text"]), xy=(o["x"], o["y"]), xytext=(o["tx"], o["ty"]), color=c,
+                              fontsize=o.get("size", 26), fontweight="bold", ha=o.get("ha", "center"), va="center",
+                              zorder=9, arrowprops=dict(arrowstyle="-|>", color=c, lw=3, mutation_scale=30),
+                              bbox=(dict(boxstyle="round,pad=0.25", fc=BG, ec="none", alpha=0.85) if o.get("bg") else None))
+            if o.get("clamp"):
+                _keep_inside(ax, ann, o["tx"], o["ty"])
 
     if pending:
         px = max(ax.get_window_extent().height, 1.0)
