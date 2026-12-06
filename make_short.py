@@ -687,6 +687,12 @@ def build_scaling_8080(r, base, fail=False):
 # Stop B trade: enter at the close of the next (retest) candle, stop 3-5 ticks beyond its wick, 1:1.
 # The retest candle's colour does not matter. The trader picks A or B before the trade.
 def _two_candle(r, base, fail, variant):
+    """ShinobiMaster Two-Candle Range Breakout (user's rules, Dec 5 2026).
+    Breakout counts when it CLOSES beyond the range with >= 25% of its body outside.
+    STRONG (>= 50% outside and top wick < half the body) -> Stop A enters at the close.
+    WEAKER (25-50% outside, or a long wick) -> Stop A enters on the break of the wick tip.
+    Stop B: wick retest (any colour, closes back on the breakout side), then enter on the
+    break of the breakout candle's wick tip; stop 3-5 ticks past the retest wick."""
     s = r.uniform(3.0, 4.5)
     h = s * r.uniform(0.75, 1.0)
     R, S = base + h / 2, base - h / 2
@@ -709,27 +715,27 @@ def _two_candle(r, base, fail, variant):
         lo = S if bot_on == k else max(min(o, c) - ch.u(0.02, 0.08), S + 0.05 * h)
         idx.append(ch.bar(c, h=hi, l=lo, o=o))
     i1, i2 = idx
+    # breakout strength first, so the last inside candle can close where the body must start
+    style = ["strong", "weak_body", "weak_wick"][int(r.integers(0, 3))]
+    f = {"strong": r.uniform(0.6, 0.9), "weak_body": r.uniform(0.3, 0.45),
+         "weak_wick": r.uniform(0.55, 0.85)}[style]
+    body = min(r.uniform(0.55, 0.85) * s, 0.8 * h / (1 - f))
+    o_bo = R - (1 - f) * body
     n_in = int(r.integers(3, 7))
     for k in range(n_in):
-        goal = (R - ch.u(0.08, 0.2)) if k == n_in - 1 else r.uniform(S + 0.25 * h, R - 0.25 * h)
+        goal = o_bo if k == n_in - 1 else r.uniform(S + 0.25 * h, R - 0.25 * h)
         o = ch.p
         c = o + (goal - o) * (1.0 if k == n_in - 1 else r.uniform(0.55, 0.95))
         ch.bar(c, h=min(max(o, c) + ch.u(0.02, 0.08), R - 0.04 * s),
                l=max(min(o, c) - ch.u(0.02, 0.08), S + 0.04 * s))
-    a = R - ch.p
-    f = r.uniform(0.6, 0.85)
-    b = min(max(a * f / (1 - f), 0.3 * s), 0.65 * s)   # raising b only raises the body share above R
-    c_bo = R + b
-    i_bo = ch.bar(c_bo, h=c_bo + ch.u(0.02, 0.06), l=ch.p - ch.u(0.02, 0.06))
+    c_bo = R + f * body
+    wick = body * (r.uniform(0.75, 1.1) if style == "weak_wick" else r.uniform(0.08, 0.3))
+    wick = max(wick, 0.06 * s)
+    hi_bo = c_bo + wick
+    i_bo = ch.bar(c_bo, h=hi_bo, l=ch.p - ch.u(0.02, 0.06), o=ch.p)
     lo_bo = ch.C[i_bo][2]
     buf = 0.05 * s                                    # "3-5 ticks" on the illustration
-    if r.random() < 0.5:                              # retest candle: any colour, wick back to R, close above R
-        c_rt = c_bo + ch.u(0.03, 0.15)
-        i_rt = ch.bar(c_rt, h=c_rt + ch.u(0.02, 0.06), l=R - ch.u(0.0, 0.03), o=c_bo)
-    else:
-        c_rt = R + r.uniform(0.5, 0.8) * (c_bo - R)
-        i_rt = ch.bar(c_rt, h=c_bo + ch.u(0.02, 0.06), l=R - ch.u(0.0, 0.03), o=c_bo)
-    l_rt = ch.C[i_rt][2]
+    ch.style = style if variant == "A" else "B"
     ch.op("box", 1, x0=min(i1, i2) - 0.45, x1=max(i1, i2) + 0.45, y0=S - 0.03 * s, y1=R + 0.03 * s,
           color=ACCENT, label="2 CANDLES", lx=min(i1, i2) - 0.45, ly=S - 0.25 * s)
     ch.op("hline", 1, y=R, x0=i1 - 0.5, color=LEVEL, label=("R = HIGHEST WICK", "S = LOWEST WICK"), dashed=True,
@@ -737,10 +743,28 @@ def _two_candle(r, base, fail, variant):
     ch.op("hline", 1, y=S, x0=i1 - 0.5, color=LEVEL, label=("S = LOWEST WICK", "R = HIGHEST WICK"), dashed=True,
           until=3)
     ch.op("box", 2, x0=i_bo - 0.42, x1=i_bo + 0.42, y0=R, y1=c_bo, color=TARGET_C, label="", lx=i_bo, ly=c_bo)
-    ch.op("arrow", 2, x=i_bo - 0.3, y=(R + c_bo) / 2, tx=i_bo - 6, ty=c_bo + 0.75 * s,
-          text=("50%+ BODY ABOVE R", "50%+ BODY BELOW S"), color=TARGET_C)
+    if variant == "B":
+        note = ("25%+ BODY ABOVE R", "25%+ BODY BELOW S")
+    else:
+        note = {"strong": "STRONG: 50%+ BODY", "weak_body": "WEAKER: 25-50% OUT",
+                "weak_wick": "WEAKER: LONG WICK"}[style]
+    ch.op("arrow", 2, x=i_bo - 0.3, y=(R + c_bo) / 2, tx=i_bo - 6, ty=c_bo + 0.75 * s, text=note, color=TARGET_C)
     first = len(ch.ops)
-    if variant == "A":
+
+    def tip_break(o, floor):
+        """the candle that trades through the breakout candle's wick tip (the entry fill)"""
+        hi = hi_bo + ch.u(0.1, 0.25)
+        c = hi_bo + ch.u(0.04, 0.09)
+        return ch.bar(c, h=hi, l=max(min(o, c) - ch.u(0.02, 0.06), floor), o=o)
+
+    if variant == "A" and style == "strong":
+        if r.random() < 0.5:                          # follow-up candle: any colour, may wick back to R
+            c_rt = c_bo + ch.u(0.03, 0.15)
+            i_rt = ch.bar(c_rt, h=c_rt + ch.u(0.02, 0.06), l=R - ch.u(0.0, 0.03), o=c_bo)
+        else:
+            c_rt = R + r.uniform(0.5, 0.8) * (c_bo - R)
+            i_rt = ch.bar(c_rt, h=c_bo + ch.u(0.02, 0.06), l=R - ch.u(0.0, 0.03), o=c_bo)
+        l_rt = ch.C[i_rt][2]
         ch.trade(c_bo, lo_bo - buf, i_bo, rr=1, x0=i_bo - 0.4, entry_label=("BUY AT CLOSE", "SELL AT CLOSE"))
         for o in ch.ops[first:]:
             if o["phase"] in (4, 5):
@@ -749,15 +773,38 @@ def _two_candle(r, base, fail, variant):
                 o["label"] = "STOP A"
         ch.op("circle", 5, x=i_rt, y=l_rt, size=1500)
         ch.op("text", 5, x=i_rt + 4.5, ty=lo_bo - buf - 0.32 * s, text="RETEST: ANY COLOR", color=ACCENT)
+        i_end = i_rt
         reveal = [i1, i_bo, i_bo + 1, i_bo + 1, i_bo + 1, None, None]
-    else:
+    elif variant == "A":                              # weaker breakout: order at the wick tip
+        i_tr = tip_break(c_bo, R + 0.03 * s)
+        ch.trade(hi_bo, lo_bo - buf, i_tr, rr=1, x0=i_tr - 0.4,
+                 entry_label=("BUY STOP AT WICK TIP", "SELL STOP AT WICK TIP"))
+        for o in ch.ops[first:]:
+            if o["phase"] in (4, 5):
+                o["phase"] -= 1
+            if o.get("label") == "STOP":
+                o["label"] = "STOP A"
+        i_end = i_tr
+        reveal = [i1, i_bo, i_bo + 1, i_bo + 1, i_tr + 1, None, None]
+    else:                                             # Stop B: retest, then the break of the wick tip
+        cap = hi_bo - 0.025 * s
+        if r.random() < 0.5:
+            c_rt = c_bo + r.uniform(0.0, 0.5) * max(cap - 0.01 * s - c_bo, 0.0)
+        else:
+            c_rt = R + r.uniform(0.35, 0.8) * (c_bo - R)
+        i_rt = ch.bar(c_rt, h=min(max(c_bo, c_rt) + ch.u(0.01, 0.04), cap), l=R - ch.u(0.0, 0.03), o=c_bo)
+        l_rt = ch.C[i_rt][2]
         ch.op("circle", 3, x=i_rt, y=l_rt, size=1500)
         ch.op("text", 3, x=i_rt + 4.5, ty=l_rt - 0.42 * s, text="RETEST: ANY COLOR", color=ACCENT)
-        ch.trade(c_rt, l_rt - buf, i_rt, rr=1, x0=i_rt - 0.4, entry_label=("BUY AT RETEST CLOSE", "SELL AT RETEST CLOSE"))
+        i_tr = tip_break(c_rt, l_rt + 0.03 * s)
+        ch.trade(hi_bo, l_rt - buf, i_tr, rr=1, x0=i_tr - 0.4,
+                 entry_label=("BUY STOP AT BREAKOUT TIP", "SELL STOP AT BREAKOUT TIP"))
         for o in ch.ops[first:]:
             if o.get("label") == "STOP":
                 o["label"] = "STOP B"
-        reveal = [i1, i_bo, i_bo + 1, i_rt + 1, i_rt + 1, None, None]
+        i_end = i_tr
+        reveal = [i1, i_bo, i_bo + 1, i_rt + 1, i_tr + 1, None, None]
+    ch.op("keep", 0, x0=min(i1, i2) - 1, x1=i_end + 1)    # chart variety never re-cuts the setup candles
     reveal[5] = reveal[6] = ch.i
     return ch, reveal
 
@@ -1242,39 +1289,76 @@ SETUPS.update({
         name="ShinobiMaster Two-Candle Range Breakout (Stop A trade)", build=build_two_candle_a,
         short="Two-Candle Breakout", quiz=False, ai=False,
         subtitle=("TWO-CANDLE BREAKOUT: STOP A (BUY)", "TWO-CANDLE BREAKOUT: STOP A (SELL)"),
-        labels={1: "1  TWO-CANDLE RANGE", 2: "2  50% BODY CLOSE", 3: "3  ENTRY AT THE CLOSE",
+        labels={1: "1  TWO-CANDLE RANGE", 2: "2  STRONG BREAKOUT", 3: "3  ENTER AT THE CLOSE",
                 4: "4  STOP A + 1:1 TARGET", 5: "5  RETEST: ANY COLOR", 6: "RECAP"},
         tags=["two candle breakout"], hashtags=["#twocandle"],
         hooks=[
             ("The Two-Candle Range Breakout",
              "You only need two candles to build this range. Here's the ShinobiMaster breakout."),
-            ("The 50% Body Rule for Breakouts",
-             "A wick through the level isn't enough. Half the body has to close outside."),
+            ("Strong or Weak? Pick Your Breakout Entry",
+             "Not every breakout candle gets the same entry. Here's how to tell strong from weak."),
             ("Two Candles. One Range. One Rule.",
              "One green candle, one red candle, and one rule for the breakout."),
-            ("Enter at the Close, Not the Wick",
-             "This breakout entry is the candle's close, never the wick tip. Here's why."),
+            ("Close or Wick Tip? Choosing Your Entry",
+             "Some breakouts you take at the close. Some you take on the break of the wick tip. Here's which."),
             ("ShinobiMaster Two-Candle Breakout: Stop A",
              "This is the stop A version of the ShinobiMaster two candle breakout."),
             ("A Simple One to One Breakout Setup",
              "Clear range, clear entry, clear stop, and a one to one target. Here's the setup."),
         ],
+        # the chart decides how strong the breakout is; the matching words are picked after it is drawn
+        styles={
+            "strong": dict(
+                labels={2: "2  STRONG BREAKOUT", 3: "3  ENTER AT THE CLOSE", 4: "4  STOP A + 1:1 TARGET",
+                        5: "5  RETEST: ANY COLOR"},
+                lines={
+                    "p2": ["Then a candle closes {beyond} the {old_lvl} with more than half of its body {beyond} it, and only a small wick.",
+                           "Here's the breakout. Over fifty percent of the body closed {beyond} the {old_lvl}, and the wick is small. That's a strong one.",
+                           "The breakout candle is strong. More than half its body is {beyond} the level, with a short wick."],
+                    "p3": ["Strong breakout, so this stop A trade goes {side} right at the close. No waiting.",
+                           "Because it's strong, you enter {side} at the breakout candle's close.",
+                           "A strong candle means you take the close. Go {side} as that fifteen minute candle closes."],
+                    "p4": ["Stop A goes three to five ticks {opp} the breakout candle's {wick}. The target is one to one.",
+                           "Put the stop three to five ticks {opp} the breakout candle's {wick}. Target the same distance as your risk.",
+                           "Risk is the distance to the stop, three to five ticks past the breakout {wick}. Reward is the same distance."],
+                    "p5": ["The next candle often wicks back to the level. Its color doesn't matter, and the stop never moves.",
+                           "The next candle retests the level with a wick, green or red. No retest? You stay in with stop A.",
+                           "A wick comes back to retest the level. Any color is fine. The stop stays put, and price reaches one to one."],
+                }),
+            "weak_body": dict(
+                labels={2: "2  WEAKER BREAKOUT", 3: "3  ORDER AT THE WICK TIP", 4: "4  FILLED: STOP A + 1:1",
+                        5: "5  1:1 FROM YOUR FILL"},
+                lines={
+                    "p2": ["Then a candle closes {beyond} the {old_lvl}, but only a quarter to half of its body is {beyond} it.",
+                           "Here's the breakout, but it's weaker. Only twenty five to fifty percent of the body closed {beyond} the level.",
+                           "This breakout counts, because at least a quarter of the body is {beyond} the {old_lvl}. But it's less than half, so it's weaker."],
+                }),
+            "weak_wick": dict(
+                labels={2: "2  WEAKER BREAKOUT", 3: "3  ORDER AT THE WICK TIP", 4: "4  FILLED: STOP A + 1:1",
+                        5: "5  1:1 FROM YOUR FILL"},
+                lines={
+                    "p2": ["Then a candle closes {beyond} the {old_lvl} with most of its body {beyond} it, but it leaves a long wick.",
+                           "Here's the breakout. The body closed {beyond} the level, but that long wick shows pushback. That makes it weaker.",
+                           "The body broke out, but look at the long wick. Price got pushed back, so treat it as a weaker breakout."],
+                }),
+        },
         lines={
-            "p1": ["Find two candles side by side, one green and one red, in either order. Highest wick is resistance, lowest wick is support.",
-                   "Step one: a green candle and a red candle. Mark the highest wick and the lowest wick. That's your range.",
-                   "Start with a two candle range. Any green and red pair works, and the wick extremes are the levels."],
-            "p2": ["Then a candle closes {beyond} the {old_lvl} with at least half of its body {beyond} it. Wicks don't count.",
-                   "Now the breakout. At least fifty percent of the candle body has to close {beyond} the {old_lvl}.",
-                   "Here's the breakout candle. More than half its body is {beyond} the level, so it counts."],
-            "p3": ["This is a stop A trade, so you go {side} right at the breakout candle's close. Not the wick, the close.",
-                   "Enter {side} at the close of the breakout candle. You don't wait for a retest.",
-                   "Your entry is the breakout close. Go {side} as that fifteen minute candle closes."],
-            "p4": ["Stop A goes three to five ticks {opp} the breakout candle's {wick}. The target is one to one.",
-                   "Put the stop three to five ticks {opp} the breakout candle's {wick}. Target the same distance as your risk.",
-                   "Risk is the distance to the stop, three to five ticks past the breakout {wick}. Reward is the same distance."],
-            "p5": ["The next candle often wicks back to the level. Its color doesn't matter, and the stop never moves.",
-                   "The next candle retests the level with a wick, green or red. No retest? You stay in with stop A.",
-                   "A wick comes back to retest the level. Any color is fine. The stop stays put, and price reaches one to one."],
+            "p1": ["Find two candles side by side, one green and one red, in either order. Highest wick is resistance, lowest wick is support.", "Step one: a green candle and a red candle. Mark the highest wick and the lowest wick. That's your range.", "Start with a two candle range. Any green and red pair works, and the wick extremes are the levels."],
+            "p2": ["Then a candle closes {beyond} the {old_lvl} with more than half of its body {beyond} it, and only a small wick."],
+            "p3": ["Strong breakout, so this stop A trade goes {side} right at the close. No waiting."],
+            "p4": ["Stop A goes three to five ticks {opp} the breakout candle's {wick}. The target is one to one."],
+            "p5": ["The next candle often wicks back to the level. Its color doesn't matter, and the stop never moves."],
+        },
+        weak_lines={
+            "p3": ["A weaker breakout doesn't get the close. Your entry order goes at the candle's wick tip, and you go {side} only if price breaks it.",
+                   "So you wait. Your entry order sits at the breakout candle's {edge}, the wick tip. Price has to prove itself first.",
+                   "Don't take the close here. Set your entry at the wick tip. No break, no trade."],
+            "p4": ["Price breaks the wick tip, and you're in {side}. Stop A goes three to five ticks {opp} the breakout candle's {wick}.",
+                   "The order fills as price breaks the {edge}. Stop A sits three to five ticks past the breakout {wick}.",
+                   "Filled. Stop A goes three to five ticks {opp} the breakout candle's {wick}, and the target is one to one."],
+            "p5": ["Measure one to one from your real fill, not from the close. Here price follows through to the target.",
+                   "The target is the same distance as your risk, measured from where you got in. Price reaches it.",
+                   "Price follows through and reaches one to one. The stop never moved."],
         },
         outros=[
             "This is the ShinobiMaster method. It hasn't been independently backtested, so test it on past charts first.",
@@ -1286,39 +1370,37 @@ SETUPS.update({
         name="ShinobiMaster Two-Candle Range Breakout (Stop B trade)", build=build_two_candle_b,
         short="Two-Candle Retest", ai=False,
         subtitle=("TWO-CANDLE BREAKOUT: STOP B (BUY)", "TWO-CANDLE BREAKOUT: STOP B (SELL)"),
-        labels={1: "1  TWO-CANDLE RANGE", 2: "2  50% BODY CLOSE", 3: "3  WICK RETEST",
-                4: "4  ENTRY AT RETEST CLOSE", 5: "5  STOP B + 1:1 TARGET", 6: "RECAP"},
+        labels={1: "1  TWO-CANDLE RANGE", 2: "2  25% BODY CLOSE", 3: "3  WICK RETEST",
+                4: "4  ENTRY: BREAKOUT WICK TIP", 5: "5  STOP B + 1:1 TARGET", 6: "RECAP"},
         tags=["two candle breakout"], hashtags=["#twocandle"],
         hooks=[
             ("The Two-Candle Breakout: Stop B",
-             "This is the stop B version of the ShinobiMaster two candle breakout. It waits for one more candle."),
-            ("Wait One Candle for a Tighter Stop",
-             "Waiting for one more candle can make your stop much smaller. Here's how."),
+             "This is the stop B version of the ShinobiMaster two candle breakout. It waits for the retest."),
+            ("Wait for the Retest, Then Take the Break",
+             "Breakout, retest, then one more break. That's the stop B entry."),
             ("The Retest Candle's Color Doesn't Matter",
              "Green or red, it doesn't matter. What matters is the wick. Here's the setup."),
             ("Two Candles, a Breakout, and a Retest",
              "Two candles make the range. One candle breaks it. One candle retests it."),
-            ("Enter on the Retest Close",
-             "This entry comes at the close of the retest candle. Here's the whole setup."),
-            ("A Tighter Stop With the Retest",
-             "Want a smaller stop on your breakouts? Wait for the retest candle to close."),
+            ("The Patient Two-Candle Entry",
+             "This entry waits for the retest and one more break. Here's the whole setup."),
+            ("Stop B: Let Price Prove It Twice",
+             "First the breakout, then the retest, then the break of the wick tip. Here's stop B."),
         ],
         lines={
-            "p1": ["Find two candles side by side, one green and one red, in either order. Highest wick is resistance, lowest wick is support.",
-                   "Step one: a green candle and a red candle. Mark the highest wick and the lowest wick. That's your range.",
-                   "Start with a two candle range. Any green and red pair works, and the wick extremes are the levels."],
-            "p2": ["Then a candle closes {beyond} the {old_lvl} with at least half of its body {beyond} it. Wicks don't count.",
-                   "Now the breakout. At least fifty percent of the candle body has to close {beyond} the {old_lvl}.",
-                   "Here's the breakout candle. More than half its body is {beyond} the level, so it counts."],
+            "p1": ["Find two candles side by side, one green and one red, in either order. Highest wick is resistance, lowest wick is support.", "Step one: a green candle and a red candle. Mark the highest wick and the lowest wick. That's your range.", "Start with a two candle range. Any green and red pair works, and the wick extremes are the levels."],
+            "p2": ["Then a candle closes {beyond} the {old_lvl} with at least a quarter of its body {beyond} it. Wicks don't count.",
+                   "Now the breakout. At least twenty five percent of the candle body has to close {beyond} the {old_lvl}.",
+                   "Here's the breakout candle. At least a quarter of its body is {beyond} the level, so it counts."],
             "p3": ["The next candle wicks back to the broken level. Color doesn't matter. Here it closes back {beyond} it, the safer version.",
                    "Watch the next candle. Green or red, its wick comes back to the level, then it closes {beyond} it again.",
                    "The next candle retests the level with a wick. Color doesn't matter. It closes back {beyond} the level."],
-            "p4": ["This is a stop B trade, so you go {side} at the close of that retest candle.",
-                   "Your entry is the retest candle's close. Go {side} as it closes.",
-                   "Enter {side} when the retest candle closes, not before."],
+            "p4": ["This is a stop B trade. After the retest, you go {side} only when price breaks the breakout candle's wick tip.",
+                   "Your entry order sits at the breakout candle's {edge}, the wick tip. Price breaks it, and you're in {side}.",
+                   "Now wait for price to take out the breakout candle's {edge}. That break is your {side} entry."],
             "p5": ["Stop B goes three to five ticks {opp} the retest {wick}. Target one to one. No retest means no trade.",
                    "Put the stop three to five ticks {opp} the retest candle's {wick}. The target is the same distance as your risk.",
-                   "The stop sits three to five ticks past the retest {wick}, so it's often smaller. Target one to one."],
+                   "The stop sits three to five ticks past the retest {wick}. Measure one to one from your entry."],
         },
         outros=[
             "This is the ShinobiMaster method. It hasn't been independently backtested, so test it on past charts first.",
@@ -1327,6 +1409,23 @@ SETUPS.update({
         ],
     ),
 })
+for _st in ("weak_body", "weak_wick"):          # both weaker kinds share the wick-tip entry words
+    SETUPS["two_candle_a"]["styles"][_st]["lines"].update(SETUPS["two_candle_a"]["weak_lines"])
+for _st in SETUPS["two_candle_a"]["styles"].values():
+    _st["lines"] = {**SETUPS["two_candle_a"]["lines"], **_st["lines"]}
+    _st["lines"]["p1"] = SETUPS["two_candle_a"]["lines"]["p1"]
+
+
+def styled(setup, D):
+    """Setups whose words depend on the drawn chart (two-candle Stop A: strong vs weaker breakout)."""
+    st = (setup.get("styles") or {}).get(D.get("style"))
+    if not st:
+        return setup
+    out = dict(setup)
+    out["lines"] = st["lines"]
+    out["labels"] = {**setup["labels"], **st["labels"]}
+    return out
+
 
 
 # ===================================================================== candlestick pattern Shorts
@@ -2007,6 +2106,7 @@ def make_chart_data(setup, nrng, direction, fail=False):
     s = ch.s
     ys = list(C[:, 1]) + list(C[:, 2]) + [o[k] for o in ops for k in YKEYS if k in o]
     return dict(C=C, ops=ops, span=s, n=len(C), reveal=reveal, bull=direction == "bull",
+                style=getattr(ch, "style", None),
                 ylo=min(ys) - nrng.uniform(0.2, 0.45) * s, yhi=max(ys) + nrng.uniform(0.55, 0.8) * s,
                 cw=float(nrng.uniform(0.56, 0.72)), lpad=float(nrng.uniform(1.0, 2.5)))
 
@@ -2072,12 +2172,12 @@ SEO = {
               "trading filter", "sideways market", "trading discipline"],
         hashtags=["#choppymarket", "#tradingdiscipline", "#trendtrading", "#consolidation"]),
     "two_candle_a": dict(
-        tags=["two candle breakout", "range breakout strategy", "breakout trading", "50 percent body rule",
-              "candle close entry", "15 minute chart", "NQ futures", "gold futures"],
+        tags=["two candle breakout", "range breakout strategy", "breakout trading", "breakout candle rules",
+              "breakout entry", "15 minute chart", "NQ futures", "gold futures"],
         hashtags=["#twocandle", "#rangebreakout", "#breakout", "#nqfutures"]),
     "two_candle_b": dict(
         tags=["two candle breakout", "breakout and retest", "retest entry", "range breakout strategy",
-              "50 percent body rule", "15 minute chart", "NQ futures", "gold futures"],
+              "breakout candle rules", "15 minute chart", "NQ futures", "gold futures"],
         hashtags=["#twocandle", "#breakoutretest", "#rangebreakout", "#nqfutures"]),
     "scaling_8080": dict(
         tags=["take profit strategy", "scaling out", "partial profits", "move stop to breakeven",
@@ -2368,8 +2468,9 @@ QUIZ = dict(
         "impulse": "A momentum candle closed {beyond} the zone, the next candle broke its {edge}, and we went {side}.",
         "body_close": "We skipped the wick poke, waited for a full body close {beyond} the level, and went {side}.",
         "chop_filter": "We skipped the chop, waited for clean candles, and went {side} after the pullback.",
-        "two_candle_b": ("Two candles made the range, a candle closed {beyond} it with half its body outside, "
-                         "the next candle wicked back, and we went {side} at its close."),
+        "two_candle_b": ("Two candles made the range, a candle closed {beyond} it with at least a quarter of its "
+                         "body outside, the next candle wicked back, and we went {side} on the break of the "
+                         "breakout candle's wick tip."),
     },
     question=[
         "Does it hit the target, or the stop? A for target, B for stop. Answer in three.",
@@ -2469,8 +2570,8 @@ MISTAKES = {
     "sweep": "A common mistake is entering while price is still sweeping. Wait for the reclaim candle to close back {beyond} the level.",
     "chop_filter": "The biggest mistake is forcing trades just because you're bored. No clean traffic means no trade.",
     "structure": "A common mistake is calling a reversal on the first big candle. Wait for a close {beyond} the last {swing}, then a {hl_new}.",
-    "two_candle_a": "The mistake is entering on a wick through the level. Wait for the close, with at least half the body {beyond} the {old_lvl}.",
-    "two_candle_b": "The mistake is entering before the retest candle closes. On a stop B trade, no retest means no trade.",
+    "two_candle_a": "The mistake is taking every breakout at the close. If less than half the body broke out, or the wick is long, wait for the break of the wick tip.",
+    "two_candle_b": "The mistake is entering during the retest. On a stop B trade, wait for the break of the breakout candle's wick tip. No retest means no trade.",
     "scaling_8080": "The mistake is moving the stop to breakeven too early. Wait until price has covered eighty percent of the way first.",
 }
 TIPS = {
@@ -2702,8 +2803,9 @@ def main():
     else:
         win = True
         # the channel's own method keeps its exact, checked wording (no AI rewording)
-        title, seg = (setup.get("ai", True) and ai_script(setup, d, avoid)) or template_script(rng, setup, d, avoid)
         D = make_chart_data(setup, nrng, direction)
+        setup = styled(setup, D)                  # words that match the chart that was drawn
+        title, seg = (setup.get("ai", True) and ai_script(setup, d, avoid)) or template_script(rng, setup, d, avoid)
         state_fn = lesson_state(D, setup["labels"])
     print("Title:", title)
 

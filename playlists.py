@@ -37,12 +37,14 @@ PLAYLISTS = {
     "Options & Pro Strategies": "Options income, volatility, hedging and pairs trading, explained "
                                 "carefully." + DISCLAIMER,
     "ShinobiMaster Two-Candle Method": "The channel's own two-candle range breakout method on the 15-minute "
-                                       "chart: the range, the 50% body rule, retests, Stop A vs Stop B and the 1:1 "
-                                       "target. Not independently backtested - test it on past charts first." + DISCLAIMER,
+                                       "chart: the range, the 25% body rule, strong vs weaker breakouts, the "
+                                       "wick-tip entry, retests, Stop A vs Stop B and the 1:1 target. Not independently backtested - test it on past charts first." + DISCLAIMER,
 }
 
 # which playlist(s) each video goes into
-SHORT_BY_SETUP = {}                       # every current setup -> the default below
+METHOD = "ShinobiMaster Two-Candle Method"
+SHORT_BY_SETUP = {"two_candle_a": [METHOD, "Price Action Masterclass"],   # the channel's own method
+                  "two_candle_b": [METHOD, "Price Action Masterclass"]}   # everything else -> default
 SHORT_DEFAULT = ["Price Action Masterclass"]
 QUIZ = ["Trading Practice & Quizzes"]
 LONG_BY_LESSON = {"breakout_retest_masterclass": ["Price Action Masterclass"]}
@@ -55,7 +57,7 @@ def targets(meta, kind):
             return [meta["playlist_name"]]
         return LONG_BY_LESSON.get(meta.get("lesson") or meta.get("lesson_id"), LONG_DEFAULT)
     if meta.get("format") == "quiz":
-        return QUIZ
+        return QUIZ + ([METHOD] if meta.get("setup") in SHORT_BY_SETUP else [])
     if meta.get("playlist_name"):                # e.g. the candlestick pattern series
         return [meta["playlist_name"]]
     return SHORT_BY_SETUP.get(meta.get("setup"), SHORT_DEFAULT)
