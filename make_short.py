@@ -1780,9 +1780,19 @@ def manual_pick(entries, rng):
             return "is already scheduled in the next 2 days"
         return None
 
-    setups = [want] if want in SETUPS else list(ROTATION)
+    if want == "my_method":                      # "Post My Method Now" button: either Two-Candle trade
+        setups = ["two_candle_a", "two_candle_b"]
+    else:
+        setups = [want] if want in SETUPS else list(ROTATION)
     dirs = [want_dir] if want_dir in DIRS else ["bull", "bear"]
     options = [(s, d) for s in setups for d in dirs if not blocked(s, d)]
+    if not options and (os.environ.get("ALLOW_REPEAT") or "").strip() == "1":
+        # the owner asked for this video on purpose: post anyway (new random chart + a title not used lately),
+        # preferring a version that is NOT coming up on the schedule in the next 2 days
+        options = [(s, d) for s in setups for d in dirs]
+        options.sort(key=lambda sd: ((sd in soon), last.get(sd, old), rng.random()))
+        print("Every choice was posted lately - posting the least recent one anyway (new chart, new title).")
+        return options[0][0], options[0][1], None
     if options:
         options.sort(key=lambda sd: (last.get(sd, old), rng.random()))   # least recently posted first
         return options[0][0], options[0][1], None
