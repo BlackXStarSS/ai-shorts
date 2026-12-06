@@ -348,5 +348,22 @@
   "youtube_id": "yadJCvXbdA4",
   "privacy": "public",
   "run": "13"
+ },
+ {
+  "date": "2026-12-06T23:01:33Z",
+  "key": "2026-12-06-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "flag",
+  "direction": "bear",
+  "format": "quiz",
+  "title": "Target or Stop? Trading Quiz #shorts",
+  "script": "built-in quiz lines",
+  "script_hash": "2631f7465b6c1103",
+  "seed": 896699292,
+  "seconds": 35.8,
+  "youtube_id": "zMpk0cAqcyQ",
+  "privacy": "public",
+  "run": "49"
  }
 ]
