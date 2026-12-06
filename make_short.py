@@ -43,6 +43,7 @@ import numpy as np
 
 import registry
 import candle_patterns  # noqa: E402  (candlestick pattern Shorts data)
+import strategy_patterns  # noqa: E402  (chart-pattern strategy Shorts data, posted with a button)
 import matplotlib
 
 matplotlib.use("Agg")
@@ -123,9 +124,17 @@ def run_plan(r, n):
     return out
 
 
-def run_length(r):
-    """2-5 candles from the entry into the target (owner's rule, Dec 6, 2026)."""
-    return int(r.integers(2, 6))
+def run_length(r, dist=None, ch=None):
+    """2-5 candles from the entry into the target (owner's rule, Dec 6, 2026). When the target is far,
+    fewer candles would mean one giant candle, so the run uses enough candles that each trade-colour
+    candle stays a normal size (still never more than 5)."""
+    lo = 2
+    if dist and ch is not None and len(ch.C) >= 3:
+        bodies = [abs(c[3] - c[0]) for c in ch.C]
+        typ = max(float(np.median(bodies)), 0.08 * ch.s)
+        need = int(math.ceil(abs(dist) / (1.5 * typ))) + 1      # + 1 for the small candle the other way
+        lo = max(2, min(5, need))
+    return int(r.integers(lo, 6))
 
 
 class Chart:
@@ -208,7 +217,7 @@ class Chart:
         else:
             floor = entry - 0.3 * risk
             if n_follow is None:                      # owner's rule: 2-5 candles into the target
-                n_follow = run_length(self.r)
+                n_follow = run_length(self.r, target - self.p, self)
             against = run_plan(self.r, n_follow)      # 1-2 small candles the other way
             first = self.i
             for k in range(n_follow):
@@ -707,11 +716,11 @@ def build_scaling_8080(r, base, fail=False):
     risk = entry - stop
     tp = entry + risk
     e80 = entry + 0.8 * risk
-    n1 = run_length(r)
+    n1 = run_length(r, e80 - ch.p, ch)
     i_80 = ch.walk(e80, n1, last_h=e80 + 0.01 * s, cap_lo=entry + 0.05 * s, cap_hi=e80 + 0.01 * s,
                    against={a_ + 1 for a_ in run_plan(r, n1)})
     ch.walk(entry + 0.35 * risk, 2, cap_lo=entry + 0.2 * risk)
-    n2 = run_length(r)
+    n2 = run_length(r, tp - ch.p, ch)
     i_tp = ch.walk(tp, n2, last_h=tp + 0.02 * s, cap_lo=entry + 0.3 * risk, cap_hi=tp + 0.02 * s,
                    against={a_ + 1 for a_ in run_plan(r, n2)})
     ch.bar(tp - 0.03 * s)
@@ -1652,7 +1661,7 @@ def build_candle_pattern(r, base, fail, sp):
         up = sp.get("breaks", "up") == "up"
         o = ch.p
         ch.bar(o + U * r.uniform(-0.2, 0.2), cap_hi=hi_p - 0.05 * U, cap_lo=lo_p + 0.05 * U)
-        n_run = run_length(ch.r)                             # the move after the break: 2-5 candles
+        n_run = run_length(ch.r, 2.3 * U, ch)                # the move after the break: 2-5 candles
         ag = {a_ + 1 for a_ in run_plan(ch.r, n_run)}         # with 1-2 small candles the other way
         if up:
             end = ch.walk(hi_p + U * r.uniform(2.0, 2.6), n_run, noise=0.04, cap_lo=lo_p + 0.1 * U, against=ag)
@@ -1675,7 +1684,7 @@ def build_candle_pattern(r, base, fail, sp):
         i_en = ch.bar(c_new, h=c_new + ch.u(0.02, 0.05), l=max(min(o, c_new) - ch.u(0.02, 0.05), st0 + 0.03 * s), o=o)
         entry = c_new
         ch.op("hline", 4, y=lvl, x0=i0 - 0.4, color=LEVEL,
-              label=lbl("CLOSE ABOVE = CONFIRMED", "CLOSE BELOW = CONFIRMED"), dashed=True, until=5)
+              label="CONFIRM LINE", dashed=True, until=5)
         ch.op("circle", 4, x=i_en, y=entry, size=1300)
     st0 = lo_p if sp.get("stop") is None else Y(_cp_level(cs, sp["stop"], bear, "low"))
     stop = st0 - 0.04 * s
@@ -1811,6 +1820,22 @@ for _pid in CANDLE_ORDER:
     SETUPS[_pid]["titles"] = _candle_titles(candle_patterns.PATTERNS[_pid])
 
 
+SIGN_OFFS = [
+    "Thanks for watching. If you want to learn more, check out the channel for full lessons.",
+    "Thanks for watching. Want to learn more? Check out the ShinobiMaster channel.",
+    "Thanks for watching. There's a lot more to learn on the channel, so check it out.",
+]
+
+
+def add_sign_off(seg, seed):
+    """Owner's rule (Dec 6, 2026): every Short ends with thanks + an invite to the channel (spoken, with captions).
+    Uses its own random picker so nothing else in the video changes."""
+    out = dict(seg)
+    line = random.Random(int(seed) + 991).choice(SIGN_OFFS)
+    out["outro"] = (out.get("outro", "").rstrip() + " " + line).strip()
+    return out
+
+
 def pick_title(rng, setup, d, avoid=()):
     """The YouTube title in the owner's style, never one used recently. None = keep the old title."""
     ts = setup.get("titles")
@@ -1819,6 +1844,392 @@ def pick_title(rng, setup, d, avoid=()):
     seen = {a.lower().replace(" #shorts", "").strip() for a in avoid}
     fresh = [x for x in ts if fill(x, d).lower() not in seen] or ts
     return fill(rng.choice(fresh), d)
+
+# ================================================= chart-pattern STRATEGY Shorts (MANUAL ONLY)
+# Posted only with the "Post Chart Strategy Now" button (strategy-now.yml), never by the daily schedule.
+# Data: strategy_part_*.py (format: strategy_tools.py). One entry = a bullish Short + its mirror, the bearish one.
+# Owner's trade rules (Dec 6, 2026): ENTRY = close of the breakout candle beyond the pattern line,
+# STOP = beyond the last swing, TARGET = the measured move (the pattern's height added from the breakout).
+# The run into the target is 2-5 candles with 1-2 small candles the other way (Chart.trade).
+SP_PLAYLIST = "Chart Pattern Strategies"
+SP_RPAD = 16                       # room on the right for the line labels and the measured-move bracket
+SP_ROLE = {"reversal": ("BULLISH REVERSAL PATTERN", "BEARISH REVERSAL PATTERN"),
+           "continuation": ("BULLISH CONTINUATION PATTERN", "BEARISH CONTINUATION PATTERN"),
+           "trap": ("BULLISH TRAP TRADE", "BEARISH TRAP TRADE")}
+SP_OUTROS = [
+    "This chart is an illustrative example, not a real trade. Backtest the pattern before you risk money. "
+    "Not financial advice.",
+    "Patterns fail too, so this is only an illustrative example. Backtest it on past charts first. "
+    "Follow for the next strategy.",
+    "An illustrative example, not a promise. Test it on old charts or a demo account first. Not financial advice.",
+]
+SP_P4 = "Your entry is the close of that breakout candle. Go {side} there, not on the first wick through the line."
+SP_P4_RETEST = ("Don't chase the breakout. Wait for the next candle to come back and test the line, "
+                "then go {side} when it closes back {beyond} it.")
+SP_NO_RETEST = ("corridor", "island", "v_shape", "wedge_retest",   # no line to retest / retest already built in
+                "wolfe")                                            # stop sits right next to the 1-3 line
+
+
+class SPView:
+    """W in the pattern checks: the real candles at the waypoints, in units (bullish orientation)."""
+
+    def __init__(self, C, P, base, k):
+        self.C, self.P, self.base, self.k = C, P, base, k
+
+    def _c(self, n):
+        return self.C[self.P[n][0]]
+
+    def hi(self, n):
+        return (self._c(n)[1] - self.base) / self.k
+
+    def lo(self, n):
+        return (self._c(n)[2] - self.base) / self.k
+
+    def cl(self, n):
+        return (self._c(n)[3] - self.base) / self.k
+
+    def x(self, n):
+        return self.P[n][0]
+
+    def v(self, n):
+        tag = self.P[n][2]
+        return self.hi(n) if tag == "pk" else (self.lo(n) if tag == "tr" else self.cl(n))
+
+    def slope(self, a, b):
+        return (self.v(b) - self.v(a)) / (self.x(b) - self.x(a))
+
+    def line(self, a, b, n):
+        if self.x(a) == self.x(b):
+            return self.v(a)
+        return self.v(a) + self.slope(a, b) * (self.x(n) - self.x(a))
+
+
+def _sp_points(sp):
+    """{name: (x, y, tag)} and the waypoint names in order."""
+    P, names = {}, []
+    for w in sp["path"]:
+        x, y = int(w[0]), float(w[1])
+        tag = w[2] if len(w) > 2 else ""
+        name = w[3] if len(w) > 3 and w[3] else "w%d" % x
+        P[name] = (x, y, tag)
+        names.append(name)
+    if P[names[0]][0] != 0 or any(P[b][0] <= P[a][0] for a, b in zip(names, names[1:])):
+        raise ValueError("strategy path: x must start at 0 and go up")
+    return P, names
+
+
+def _sp_line(P, a, b):
+    """The straight line through waypoints a and b (units): f(x) -> y."""
+    (xa, ya, _), (xb, yb, _) = P[a][:3], P[b][:3]
+    if xa == xb:
+        return lambda x, _y=ya: _y
+    m = (yb - ya) / (xb - xa)
+    return lambda x, _a=xa, _y=ya, _m=m: _y + _m * (x - _a)
+
+
+def build_strategy(r, base, fail, sp):
+    s = r.uniform(3.0, 4.5)
+    k = s                                       # 1 unit = 1 span
+    P, names = _sp_points(sp)
+
+    def Y(v):
+        return base + v * k
+
+    def xof(n):
+        return P[n][0]
+
+    # ---- the pattern's lines (units) and which of them no candle may cross
+    lines, trig = [], None
+    for ln in sp.get("lines", []):
+        if "h" in ln:
+            f = (lambda x, _y=P[ln["h"]][1]: _y)
+            x0, end = xof(ln.get("x0", ln["h"])), ln.get("end", "right")
+            cap_to = ln.get("cap_to", "bo")
+        else:
+            a, b = ln["seg"]
+            f, x0, end = _sp_line(P, a, b), min(xof(a), xof(b)), ln.get("end", b)
+            cap_to = ln.get("cap_to", "bo" if ln.get("trigger") else end)
+        L = dict(spec=ln, f=f, x0=x0, end=end, cap_to=cap_to, role=ln.get("role"), trigger=bool(ln.get("trigger")))
+        lines.append(L)
+        if L["trigger"]:
+            trig = L
+    island = sp.get("island")
+    ceil = [None]                               # the island's ceiling (units), known once the gap is made
+
+    def caps(i, lo_u, hi_u, use_island=True):
+        hi, lo = hi_u, lo_u
+        for L in lines:
+            if L["role"] and L["x0"] <= i and (L["cap_to"] == "bo" or i <= xof(L["cap_to"])):
+                v = L["f"](i)
+                if L["role"] == "upper":
+                    hi = min(hi, v)
+                else:
+                    lo = max(lo, v)
+        if use_island and island and ceil[0] is not None and xof(island[0]) <= i <= xof(island[1]):
+            hi = min(hi, ceil[0])
+        return Y(hi), Y(lo)
+
+    def dist():
+        return r.uniform(0.06, 0.18) * k        # how far a close sits from a pinned high / low
+
+    ch = Chart(r, s, Y(P[names[0]][1]))
+    ch.fail = False
+
+    def put(c, i, lo_u, hi_u, h=None, l=None, close_hi=None, low_floor=None, use_island=True):
+        """One candle at index i. Its high/low never cross a line at i, and its close never crosses a line
+        at i or i+1 (the next candle opens there), so a sloped line is never crossed by an open either."""
+        hi_i, lo_i = caps(i, lo_u, hi_u, use_island)
+        hi_n, lo_n = caps(i + 1, lo_u, hi_u, use_island)
+        top = min(hi_i, hi_n) - 0.02 * s
+        bot = max(lo_i, lo_n) + 0.02 * s
+        if close_hi is not None:
+            top = min(top, close_hi)
+        if low_floor is not None:
+            bot = max(bot, low_floor + 0.02 * s)
+            lo_i = max(lo_i, low_floor)
+        c = (top + bot) / 2 if top < bot else min(max(c, bot), top)
+        o = ch.p
+        hh = h if h is not None else max(o, c) + ch.u(0.02, 0.08)
+        ll = l if l is not None else min(o, c) - ch.u(0.02, 0.08)
+        if h is None:
+            hh = min(hh, hi_i)
+        if l is None:
+            ll = max(ll, lo_i)
+        ch.C.append([o, max(hh, o, c), min(ll, o, c), c])
+        ch.p = c
+        return len(ch.C) - 1
+
+    # ---- candle 0
+    y0, t0 = P[names[0]][1], P[names[0]][2]
+    if t0 == "pk":
+        ch.p = Y(y0) - dist() - 0.2 * k
+        put(Y(y0) - dist(), 0, y0 - 3.0, y0, h=Y(y0))
+    elif t0 == "tr":
+        ch.p = Y(y0) + dist() + 0.2 * k
+        put(Y(y0) + dist(), 0, y0, y0 + 3.0, l=Y(y0))
+    else:                                       # a normal candle that already leans toward the first leg
+        y1 = P[names[1]][1]
+        ch.p = Y(y0) + (0.3 if y1 < y0 else -0.3) * k * r.uniform(0.8, 1.2)
+        put(Y(y0), 0, y0 - 3.0, y0 + 3.0)
+
+    # ---- the pattern, leg by leg: every waypoint's high / low is hit exactly
+    trig_u = trig["f"] if trig else None
+    for a, b in zip(names, names[1:]):
+        (xa, ya, ta), (xb, yb, tb) = P[a], P[b]
+        n = xb - xa
+        top_tag = tb if yb >= ya else ta
+        bot_tag = tb if yb < ya else ta
+        hi_u = max(ya, yb) + (0.0 if top_tag == "pk" else 0.08)
+        lo_u = min(ya, yb) - (0.0 if bot_tag == "tr" else 0.08)
+        if tb == "pk":
+            target = Y(yb) - dist()
+        elif tb == "tr":
+            target = Y(yb) + dist()
+        else:
+            target = Y(yb)
+        last_hi = None
+        if b == names[-1] and trig_u is not None:           # the last close stays on the near side of the line
+            last_hi = min(Y(trig_u(xb)), Y(trig_u(xb + 1))) - 0.06 * s
+        if island and b == island[0]:                       # the gap into the island
+            if n > 1:
+                raise ValueError("the leg into the island must be 1 candle")
+            gl = ch.C[-1][2]
+            o = gl - 0.45 * k
+            c = min(target, o - 0.15 * k)
+            ch.C.append([o, o + 0.02 * k, min(o, c) - ch.u(0.02, 0.05), c])
+            ch.p = c
+            ceil[0] = (gl - base) / k - 0.3
+            continue
+        start = ch.p
+        for j in range(1, n + 1):
+            c = start + (target - start) * j / n
+            if j < n:
+                c += ch.u(-0.05, 0.05)
+            put(c, xa + j, lo_u, hi_u,
+                h=Y(yb) if (j == n and tb == "pk") else None, l=Y(yb) if (j == n and tb == "tr") else None,
+                close_hi=last_hi if j == n else None)
+
+    def val(n):                                   # a waypoint's real value (price): high / low / close
+        c_ = ch.C[xof(n)]
+        tag = P[n][2]
+        return c_[1] if tag == "pk" else (c_[2] if tag == "tr" else c_[3])
+
+    # ---- the trigger level (price)
+    if trig is not None:
+        def tf(x):
+            return Y(trig_u(x))
+    else:
+        tsp = sp["trigger"]
+        lvl = ch.C[xof(tsp["candle_high"])][1] if "candle_high" in tsp else ch.C[xof(tsp["candle_low"])][2]
+
+        def tf(x, _l=lvl):
+            return _l
+    sw = sp["stop"]
+    sw_val = ch.C[xof(sw)][2]                     # the last swing (bullish: its low)
+    stop = sw_val - 0.06 * s
+
+    # ---- approach: a few candles toward the line, never through it
+    n_app = int(sp.get("approach", 2))
+    if n_app:
+        goal = min(tf(ch.i + n_app - 1), tf(ch.i + n_app)) - r.uniform(0.1, 0.25) * s
+        goal = max(goal, ch.p + 0.05 * s)
+        start = ch.p
+        for j in range(1, n_app + 1):
+            i = ch.i
+            c = start + (goal - start) * j / n_app + (ch.u(-0.04, 0.04) if j < n_app else 0.0)
+            put(c, i, -99.0, 99.0, close_hi=min(tf(i), tf(i + 1)) - 0.03 * s, low_floor=sw_val, use_island=False)
+
+    # ---- the breakout candle: its close is the entry
+    i_bo = ch.i
+    tb_ = tf(i_bo)
+    o = ch.p
+    c = tb_ + r.uniform(0.22, 0.38) * s
+    if sp.get("gap_break"):
+        isl_hi = max(ch.C[j][1] for j in range(xof(island[0]), xof(island[1]) + 1))
+        o = isl_hi + max(0.15 * k, 0.5 * (tb_ - isl_hi))
+        lo_b = o - ch.u(0.01, 0.03)
+    else:
+        lo_b = max(min(o, c) - ch.u(0.02, 0.06), stop + 0.12 * s)
+    ch.bar(c, h=c + ch.u(0.02, 0.06), l=lo_b, o=o)
+    entry = c
+    # ---- owner's rule (Dec 6, 2026): wait for the RETEST. The next candle comes back to the broken line with
+    # a wick (any colour) and closes back on the breakout side; the entry is that close. The stop stays
+    # beyond the pattern. Patterns with no line to retest (corridor bounce, island gap, V-shape), the
+    # wedge break-and-retest (its retest is already part of the pattern) and the Wolfe Wave (its stop sits
+    # right next to the 1-3 line) keep the breakout-close entry.
+    retest = not any(sp is strategy_patterns.PATTERNS.get(k_) for k_ in SP_NO_RETEST)
+    i_en = i_bo
+    if retest:
+        i_rt = ch.i
+        lvl = tf(i_rt)
+        o = ch.p
+        c_rt = lvl + r.uniform(0.10, 0.30) * s
+        lo_rt = lvl - ch.u(0.0, 0.03)
+        ch.bar(c_rt, h=max(o, c_rt) + ch.u(0.02, 0.06), l=max(lo_rt, stop + 0.12 * s), o=o)
+        entry = c_rt
+        i_en = i_rt
+
+    # ---- measured move
+    hs = sp["height"]
+    if hs[0] == "gap":
+        up = [L for L in lines if L["role"] == "upper"][0]
+        dn = [L for L in lines if L["role"] == "lower"][0]
+        height = (up["f"](xof(hs[1])) - dn["f"](xof(hs[1]))) * k
+    elif hs[0] == "trigline":
+        height = abs(tf(xof(hs[1])) - val(hs[1]))
+    elif hs[0] == "trig":
+        height = abs(tb_ - val(hs[1]))
+    else:
+        height = abs(val(hs[0]) - val(hs[1]))
+    base_lvl = val(sp["target_base"]) if sp.get("target_base") else tb_
+    target = base_lvl + height
+    if target < entry + 0.25 * s:
+        raise ValueError(sp["names"][0] + ": the measured move is too small for this chart")
+
+    # ---- step 2: the pattern's lines, labels, curve, box
+    lab = sp.get("labels") or []
+    for L in lines:
+        ln = L["spec"]
+        col = ACCENT if ln.get("color") == "accent" else LEVEL
+        if "h" in ln:
+            ch.op("hline", 2, y=Y(L["f"](0)), x0=L["x0"] - 0.5, color=col, label=ln.get("label"),
+                  dashed=True, until=5)
+        else:
+            xs = L["x0"] - 0.3
+            xe = (i_bo + 1.5) if L["end"] == "bo" else xof(L["end"]) + (0.5 if ln["seg"][0] == ln["seg"][1] else 0.3)
+            ch.op("seg", 2, x0=xs, y0=Y(L["f"](xs)), x1=xe, y1=Y(L["f"](xe)), color=col)
+    if trig is None:
+        tsp = sp["trigger"]
+        nm = tsp.get("candle_high") or tsp.get("candle_low")
+        ch.op("hline", 2, y=tf(0), x0=xof(nm) - 0.5, color=LEVEL, label=tsp.get("label"), dashed=True, until=5)
+    for a, b in zip(sp.get("arc") or [], (sp.get("arc") or [])[1:]):
+        ch.op("seg", 2, x0=xof(a), y0=val(a) - 0.3 * s, x1=xof(b), y1=val(b) - 0.3 * s, color=ACCENT)
+    if sp.get("box"):
+        a, b = sp["box"]
+        js = range(xof(a), xof(b) + 1)
+        ch.op("box", 2, x0=xof(a) - 0.45, x1=xof(b) + 0.45, y0=min(ch.C[j][2] for j in js) - 0.04 * s,
+              y1=max(ch.C[j][1] for j in js) + 0.04 * s, color=ACCENT, label="", lx=xof(a), ly=val(a))
+    if island:
+        js = range(xof(island[0]), xof(island[1]) + 1)
+        ylo = min(ch.C[j][2] for j in js) - 0.04 * s
+        ch.op("box", 2, x0=xof(island[0]) - 0.45, x1=xof(island[1]) + 0.45, y0=ylo,
+              y1=max(ch.C[j][1] for j in js) + 0.04 * s, color=ACCENT, label=("ISLAND", "ISLAND"),
+              lx=xof(island[0]) - 0.45, ly=ylo - 0.38 * s)
+    for nm, txt in lab:
+        tag = P[nm][2]
+        ty = val(nm) + (-0.42 if tag == "tr" else 0.42) * s
+        ch.op("text", 2, x=xof(nm), ty=ty, text=txt, color=TEXT, size=22)
+
+    # ---- steps 4 + 5: entry, stop, measured-move target, the run
+    first = len(ch.ops)
+    if retest:
+        ch.op("circle", 4, x=i_en, y=ch.C[i_en][2], size=1500)
+    ch.trade(entry, stop, i_en, target=target, target_label="TARGET", x0=i_en - 0.4,
+             entry_label=("BUY ENTRY", "SELL ENTRY"))
+    for o_ in ch.ops[first:]:
+        if o_.get("label") == "STOP":
+            o_["label"] = "STOP LOSS"
+    ch.op("measure", 5, x=ch.i + 0.5, y0=base_lvl, y1=target, text="MEASURED MOVE", color=TARGET_C)
+    for o_ in ch.ops:                            # swing labels near "TARGET HIT" step aside in the recap
+        if o_["kind"] == "text" and o_["phase"] == 2 and o_["ty"] > target - 0.6 * s and o_["x"] > ch.i - 12:
+            o_["upto"] = 6
+    ch.op("keep", 0, x0=-1, x1=ch.i + 1)        # chart variety never re-cuts these candles
+    ch.rpad = SP_RPAD
+    x_last = xof(names[-1])
+    ch.sp = dict(i_bo=i_bo, i_en=i_en, retest=retest, trigger=tb_, entry=entry, stop=stop, target=target,
+                 base=base_lvl, height=height,
+                 swing=sw_val, x_swing=xof(sw), x_last=x_last, P=P, names=names, k=k, base0=base,
+                 tf=[tf(j) for j in range(i_bo + 2)])
+    reveal = [max(2, int(round(0.4 * (x_last + 1)))), x_last + 1, x_last + 1, i_bo + 1, i_en + 1, ch.i, ch.i]
+    return ch, reveal
+
+
+def _sp_titles(name):
+    out = ["How to Trade the " + name + " (Step by Step)", name + ": Entry, Stop Loss and Target",
+           name + " Strategy for Beginners", "Stop Guessing Targets \u2014 Measure the " + name]
+    return [x for x in out if len(x) <= 70]
+
+
+def _sp_setup(sid):
+    key, d = strategy_patterns.SHORTS[sid]
+    sp = strategy_patterns.PATTERNS[key]
+    j = 0 if d == "bull" else 1
+    name = sp["names"][j]
+    say = (sp.get("say") or sp["names"])[j]
+    a_say = ("an " if say[:1].lower() in "aeiou" else "a ") + say
+
+    def T(v):
+        v = v[j] if isinstance(v, (tuple, list)) else v
+        return v.replace("{name}", name).replace("{a_say}", a_say).replace("{say}", say)
+    p5 = "The stop goes " + T(sp["stop_say"]) + ". The target is the measured move: " + T(sp["height_say"])
+    p5 += "." if sp.get("target_base") else ", added from the breakout."
+    titles = _sp_titles(name)
+    hook_lines = [T(sp["hook"]), T("Here's the {say} with a clear entry, stop loss and target."),
+                  T("Most traders spot the {say} but have no plan for the target. Here's the measured move.")]
+    hooks = [(titles[i % len(titles)], hook_lines[i]) for i in range(3)]
+    base = name.lower().split(" (")[0]
+    t1 = base if "pattern" in base else base + " pattern"
+    tags = [t1, "how to trade " + base, base + " strategy", "chart patterns", "chart pattern strategy",
+            "measured move", "breakout trading", "price action trading"] + list(sp.get("tags") or [])
+    word = re.sub(r"[^a-z0-9]", "", base)
+    return dict(
+        name=name + " (chart pattern strategy)", short=name, strategy=key, order=sp["order"],
+        build=(lambda r, base, fail=False, _sp=sp: build_strategy(r, base, fail, _sp)),
+        quiz=False, ai=False, fixed_dir=d, playlist=SP_PLAYLIST, subtitle=SP_ROLE[sp["role"]],
+        hooks=hooks, outros=SP_OUTROS, titles=titles,
+        lines={"p1": [T(sp["p1"])], "p2": [T(sp["p2"])], "p3": [T(sp["p3"])],
+               "p4": [T(SP_P4_RETEST if key not in SP_NO_RETEST else (sp.get("p4") or SP_P4))], "p5": [p5]},
+        labels={1: "1  THE PATTERN", 2: sp.get("step2") or "2  THE LINES", 3: sp.get("step3") or "3  THE BREAKOUT",
+                4: "4  RETEST + ENTRY" if key not in SP_NO_RETEST else "4  THE ENTRY", 5: "5  STOP + MEASURED MOVE",
+                6: "RECAP"},
+        tags=tags[:1], hashtags=["#chartpatterns"],
+        seo=dict(tags=tags, hashtags=["#chartpatterns", "#" + word, "#priceaction", "#tradingstrategy"]))
+
+
+STRATEGY_ORDER = list(strategy_patterns.ORDER)       # series order used by the button's "auto"
+SETUPS.update({_sid: _sp_setup(_sid) for _sid in STRATEGY_ORDER})
+
+
 
 # The 3rd daily Short (9 AM Indianapolis) is the candlestick series: one pattern a day, in topic order.
 # The 12 PM and 6 PM Shorts keep the 16-setup rotation exactly as before.
@@ -1926,11 +2337,51 @@ def _last_posted(entries):
     return last
 
 
+def _sp_find(want):
+    """Pattern key for a button choice like "Double Bottom / Double Top", a pattern key or a Short id."""
+    w = re.sub(r"[^a-z0-9]", "", (want or "").lower())
+    for key, sp in strategy_patterns.PATTERNS.items():
+        labels = [key, sp["names"][0] + " / " + sp["names"][1]] + list(sp["names"]) + list(sp["ids"])
+        if any(re.sub(r"[^a-z0-9]", "", x.lower()) == w for x in labels):
+            return key
+    return None
+
+
+def strategy_pick(entries, want="auto", want_dir="auto"):
+    """The "Post Chart Strategy Now" button. Never refuses -> (Short id, direction).
+    auto = the next strategy Short not posted yet, in series order; once all are posted, the one posted
+    longest ago. A pattern choice picks that pattern (its bullish or bearish Short); buy / sell picks the side."""
+    key = None if (want or "auto").strip().lower() in ("", "auto", "strategy_auto") else _sp_find(want)
+    wid = re.sub(r"[^a-z0-9_]", "", (want or "").strip().lower())
+    if wid in strategy_patterns.SHORTS and want_dir not in DIRS:   # a Short id already names its side
+        want_dir = strategy_patterns.SHORTS[wid][1]
+    if key is None and (want or "auto").strip().lower() not in ("", "auto", "strategy_auto"):
+        print("Unknown pattern '" + str(want) + "' - picking the next one in the series instead.")
+    cands = [sid for sid in STRATEGY_ORDER
+             if (key is None or strategy_patterns.SHORTS[sid][0] == key)
+             and (want_dir not in DIRS or SETUPS[sid]["fixed_dir"] == want_dir)]
+    if not cands:                                  # e.g. a side that pattern doesn't have: ignore the side
+        cands = [sid for sid in STRATEGY_ORDER if key is None or strategy_patterns.SHORTS[sid][0] == key]
+    last = _last_posted(entries)
+    fresh = [sid for sid in cands if (sid, SETUPS[sid]["fixed_dir"]) not in last]
+    if fresh:
+        sid = fresh[0]
+    else:
+        sid = min(cands, key=lambda c: (last[(c, SETUPS[c]["fixed_dir"])], STRATEGY_ORDER.index(c)))
+        print("Every matching strategy Short was posted before - posting the one posted longest ago "
+              "(new chart, new title).")
+    return sid, SETUPS[sid]["fixed_dir"]
+
+
 def manual_pick(entries, rng):
     """Manual 'Run workflow' tests: never repeat a setup+direction posted in the last 7 days or
     coming up in the next 2 days. Returns (setup, direction, None) or (None, None, reason)."""
     want = (os.environ.get("SETUP") or "").strip().lower()
     want_dir = (os.environ.get("DIRECTION") or "").strip().lower()
+    if want == "strategy_auto" or want.startswith("strategy:"):     # the "Post Chart Strategy Now" button
+        sid, d = strategy_pick(entries, want.split(":", 1)[1] if ":" in want else "auto", want_dir)
+        print("Chart strategy button:", sid, d)
+        return sid, d, None
     now = datetime.datetime.now(datetime.timezone.utc)
     last = _last_posted(entries)
     soon = set(upcoming_combos())
@@ -2430,6 +2881,19 @@ def _spread(ys, gap):
     return out
 
 
+def _fit_measure(ax, txt, o):
+    """The bracket's text never runs past the bracket: smaller letters, or no text at all."""
+    try:
+        r = ax.figure.canvas.get_renderer()
+        span = abs(ax.transData.transform((0, o["y1"]))[1] - ax.transData.transform((0, o["y0"]))[1])
+        while txt.get_window_extent(r).height > 0.92 * span and txt.get_fontsize() > 13:
+            txt.set_fontsize(txt.get_fontsize() - 1)
+        if txt.get_window_extent(r).height > 0.92 * span:
+            txt.set_text("")
+    except Exception:
+        pass
+
+
 def _keep_inside_text(ax, txt):
     """Slide a text label sideways so it never runs off the left/right edge of the chart."""
     try:
@@ -2538,6 +3002,14 @@ def draw_chart(ax, D, k, pi, label):
                           va="center", fontsize=o.get("size", 26), fontweight="bold", zorder=9)
             if o.get("clamp"):
                 _keep_inside_text(ax, txt)
+        elif kind == "measure":            # the measured-move bracket (strategy Shorts)
+            c = o.get("color", TARGET_C)
+            ax.annotate("", xy=(o["x"], o["y1"]), xytext=(o["x"], o["y0"]), zorder=6,
+                        arrowprops=dict(arrowstyle="<|-|>", color=c, lw=3, mutation_scale=22, shrinkA=0, shrinkB=0))
+            if o.get("text"):
+                mt = ax.text(o["x"] + 0.45, (o["y0"] + o["y1"]) / 2, pick(o["text"]), rotation=90, color=c,
+                             fontsize=22, fontweight="bold", ha="left", va="center", zorder=9)
+                _fit_measure(ax, mt, o)
         elif kind == "arrow":
             c = o.get("color", TEXT)
             ann = ax.annotate(pick(o["text"]), xy=(o["x"], o["y"]), xytext=(o["tx"], o["ty"]), color=c,
@@ -3089,6 +3561,7 @@ def main():
         title, seg = (setup.get("ai", True) and ai_script(setup, d, avoid)) or template_script(rng, setup, d, avoid)
         title = pick_title(rng, setup, d, avoid) or title       # owner's title style (the script stays the same)
         state_fn = lesson_state(D, setup["labels"])
+    seg = add_sign_off(seg, seed)                 # owner (Dec 6 2026): thanks + "check out the channel" at the end
     print("Title:", title)
 
     durs, audio = make_voice(seg, work)

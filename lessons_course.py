@@ -2316,9 +2316,10 @@ from lessons_part_a15 import LESSONS as _A15  # noqa: E402  A-82 .. A-86  harmon
 from lessons_part_a16 import LESSONS as _A16  # noqa: E402  A-87 .. A-90  Elliott, Wyckoff, P&F
 from lessons_part_c4 import LESSONS as _C4  # noqa: E402  C-17 .. C-21  backtest statistics
 from lessons_part_c5 import LESSONS as _C5  # noqa: E402  C-22 .. C-25  biases + course finale
+from lessons_part_a17 import LESSONS as _A17  # noqa: E402  A-95  Wolfe Wave (bonus, Advanced Methods)
 
 for _part in (_A1, _A2, _B1, _B2, _C1, _A3, _A4, _B3, _B4, _C2, _A5, _A6, _A7, _X1, _B5, _B6,
-              _A8, _A10, _A9, _B7, _B8, _C3, _B9, _B10, _A11, _A12, _A13, _A14, _A15, _A16, _C4, _C5):
+              _A8, _A10, _A9, _B7, _B8, _C3, _B9, _B10, _A11, _A12, _A13, _A14, _A15, _A16, _C4, _C5, _A17):
     for _k in _part:
         if _k in COURSE_LESSONS:
             raise ValueError("Lesson id used twice: " + _k)

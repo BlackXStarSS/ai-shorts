@@ -1394,8 +1394,8 @@ LESSONS = {
                          "arbitrage and pairs trading.", show="Next: Statistical Arbitrage and Pairs Trading"),
                 dict(say="You'll find it, and every lesson after it, in the Options and Pro Strategies playlist.",
                      show="New playlist: Options & Pro Strategies"),
-                dict(say="Thanks for watching this whole section, and see you in the next playlist.",
-                     show="See you in the next playlist"),
+                dict(say="There's one more Advanced Methods lesson later in the course, on the Wolfe Wave. Thanks "
+                         "for watching, and see you in the next playlist.", show="See you in the next playlist"),
             ]),
         ],
     ),

@@ -1013,8 +1013,25 @@ def state_fn(scene):
     raise ValueError("unknown scene kind " + kind)
 
 
+CHANNEL_INVITE = dict(say="If you want to learn more, check out the ShinobiMaster channel for the full course and "
+                          "daily Shorts.", show="Want more? Check out the channel")
+
+
+def add_channel_invite(scenes):
+    """Owner's rule (Dec 6, 2026): every lesson ends with thanks + an invite to the channel. Lessons already end
+    with "Thanks for watching", so one closing card is added after it (once)."""
+    last = scenes[-1] if scenes else None
+    if not last or not last.get("segs") or "check out the shinobimaster channel" in last["segs"][-1]["say"].lower():
+        return scenes
+    if not re.search(r"thank(s| you) for watching", " ".join(sg["say"] for sg in last["segs"]), re.I):
+        last["segs"].append(dict(say="Thanks for watching.", show="Thanks for watching!"))
+    last["segs"].append(dict(CHANNEL_INVITE))
+    return scenes
+
+
 def prepare(lesson, seed):
     scenes = json.loads(json.dumps(lesson["scenes"]))      # deep copy, the lesson data stays untouched
+    scenes = add_channel_invite(scenes)
     for n, sc in enumerate(scenes, 1):
         sc["_n"] = n
         if sc["kind"] == "chart":
