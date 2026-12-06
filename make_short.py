@@ -54,6 +54,8 @@ from matplotlib.patches import Rectangle  # noqa: E402
 
 # ----------------------------------------------------------------- settings
 W, H, FPS = 1080, 1920, 24
+HOOK_SECONDS = 1.0      # big title card at the start of every Short
+LOOP_SECONDS = 0.5      # end fades into the first frame so the Short loops smoothly
 OUT_DIR = os.environ.get("OUT_DIR", "output")
 CHANNEL = (os.environ.get("CHANNEL_NAME") or "").strip()          # shown at the bottom, optional
 VOICE = (os.environ.get("TTS_VOICE") or "en-US-AndrewNeural").strip()
@@ -2546,6 +2548,8 @@ class Canvas:
     def __init__(self, title, subtitle):
         self.fig = fig = plt.figure(figsize=(W / 100, H / 100), dpi=100, facecolor=BG)
         self.ax = fig.add_axes([0.05, 0.30, 0.90, 0.46])
+        self.title = title
+        self._hook_fit = None
         t_lines = textwrap.wrap(title.upper(), 18)
         fig.text(0.5, 0.885, "\n".join(t_lines), ha="center", va="center", color=TEXT,
                  fontsize=50 if len(t_lines) <= 2 else 42, fontweight="bold", linespacing=1.1)
@@ -2563,9 +2567,48 @@ class Canvas:
             fig.text(0.5, 0.075, CHANNEL, ha="center", color=TEXT, fontsize=28, fontweight="bold")
         fig.text(0.5, 0.04, "Education only - not financial advice", ha="center", color=MUTED, fontsize=22)
         add_watermark(fig, 22 / W, 1 - (14 + 118) / H, 118)          # top-left, above the title
+        # HOOK CARD: the title in big bold letters over the chart for the first second of the video
+        self.hook = fig.text(0.5, 0.53, "", ha="center", va="center", color=TEXT, fontsize=110,
+                             fontweight="bold", linespacing=1.05, zorder=20,
+                             path_effects=[pe.withStroke(linewidth=12, foreground="black")],
+                             bbox=dict(boxstyle="round,pad=0.45", fc=BG, ec=ACCENT, lw=6, alpha=0.94))
+
+    def _fit_hook(self):
+        """Biggest font that keeps the hook card inside the chart area (worked out once per video)."""
+        if self._hook_fit is None:
+            parts = re.split(r"\s+[\u2014-]\s+", self.title.replace(" #shorts", "").upper())  # a dash = new line
+            r = self.fig.canvas.get_renderer()
+            box = self.ax.get_window_extent(r)
+            fit = None
+            for size in range(104, 39, -4):                    # biggest letters that fit, up to 5 lines
+                pad = 2 * 0.45 * size * self.fig.dpi / 72      # the card's padding on both sides
+                for width in range(8, 24):
+                    lines = [ln for part in parts for ln in textwrap.wrap(part, width, break_long_words=False,
+                                                                         break_on_hyphens=False)]
+                    if not 1 <= len(lines) <= 5:
+                        continue
+                    self.hook.set_text("\n".join(lines))
+                    self.hook.set_fontsize(size)
+                    bb = self.hook.get_window_extent(r)
+                    if bb.width + pad <= box.width * 0.90 and bb.height + pad <= box.height * 0.80:
+                        fit = (self.hook.get_text(), size)
+                        break
+                if fit:
+                    break
+            self._hook_fit = fit or ("\n".join(ln for part in parts for ln in textwrap.wrap(
+                part, 18, break_long_words=False)), 40)
+        return self._hook_fit
 
     def paint(self, D, st, caption):
         draw_chart(self.ax, D, st["k"], st["ops"], st["label"])
+        if st.get("hook"):
+            txt, size = self._fit_hook()
+            self.hook.set_text(txt)
+            self.hook.set_fontsize(size)
+            self.hook.set_visible(True)
+        else:
+            self.hook.set_text("")
+            self.hook.set_visible(False)
         self.cap.set_text("\n".join(textwrap.wrap(caption.upper(), 18)))
         self.big.set_text(st.get("big", ""))
         on = st.get("choices", False)
@@ -2708,17 +2751,34 @@ def render(canvas, seg, durs, D, state_fn, audio, out_path, phases=None):
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
            "-af", "apad", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out_path]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+
+    def state_at(t):
+        pi = int(np.searchsorted(starts, t, side="right") - 1)
+        st = dict(state_fn(pi, t - starts[pi], durs[pi]))
+        st["hook"] = t < HOOK_SECONDS                       # big title card for the first second
+        return st, next((c for a, b, c in tl if a <= t < b), "")
+
+    # LOOP ENDING: the last half second (after the voice has finished) fades into the very first frame,
+    # so when YouTube replays the Short it runs straight on without a jump.
+    st0, text0 = state_at(0.0)
+    canvas.paint(D, st0, text0)
+    first = np.frombuffer(canvas.rgba(), dtype=np.uint8).astype(np.float32)
+    tail = max(1, min(int(round(LOOP_SECONDS * FPS)), nframes - int(math.ceil(sum(durs) * FPS))))
+    tail_start = nframes - tail
     last, frame = None, None
     for f in range(nframes):
         t = f / FPS
-        pi = int(np.searchsorted(starts, t, side="right") - 1)
-        st = state_fn(pi, t - starts[pi], durs[pi])
-        text = next((c for a, b, c in tl if a <= t < b), "")
-        key = (st["k"], st["ops"], st["label"], st["big"], st["choices"], text)
+        st, text = state_at(t)
+        key = (st["k"], st["ops"], st["label"], st["big"], st["choices"], st["hook"], text)
         if key != last:  # only redraw when something changed
             canvas.paint(D, st, text)
             frame = canvas.rgba()
             last = key
+        if f >= tail_start:
+            a = (f - tail_start + 1) / tail                  # 0 -> 1; the very last frame = the first frame
+            cur = np.frombuffer(frame, dtype=np.uint8).astype(np.float32)
+            proc.stdin.write(((1.0 - a) * cur + a * first).round().astype(np.uint8).tobytes())
+            continue
         proc.stdin.write(frame)
     proc.stdin.close()
     if proc.wait() != 0:
