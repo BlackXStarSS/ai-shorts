@@ -300,5 +300,22 @@
   "youtube_id": "RU6sJbkDhOw",
   "privacy": "public",
   "run": "45"
+ },
+ {
+  "date": "2026-12-06T15:15:20Z",
+  "key": null,
+  "slot": "1",
+  "kind": "short",
+  "setup": "sp_bearish_continuation",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Bearish Continuation: Entry, Stop Loss and Target #shorts",
+  "script": "built-in lines",
+  "script_hash": "1a84034444746115",
+  "seed": 607164390,
+  "seconds": 50.7,
+  "youtube_id": "S-nXU0vy2i4",
+  "privacy": "public",
+  "run": "2"
  }
 ]
