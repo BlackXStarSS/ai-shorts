@@ -1,0 +1,107 @@
+name: "Post My Method Now (Two-Candle)"
+run-name: "My Method Now - ${{ inputs.trade }} - ${{ inputs.direction }}"
+
+# ONE-CLICK BUTTON: posts an EXTRA Two-Candle Short right away, whenever you want.
+#   Actions tab -> "Post My Method Now (Two-Candle)" -> Run workflow -> green Run workflow button.
+# It does NOT change the daily schedule (9 AM, 12 PM, 3 PM, 6 PM keep posting as normal).
+# Every click = one more public video. Click it ONCE and wait about 10-15 minutes.
+# "auto" picks the version posted least recently (and avoids one already on the schedule in the next 2 days).
+on:
+  workflow_dispatch:
+    inputs:
+      trade:
+        description: "Which trade (auto = it picks for you)"
+        type: choice
+        default: auto
+        options: [auto, stop_a, stop_b]
+      direction:
+        description: "BUY or SELL (auto = it picks for you)"
+        type: choice
+        default: auto
+        options: [auto, buy, sell]
+
+permissions:
+  contents: write           # saves the video in content/registry.json
+
+concurrency:                # one button-press at a time (never blocks the daily schedule)
+  group: my-method-now
+  cancel-in-progress: false
+
+jobs:
+  make-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SETUP: ${{ inputs.trade == 'stop_a' && 'two_candle_a' || (inputs.trade == 'stop_b' && 'two_candle_b' || 'my_method') }}
+      DIRECTION: ${{ inputs.direction == 'buy' && 'bull' || (inputs.direction == 'sell' && 'bear' || 'auto') }}
+      FORMAT: lesson
+      ALLOW_REPEAT: "1"
+      SLOT: "1"
+      SLOTS_PER_DAY: "2"
+      CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+      TTS_VOICE: ${{ vars.TTS_VOICE }}
+      PIPER_VOICE: ${{ vars.PIPER_VOICE }}
+      ALLOW_ROBOT_VOICE: ${{ vars.ALLOW_ROBOT_VOICE }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+      AI_MODEL: ${{ vars.AI_MODEL }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg + backup voice
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+
+      - name: Install Python packages
+        run: pip install -U -r requirements.txt
+
+      - name: Download the backup natural voice
+        continue-on-error: true
+        run: python -m piper.download_voices "${PIPER_VOICE:-en_US-ryan-high}" --data-dir voices
+
+      - name: Make the short
+        run: python make_short.py
+
+      - name: Save the video (download it from the run page)
+        uses: actions/upload-artifact@v6
+        with:
+          name: my-method-${{ github.run_number }}
+          path: output/
+          retention-days: 14
+
+      - name: Show title and settings
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          m = json.load(open("output/metadata.json"))
+          if m.get("duplicate"):
+              print("### Not posted: " + m.get("message", ""))
+              raise SystemExit(0)
+          print("### " + m["title"])
+          print("")
+          trade = "Stop A" if m["setup"] == "two_candle_a" else "Stop B"
+          side = "BUY" if m["direction"] == "bull" else "SELL"
+          print("Trade: " + trade + " | " + side + " | voice: " + m.get("voice", "?"))
+          EOF
+
+      - name: Upload to YouTube
+        if: env.YT_REFRESH_TOKEN != ''
+        continue-on-error: true
+        run: python upload_youtube.py
+
+      - name: Remember this video
+        if: always()
+        continue-on-error: true
+        run: python registry.py save
+
+      - name: Final check (red = not uploaded, or not remembered)
+        if: always()
+        run: python check_run.py short
