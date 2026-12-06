@@ -1666,6 +1666,114 @@ def _cp_setup(pid, sp):
 CANDLE_ORDER = list(candle_patterns.ORDER)          # posting order of the candlestick series (topic order)
 SETUPS.update({_pid: _cp_setup(_pid, candle_patterns.PATTERNS[_pid]) for _pid in CANDLE_ORDER})
 
+# ---------------------------------------------------------------- YouTube titles (owner's style, Dec 6 2026)
+# Search words first or a pain point ("Stop chasing...", "How to spot ... before it traps you"), one clear
+# promise, no hype. Every title must match what the video really shows. The spoken script is not changed:
+# only the YouTube title is picked from these lists (never one used recently).
+TITLES = {
+    "breakout_retest": ["Stop Chasing Breakouts \u2014 Wait for the Retest",
+                        "Stock Trading for Beginners: Wait for the Retest",
+                        "How to Trade a Breakout and Retest (Step by Step)",
+                        "Range Breakout Strategy: Entry, Stop and Target",
+                        "Why Patient Traders Wait for the Retest"],
+    "fakeout": ["How to Spot a Fake Breakout Before It Traps You",
+                "Fake Breakout? Trade the Trap Instead",
+                "Why Most Breakouts Fail (and What to Do Instead)",
+                "Fake Breakout Trap: How to Spot It Early"],
+    "structure": ["Market Structure for Beginners: Read the Trend",
+                  "Break of Structure Explained in 40 Seconds",
+                  "How to Spot a Trend Reversal Early",
+                  "Stop Trading Against the Trend \u2014 Read Structure First"],
+    "sr_flip": ["Support and Resistance Flip: The Level That Changes Sides",
+                "Stop Ignoring Broken Levels \u2014 They Flip",
+                "How to Trade a Broken Level on the Retest",
+                "Support and Resistance for Beginners: The Flip"],
+    "sr_bounce": ["Support and Resistance Bounce: Don't Chase, Wait One Candle",
+                  "Stop Guessing Bounces \u2014 Use the Rejection Close",
+                  "Support and Resistance Strategy for Beginners",
+                  "How to Trade a Rejection Candle at a Key Level"],
+    "trendline": ["How to Trade the Trendline Break and Retest",
+                  "Trendline Break? Wait for the Retest First",
+                  "How to Spot a Trend Change Early With a Trendline",
+                  "Trendline Trading for Beginners: Break and Retest"],
+    "trendline_bounce": ["Trendline Bounce: Join the Trend Without Chasing",
+                         "How to Trade the Third Touch of a Trendline",
+                         "Stop Chasing Trends \u2014 Trade the Trendline Pullback",
+                         "Trend Trading for Beginners: The Trendline Bounce"],
+    "flag": ["How to Trade a {flag_t} (Step by Step)",
+             "{flag_t} Pattern: Trend Pause or Trend Over?",
+             "Stop Missing Continuation Moves \u2014 Trade the {flag_t}",
+             "{flag_t} for Beginners: Pole, Flag, Breakout"],
+    "body_close": ["Stop Chasing Breakouts \u2014 Wait for Confirmation",
+                   "Wick or Body? The Rule That Filters Fake Breakouts",
+                   "Stop Getting Trapped by Wicks \u2014 Wait for the Close",
+                   "Fake Breakout or Real? Check the Candle Close"],
+    "orb": ["Opening Range Breakout: Wait 30 Minutes First",
+            "Opening Range Breakout Strategy for Beginners",
+            "Don't Trade the Open Blindly \u2014 Mark the First 30 Minutes",
+            "Opening Range Breakout: Wait for the Retest"],
+    "impulse": ["How to Trade a Momentum Breakout as It Happens",
+                "Momentum Candle Breakout: Catch the Live Break",
+                "Scalping for Beginners: The Impulse Breakout",
+                "Impulse Breakout: When Not to Wait for a Retest"],
+    "sweep": ["How to Spot a Stop Hunt Before It Traps You",
+              "Why Your Stop Keeps Getting Hunted",
+              "Liquidity Sweep Explained: Wait for the Reclaim",
+              "Equal {wick_t} Are a Magnet for Stop Losses"],
+    "chop_filter": ["When NOT to Trade: Spot the Chop Before It Costs You",
+                    "Stop Trading the Chop \u2014 Wait for Clean Price Action",
+                    "Choppy Market? Here's How to Tell",
+                    "Trading Discipline: How to Skip the Chop"],
+    "scaling_8080": ["Stop Giving Back Your Profits \u2014 Use the 80/80 Rule",
+                     "When to Take Profit: The 80/80 Rule",
+                     "When to Move Your Stop to Breakeven",
+                     "How to Scale Out of a Trade (Simple Rule)"],
+    "two_candle_a": ["How to Trade a Range Breakout With Two Candles",
+                     "Breakout Entry: Close or Wick Tip? Here's the Rule",
+                     "Stop Guessing Breakout Entries \u2014 The Two-Candle Rule",
+                     "Strong vs Weak Breakout Candle: How to Tell"],
+    "two_candle_b": ["Stop Entering Breakouts Too Early \u2014 Wait for the Retest",
+                     "Breakout and Retest: The Two-Candle Stop B Entry",
+                     "Wait for the Retest, Then Take the Break",
+                     "The Patient Two-Candle Breakout Entry"],
+}
+
+
+def _candle_titles(sp):
+    name, kind, role = sp["name"], sp["kind"], sp["role"]
+    conf = sp.get("confirm") != "none"                 # "none" = entry at the pattern's own close
+    noun = name if re.search(r"candle|bar|line|star|cover|doji|top|bottom", name, re.I) else name + " Candlestick"
+    act = "Buy" if kind == "bull" else "Sell"
+    if kind == "neutral" or role == "indecision" and kind == "neutral":
+        return ["What the " + name + " Really Means",
+                name + ": Don't Guess \u2014 Let Price Decide",
+                "How to Read the " + noun]
+    out = ["How to Trade the " + noun, name + " Explained for Beginners"]
+    if role == "trap":
+        out.append("How to Spot the " + name + " Trap Early")
+    elif role == "continuation":
+        out.append(name + ": Is the " + ("Uptrend" if kind == "bull" else "Downtrend") + " Still On?")
+    if conf:
+        out += [name + ": Wait for Confirmation Before You " + act,
+                "Stop " + act + "ing Every " + name + " \u2014 Do This First"]
+    return out
+
+
+for _sid, _ts in TITLES.items():
+    SETUPS[_sid]["titles"] = _ts
+for _pid in CANDLE_ORDER:
+    SETUPS[_pid]["titles"] = _candle_titles(candle_patterns.PATTERNS[_pid])
+
+
+def pick_title(rng, setup, d, avoid=()):
+    """The YouTube title in the owner's style, never one used recently. None = keep the old title."""
+    ts = setup.get("titles")
+    if not ts:
+        return None
+    seen = {a.lower().replace(" #shorts", "").strip() for a in avoid}
+    fresh = [x for x in ts if fill(x, d).lower() not in seen] or ts
+    return fill(rng.choice(fresh), d)
+
 # The 3rd daily Short (9 AM Indianapolis) is the candlestick series: one pattern a day, in topic order.
 # The 12 PM and 6 PM Shorts keep the 16-setup rotation exactly as before.
 CANDLE_SLOT = "3"
@@ -2875,6 +2983,7 @@ def main():
         D = make_chart_data(setup, nrng, direction)
         setup = styled(setup, D)                  # words that match the chart that was drawn
         title, seg = (setup.get("ai", True) and ai_script(setup, d, avoid)) or template_script(rng, setup, d, avoid)
+        title = pick_title(rng, setup, d, avoid) or title       # owner's title style (the script stays the same)
         state_fn = lesson_state(D, setup["labels"])
     print("Title:", title)
 
