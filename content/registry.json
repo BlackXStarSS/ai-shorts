@@ -249,5 +249,22 @@
   "youtube_id": "Gb4pDlk1wTE",
   "privacy": "public",
   "run": "42"
+ },
+ {
+  "date": "2026-12-06T04:15:24Z",
+  "key": null,
+  "slot": "1",
+  "kind": "short",
+  "setup": "two_candle_b",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Stop B: Let Price Prove It Twice #shorts",
+  "script": "built-in lines",
+  "script_hash": "f0add7f520da0517",
+  "seed": 995932693,
+  "seconds": 43.6,
+  "youtube_id": "wjaUyFC6lck",
+  "privacy": "public",
+  "run": "1"
  }
 ]
