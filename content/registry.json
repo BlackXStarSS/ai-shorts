@@ -334,5 +334,19 @@
   "youtube_id": "vlD6rglwYWU",
   "privacy": "public",
   "run": "46"
+ },
+ {
+  "date": "2026-12-06T20:13:57Z",
+  "key": "2026-12-06-long",
+  "kind": "long",
+  "lesson": "c02_r_multiples_expectancy",
+  "title": "What Is an R Multiple? Expectancy in Trading with Simple Examples",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 5 of 10 chapters, built-in for the rest",
+  "script_hash": "f66c91214fda5cff",
+  "seed": 109161046,
+  "seconds": 730.0,
+  "youtube_id": "yadJCvXbdA4",
+  "privacy": "public",
+  "run": "13"
  }
 ]
