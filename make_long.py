@@ -1190,17 +1190,66 @@ def make_thumbnail(lesson, seed, path):
     os.remove(png)
 
 
-def build_tags(lesson):
-    s = ms.SEO.get(lesson.get("seo_setup") or "", {"tags": []})
-    out, seen, total = [], set(), 0
-    for t in lesson["extra_tags"] + s["tags"] + ms.COMMON_TAGS:
-        if t.lower() in seen:
-            continue
-        cost = len(t) + (2 if out else 0) + (2 if " " in t else 0)
-        if total + cost > 480:
-            break
-        out.append(t); seen.add(t.lower()); total += cost
+# ---- owner (Dec 6, 2026): "a lot of tags on every Short and video". Every lesson's Tags box is filled right
+# up to YouTube's 500-character limit with RELEVANT tags (title, lesson tags, its playlist's topic, then the
+# channel's general tags). Hashtags are filled up to 15, the safe ceiling (YouTube ignores all past 60).
+LESSON_TAGS = ["trading course", "full trading course", "trading lesson", "trading tutorial", "trading explained",
+               "learn to trade step by step", "free trading course", "trading for beginners", "trading academy",
+               "shinobimaster"]
+PLAYLIST_TAGS = [   # (words in the playlist name, tags)
+    (("forex",), ["forex", "forex trading", "forex for beginners", "forex trading for beginners", "currency trading",
+                  "fx trading", "pips", "lot size", "eurusd", "forex strategy", "forex course", "forex explained"]),
+    (("start here",), ["trading basics", "how the stock market works", "stock market for beginners",
+                       "investing vs trading", "how to start trading", "beginner trader"]),
+    (("price action",), ["price action strategy", "support and resistance", "chart patterns", "breakout and retest",
+                         "market structure", "trend trading", "price action course"]),
+    (("risk", "psychology"), ["risk management", "trading psychology", "position sizing", "stop loss",
+                              "trading discipline", "trading mindset", "risk of ruin"]),
+    (("candlestick",), ["candlestick patterns", "how to read candlestick charts", "candlestick patterns for beginners",
+                        "japanese candlesticks"]),
+    (("indicator",), ["trading indicators", "moving average", "rsi", "macd", "vwap", "atr", "bollinger bands",
+                      "best trading indicators"]),
+    (("futures",), ["futures trading", "futures for beginners", "nq futures", "es futures", "micro futures",
+                    "gold futures", "tick value", "futures margin"]),
+    (("smart money", "order flow"), ["smart money concepts", "order flow", "liquidity", "order blocks",
+                                     "fair value gap", "volume profile"]),
+    (("advanced methods", "harmonic", "elliott", "wyckoff"), ["harmonic patterns", "elliott wave", "wyckoff method",
+                                                      "fibonacci", "advanced trading", "wolfe wave"]),
+    (("options",), ["options trading", "options for beginners", "covered calls", "iron condor", "pairs trading"]),
+    (("two-candle", "two candle"), ["two candle strategy", "range breakout", "nq futures", "gold futures",
+                                     "shinobimaster method", "15 minute strategy"]),
+    (("pro lab", "automation", "markets beyond"), ["algorithmic trading", "pine script", "trading automation",
+                                                   "backtesting", "trading bot"]),
+]
+LESSON_HASHTAGS = ["#tradingcourse", "#tradingforbeginners", "#daytrading", "#priceaction", "#technicalanalysis",
+                   "#tradingstrategy", "#learntotrade", "#tradingeducation", "#stockmarket", "#futurestrading"]
+
+
+def _playlist_tags(lesson):
+    pl = (lesson.get("playlist") or "").lower()
+    out = []
+    for words, tags in PLAYLIST_TAGS:
+        if any(w in pl for w in words):
+            out += tags
     return out
+
+
+def build_tags(lesson, title=None):
+    s = ms.SEO.get(lesson.get("seo_setup") or "", {"tags": []})
+    tt = ms.title_tag(title or lesson.get("title"))
+    return ms.fill_tags([tt] if tt else [], lesson["extra_tags"], s["tags"], _playlist_tags(lesson), LESSON_TAGS,
+                        ms.COMMON_TAGS, ms.MORE_TAGS)
+
+
+def build_hashtags(lesson):
+    """The lesson's own hashtags first, then its topic's and the channel's, up to 15 (the safe ceiling)."""
+    pl = (lesson.get("playlist") or "").lower()
+    topic = ["#forex", "#forextrading"] if "forex" in pl else (["#futures"] if "futures" in pl else [])
+    out = []
+    for h in list(lesson.get("hashtags") or []) + topic + LESSON_HASHTAGS:
+        if h not in out:
+            out.append(h)
+    return out[:15]
 
 
 def pick_title(lesson, avoid):
@@ -1363,12 +1412,12 @@ def main():
     desc = (lesson["summary"] + "\n\nIn this lesson:\n" + "\n".join("• " + o for o in lesson["objectives"]) +
             "\n\nCHAPTERS\n" + "\n".join(a + " " + b for a, b in chapters) +
             "\n\nPractice on past charts or a demo account before risking real money.\n\n" + sources_text(lesson) +
-            disclaimer + "\n\n" + " ".join(lesson["hashtags"]))
-    tags = build_tags(lesson)
+            disclaimer + "\n\n" + " ".join(build_hashtags(lesson)))
+    tags = build_tags(lesson, title)
     text_all = " ".join(sg["say"] for sc in scenes for sg in sc["segs"])
     meta = {
         "kind": "long", "lesson": lesson_id, "title": title, "description": desc[:4900],
-        "tags": tags, "tags_text": ", ".join(tags), "hashtags": " ".join(lesson["hashtags"]),
+        "tags": tags, "tags_text": ", ".join(tags), "hashtags": " ".join(build_hashtags(lesson)),
         "chapters": [{"time": a, "title": b} for a, b in chapters],
         "seconds": round(total, 1), "minutes": round(total / 60, 1), "words": words(text_all),
         "script": SOURCE["text"], "voice": ", ".join(sorted(ms.VOICE_USED)) or "none",

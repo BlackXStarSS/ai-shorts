@@ -52,7 +52,7 @@ def safe_tags(tags):
         if not tag:
             continue
         cost = len(tag) + (2 if " " in tag else 0) + (1 if out else 0)
-        if total + cost > 480:
+        if total + cost > 490:                 # YouTube's limit is 500 characters in total
             break
         out.append(tag)
         total += cost

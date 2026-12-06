@@ -21,9 +21,13 @@ PLAYLISTS = {
     "Start Here: Trading From Zero": "New to trading? Start here. Short, simple lessons on how markets, "
                                      "charts and risk work, in order." + DISCLAIMER,
     "Candlestick Patterns": "Single, two and three-candle patterns, explained in context." + DISCLAIMER,
-    "Chart Pattern Strategies": "Chart patterns as complete trade plans: entry on the breakout close, stop "
-                                "beyond the last swing, and the measured-move target. Illustrative examples - "
+    "Chart Pattern Strategies": "Chart patterns as complete trade plans: wait for the breakout and the retest, "
+                                "a stop beyond the pattern, and the measured-move target. Illustrative examples - "
                                 "backtest before you trade." + DISCLAIMER,
+    "Forex Trading: Beginner to Advanced": "Forex from zero to advanced: pairs, pips, lots, leverage rules, "
+                                           "sessions, swaps, central banks, news days, correlations, risk and a "
+                                           "full trading plan. Example prices are illustrative - check your "
+                                           "broker and regulator." + DISCLAIMER,
     "Indicators & Tools": "Moving averages, VWAP, RSI, MACD, ATR, Bollinger Bands and more, with their "
                           "limits." + DISCLAIMER,
     "Futures Trading": "How futures work: contracts, tick values, margin, sessions and position sizing. "

@@ -2813,19 +2813,77 @@ SEO.update({_k: _v["seo"] for _k, _v in SETUPS.items() if "seo" in _v})      # c
 COMMON_HASHTAGS = ["#priceaction", "#daytrading", "#tradingstrategy", "#technicalanalysis",
                    "#tradingforbeginners", "#chartpatterns", "#forex", "#stocks", "#crypto", "#trendingshorts"]
 
+# ---- owner (Dec 6, 2026): "a lot of tags on every Short and video".
+# YouTube's Tags box holds 500 characters in total (more are cut off), so every video is now filled right up
+# to TAG_BUDGET with RELEVANT tags, most relevant first: its own title, the setup's tags, its series, then the
+# channel's general tags. Hashtags stay at 15: YouTube ignores ALL hashtags past 60 and warns that
+# over-tagging can remove a video from search, so 15 is the safe ceiling.
+TAG_BUDGET = 490
+SERIES_TAGS = {
+    "setup": ["price action strategy", "support and resistance", "breakout trading", "trend trading",
+              "trading setups", "entry and exit", "stop loss", "take profit", "risk reward", "how to trade",
+              "trading tips", "scalping strategy", "intraday trading", "15 minute chart", "futures trading",
+              "nasdaq futures", "gold trading", "risk management", "trading rules"],
+    "candle": ["candlestick patterns for beginners", "how to read candlestick charts", "candlestick chart",
+               "candle patterns", "candlestick trading", "japanese candlestick patterns",
+               "reversal candlestick patterns", "bullish candlestick patterns", "bearish candlestick patterns",
+               "candlestick analysis", "price action candles", "candlestick cheat sheet"],
+    "strategy": ["chart pattern trading", "chart patterns for beginners", "chart pattern strategy",
+                 "breakout and retest", "wait for the retest", "measured move target", "entry stop loss target",
+                 "reversal patterns", "continuation patterns", "pattern trading", "how to trade chart patterns",
+                 "technical analysis for beginners"],
+    "two_candle": ["two candle strategy", "range breakout", "nq futures", "mnq futures", "gold futures",
+                   "mgc futures", "15 minute strategy", "futures day trading", "breakout strategy",
+                   "one to one risk reward", "shinobimaster method"],
+    "quiz": ["trading quiz", "chart quiz", "trading practice", "would you take this trade", "trading challenge"],
+}
+MORE_TAGS = ["shinobimaster", "trading academy", "learn trading", "trading course", "free trading course",
+             "trading tutorial", "how to trade", "trading tips", "stock market for beginners", "day trading strategy",
+             "trading shorts", "futures trading for beginners", "trading explained", "risk management"]
 
-def build_tags(setup_id, direction, quiz):
+
+def title_tag(title):
+    """The video's own title as a tag (an exact-match first tag), cleaned of #shorts and punctuation."""
+    t = re.sub(r"#\w+", " ", str(title or ""))
+    t = re.sub(r"[^A-Za-z0-9%/&' ]+", " ", t)
+    t = re.sub(r"\s+", " ", t).strip().lower()
+    return t if 3 <= len(t) <= 70 else ""
+
+
+def fill_tags(*groups, budget=TAG_BUDGET):
+    """Tags from the groups, in order, no repeats, until YouTube's 500-character box is (almost) full."""
+    out, seen, total = [], set(), 0
+    for g in groups:
+        for t in g or []:
+            t = re.sub(r"[<>,]", " ", str(t)).strip()
+            if not t or t.lower() in seen:
+                continue
+            cost = len(t) + (2 if out else 0) + (2 if " " in t else 0)
+            if total + cost > budget:
+                continue                # a shorter tag further down may still fit
+            out.append(t)
+            seen.add(t.lower())
+            total += cost
+    return out
+
+
+def _series(setup_id):
+    if setup_id.startswith("sp_"):
+        return "strategy"
+    if setup_id.startswith("cp_"):
+        return "candle"
+    if setup_id.startswith("two_candle"):
+        return "two_candle"
+    return "setup"
+
+
+def build_tags(setup_id, direction, quiz, title=None):
     s = SEO[setup_id]
     side = ["bullish setup"] if direction == "bull" else ["bearish setup"]
-    tags = s["tags"][:1] + (["trading quiz", "chart quiz"] if quiz else []) + s["tags"][1:] + side + COMMON_TAGS
-    out, seen, total = [], set(), 0
-    for t in tags:                      # YouTube allows 500 characters in total
-        if t.lower() in seen:
-            continue
-        cost = len(t) + (2 if out else 0) + (2 if " " in t else 0)
-        if total + cost > 480:
-            break
-        out.append(t); seen.add(t.lower()); total += cost
+    tt = title_tag(title)
+    out = fill_tags([tt] if tt else [], s["tags"][:1], (["trading quiz", "chart quiz"] if quiz else []),
+                    s["tags"][1:], side, SERIES_TAGS[_series(setup_id)], (SERIES_TAGS["quiz"] if quiz else []),
+                    COMMON_TAGS, MORE_TAGS)
     # first 3 hashtags show above the title, so put the most relevant first; keep it to ~15
     hashes = s["hashtags"][:2] + (["#tradingquiz"] if quiz else []) + s["hashtags"][2:] + COMMON_HASHTAGS
     hs = []
@@ -3568,7 +3626,7 @@ def main():
     out_mp4 = os.path.join(OUT_DIR, "short.mp4")
     render(Canvas(title, subtitle), seg, durs, D, state_fn, audio, out_mp4)
 
-    tags, hashtags = build_tags(setup_id, direction, quiz)
+    tags, hashtags = build_tags(setup_id, direction, quiz, title)
     disclaimer = ("Educational content only - not financial advice. Trading involves risk of loss.\n"
                   "The chart is an illustrative example, not a real trade. Script and voice made with AI.")
     if quiz:
