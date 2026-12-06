@@ -1,11 +1,21 @@
 """lessons_part_b6.py - B-56 .. B-58 of the ShinobiMaster Trading Academy (see lessons_course.py for the format)."""
 from lesson_tools import _q, START_HERE, PRICE_ACTION, RISK  # noqa: F401
 
-# ShinobiMaster Two-Candle Range Breakout, lessons 5-7 (B-56, B-57, B-58).
-# Every waypoint chart below was checked over 400 random seeds with the real patterns.build():
-# green + red pair, R = highest wick of the pair, S = lowest wick, breakout body >= 50% outside,
-# retest wick reaches the level, stop/target hit on the candle the narration names.
-# Chart units: R = 0.60, S = 0.40 (bull coordinates; dir="bear" flips the picture).
+# ShinobiMaster Two-Candle Range Breakout, lessons 5-7 (B-56, B-57, B-58). Rules UPDATED Dec 5, 2026
+# (TWO_CANDLE_RULES.md): breakout = at least 25% of the real body beyond R/S. STRONG (50%+ outside and a
+# breakout-side wick shorter than half the body) -> Stop A enters at the close. WEAKER (25% to under 50%, or a
+# long wick) -> Stop A enters with a stop order at the breakout candle's wick tip. Stop B: after the retest, a stop
+# order at the BREAKOUT candle's wick tip; stop 3-5 ticks beyond the retest candle's wick. Target 1:1 from the
+# actual entry. No break of the tip = no trade.
+#
+# Two kinds of chart below:
+#  1. Waypoint charts in 0..1 units (R = 0.60, S = 0.40; dir="bear" flips the picture). Their breakout candle
+#     opens 0.50 and closes 0.78 (64% of the body above R, upper wick at most 0.035 = a STRONG breakout, so
+#     Stop A enters at the close). Checked over 400 random seeds with the real patterns.build().
+#  2. EXACT-candle charts for every Stop B / wick-tip scene: each candle is drawn from THREE waypoints (low,
+#     high, close) and the segs merge them with agg=3, so every drawn candle has exactly the NQ example prices
+#     written below (open = previous close). Candle k is drawn at x = 3k + 1; "upto" = 3 x candles shown.
+#     Checked over 400 random seeds: every merged candle matches its O/H/L/C to 0.01 point.
 
 TC = "ShinobiMaster Two-Candle Method"
 _HIDDEN = dict(o=0.5, h=0.5, l=0.5, c=0.5)   # never shown (upto <= 4): keeps the 4th name clear of the corner note
@@ -17,77 +27,129 @@ def _rs(x0=9.6, ph=1):
             dict(kind="hline", y=0.40, x0=x0, label=["S", "R"], phase=ph)]
 
 
-# BUY, Stop A trade, no retest, 1:1 target hit on candle 18. Breakout = candle 14 (opens 0.50, closes 0.78).
+# BUY, Stop A trade (strong breakout, entry at the close), no retest, 1:1 target hit on candle 18.
+# Breakout = candle 14 (opens 0.50, closes 0.78).
 _BUY_A = [[0, 0.36], [3, 0.50], [5, 0.40], [7, 0.47], [9, 0.48], [10, 0.60], [11, 0.40], [12, 0.46], [13, 0.50],
           [14, 0.78], [15, 0.86], [16, 0.80], [18, 1.12], [20, 1.00], [22, 1.06], [24, 0.98]]
-# BUY, Stop B trade: breakout 14, retest 15 (low 0.592, closes above R), target reached on candle 16.
-_BUY_B = [[0, 0.44], [2, 0.52], [4, 0.45], [6, 0.55], [8, 0.47], [9, 0.50], [10, 0.60], [11, 0.40], [12, 0.47],
-          [13, 0.52], [14, 0.76], [15, 0.592], [16, 0.80], [17, 0.74], [19, 0.90], [21, 0.82], [23, 0.88]]
-# Failed BUY, Stop A trade: breakout 14, candle 15 goes higher (no retest), candle 17 hits the stop.
+# Failed BUY, Stop A trade (strong breakout): breakout 14, candle 15 goes higher (no retest), candle 17 hits the stop.
 _FAIL_A = [[0, 0.34], [2, 0.46], [4, 0.38], [6, 0.52], [8, 0.44], [9, 0.49], [10, 0.60], [11, 0.40], [12, 0.46],
            [13, 0.50], [14, 0.78], [15, 0.84], [16, 0.62], [17, 0.44], [18, 0.52], [20, 0.36], [22, 0.46],
            [24, 0.40]]
-# Failed SELL (dir="bear"), Stop B trade: breakout 14, retest 15, small bounce 16, candle 17 hits the stop.
-_FAIL_B = [[0, 0.47], [2, 0.53], [4, 0.45], [6, 0.56], [8, 0.46], [9, 0.50], [10, 0.60], [11, 0.40], [12, 0.47],
-           [13, 0.52], [14, 0.76], [15, 0.592], [16, 0.64], [17, 0.48], [18, 0.56], [20, 0.42], [22, 0.50],
-           [24, 0.44]]
 
 _BUY_A_MARKS = _rs() + [
     dict(kind="text", x=10.5, y=0.33, text="PAIR", color="muted", size=20, phase=1),
-    dict(kind="point", at=14, where="high", label="BREAKOUT", phase=2),
+    dict(kind="point", at=14, where="high", label="STRONG BREAKOUT", phase=2),
     dict(kind="hline", y=0.78, x0=13.6, label="ENTRY", color="entry", phase=3),
     dict(kind="hline", y=0.48, x0=13.6, label="STOP A", color="stop", phase=3),
     dict(kind="hline", y=1.08, x0=13.6, label="1:1 TARGET", color="target", dashed=True, phase=4),
     dict(kind="measure", x=25.5, y0=0.48, y1=0.78, label="RISK", phase=4),
     dict(kind="measure", x=25.5, y0=0.78, y1=1.08, label="REWARD", phase=4),
 ]
-_BUY_B_MARKS = _rs() + [
-    dict(kind="point", at=14, where="high", label="BREAKOUT", phase=2, until=5),
-    dict(kind="point", at=15, where="low", phase=3),
-    dict(kind="arrow", at=15, where="low", text="RETEST", dx=3.4, dy=0.16, color="accent", phase=3),
-    dict(kind="arrow", at=15, where="close", text="ENTRY", dx=3.6, dy=-0.12, color="entry", phase=4),
-    dict(kind="hline", y=0.557, x0=14.6, label="STOP B", color="stop", phase=4),
-    dict(kind="point", at=16, where="high", label="1:1 HIT", color="target", phase=5),
-]
 _FAIL_A_MARKS = _rs() + [
-    dict(kind="point", at=14, where="high", label="BREAKOUT", circle=False, phase=2),
+    dict(kind="point", at=14, where="high", label="STRONG BREAKOUT", circle=False, phase=2),
     dict(kind="hline", y=0.78, x0=13.6, label="ENTRY", color="entry", phase=2),
     dict(kind="hline", y=0.48, x0=13.6, label="STOP A", color="stop", phase=2),
     dict(kind="hline", y=1.08, x0=13.6, label="1:1 TARGET", color="target", dashed=True, phase=2),
     dict(kind="point", at=17, where="low", label="STOP HIT", color="stop", phase=4),
 ]
-_FAIL_B_MARKS = _rs() + [
-    dict(kind="point", at=14, where="high", label="BREAKOUT", phase=2),
-    dict(kind="point", at=15, where="low", phase=3),
-    dict(kind="arrow", at=15, where="close", text="ENTRY", dx=3.6, dy=-0.12, color="entry", phase=3),
-    dict(kind="hline", y=0.557, x0=14.6, label="STOP B", color="stop", phase=3),
-    dict(kind="point", at=17, where="low", label="STOP HIT", color="stop", phase=4),
+
+# ---- exact-candle charts (NQ example prices; BUY coordinates, dir="bear" draws the mirror SELL)
+_EB, _ES = 24975.0, 70.0
+
+
+def _path(cands):
+    out = []
+    for k, (o, h, l, c) in enumerate(cands):
+        out += [[3 * k, round((l - _EB) / _ES, 6)], [3 * k + 1, round((h - _EB) / _ES, 6)],
+                [3 * k + 2, round((c - _EB) / _ES, 6)]]
+    return out
+
+
+def _y(p):
+    return round((p - _EB) / _ES, 5)
+
+
+def _X(k):
+    return 3 * k + 1
+
+
+def _agg(segs):
+    return [dict(sg, agg=3) for sg in segs]
+
+
+def _rsx(until=99):
+    """R = 25,014 and S = 24,998 on the exact-candle charts (from the pair, candles 2-3)."""
+    return [dict(kind="hline", y=_y(25014), x0=_X(2) - 1.2, label=["R", "S"], phase=1, until=until),
+            dict(kind="hline", y=_y(24998), x0=_X(2) - 1.2, label=["S", "R"], phase=1, until=until)]
+
+
+# Pair: green O 25,000 H 25,012 L 24,998 C 25,010 + red O 25,010 H 25,014 L 25,000 C 25,002 -> R 25,014, S 24,998.
+_PRE = [(24988, 24995, 24986, 24993), (24993, 25002, 24991, 25000), (25000, 25012, 24998, 25010),
+        (25010, 25014, 25000, 25002), (25002, 25011, 25001, 25010)]
+_BO = (25010, 25026, 25008, 25024)     # strong breakout (71% above R, 2-point upper wick)
+_RT = (25024, 25025, 25013, 25018)     # retest: low 25,013 <= R, closes above R, high below the tip 25,026
+_FILL = (25018, 25029, 25016, 25027)   # breaks the breakout tip 25,026 -> Stop B buy stop filled
+# Stop B BUY that wins: entry 25,026, stop 25,012, risk 14, target 25,040 (hit by candle 9, high 25,041).
+_SB_C = _PRE + [_BO, _RT, _FILL, (25027, 25034, 25025, 25032), (25032, 25041, 25030, 25039)]
+# Stop B that fails (drawn as a SELL with dir="bear"): filled at the tip, then candle 9 falls through the stop.
+_FB_C = _PRE + [_BO, _RT, _FILL, (25027, 25028, 25016, 25020), (25020, 25022, 25009, 25012.5)]
+# Late on a Stop B trade (drawn as a SELL): the tip breaks on candle 7, you arrive at the close of candle 8.
+_LB_C = _PRE + [_BO, _RT, _FILL, (25027, 25036, 25025, 25034), (25034, 25038, 25030, 25036)]
+# Weaker breakout whose wick tip never breaks (Example 3 candle): O 25,006 H 25,020 L 25,004 C 25,018 = 33%.
+_TN_C = _PRE[:4] + [(25002, 25009, 25001, 25006), (25006, 25020, 25004, 25018), (25018, 25019, 25011, 25015),
+                    (25015, 25016, 25008, 25011), (25011, 25013, 25004, 25007), (25007, 25010, 25001, 25004)]
+_SB, _FB, _LB, _TN = _path(_SB_C), _path(_FB_C), _path(_LB_C), _path(_TN_C)
+
+_SB_MARKS = _rsx(until=4) + [
+    dict(kind="point", at=_X(5), where="high", label="BREAKOUT TIP", phase=2),
+    dict(kind="point", at=3 * 6, where="low", phase=3, until=5),
+    dict(kind="arrow", at=3 * 6, where="low", text="RETEST", dx=3.6, dy=-0.10, color="accent", phase=3, until=5),
+    dict(kind="hline", y=_y(25026), x0=_X(5) - 0.8, label="BUY STOP AT TIP", color="entry", dashed=True,
+         phase=4, until=5),
+    dict(kind="hline", y=_y(25012), x0=_X(6) - 0.8, label="STOP B", color="stop", phase=4),
+    dict(kind="hline", y=_y(25026), x0=_X(5) - 0.8, label="ENTRY", color="entry", phase=5),
+    dict(kind="hline", y=_y(25040), x0=_X(5) - 0.8, label="1:1 TARGET", color="target", dashed=True, phase=5),
+    dict(kind="point", at=_X(9), where="high", label="1:1 HIT", color="target", phase=6),
+]
+_FB_MARKS = _rsx(until=3) + [
+    dict(kind="point", at=_X(5), where="high", label="BREAKOUT TIP", phase=2),
+    dict(kind="point", at=3 * 6, where="low", phase=3, until=4),
+    dict(kind="arrow", at=3 * 6, where="low", text="RETEST", dx=3.6, dy=-0.10, color="accent", phase=3, until=4),
+    dict(kind="hline", y=_y(25026), x0=_X(5) - 0.8, label=["BUY STOP", "SELL STOP"], color="entry", dashed=True,
+         phase=3, until=4),
+    dict(kind="hline", y=_y(25012), x0=_X(6) - 0.8, label="STOP B", color="stop", phase=3),
+    dict(kind="hline", y=_y(25026), x0=_X(5) - 0.8, label="ENTRY", color="entry", phase=4),
+    dict(kind="hline", y=_y(25040), x0=_X(5) - 0.8, label="1:1 TARGET", color="target", dashed=True, phase=4),
+    dict(kind="point", at=3 * 9, where="low", label="STOP HIT", color="stop", phase=5),
+]
+_LB_MARKS = _rsx(until=4) + [
+    dict(kind="point", at=_X(5), where="high", label="BREAKOUT TIP", circle=False, phase=2),
+    dict(kind="point", at=3 * 6, where="low", phase=3, until=4),
+    dict(kind="arrow", at=3 * 6, where="low", text="RETEST", dx=3.6, dy=-0.10, color="accent", phase=3, until=4),
+    dict(kind="hline", y=_y(25026), x0=_X(5) - 0.8, label="TIP BROKEN", color="entry", dashed=True, phase=4),
+    dict(kind="arrow", at=3 * 8 + 2, where="close", text="YOU ARRIVE", dx=2.4, dy=-0.24, color="accent", phase=5),
+    dict(kind="text", x=_X(9) + 0.5, y=_y(24990), text="NO TRADE", color="stop", size=30, phase=6),
+]
+_TN_MARKS = _rsx() + [
+    dict(kind="point", at=_X(5), where="high", label="WEAKER BREAKOUT", phase=2),
+    dict(kind="hline", y=_y(25020), x0=_X(5) - 0.8, label="BUY STOP AT TIP", color="entry", dashed=True, phase=3),
+    dict(kind="text", x=_X(8) + 1.0, y=_y(24991), text="NO BREAK = NO TRADE", color="stop", size=28, phase=4),
+    dict(kind="text", x=0.0, y=_y(25031), text="", phase=99),   # never drawn: adds headroom under the heading
 ]
 
 # ---- B-57 charts
-# Late on a Stop A BUY: breakout 14 closes 0.78; candles 15-16 run away; you arrive at the close of candle 16.
+# Late on a Stop A BUY (strong breakout): breakout 14 closes 0.78; candles 15-16 run away; you arrive at candle 16.
 _LATE_A = [[0, 0.36], [3, 0.50], [5, 0.40], [7, 0.47], [9, 0.48], [10, 0.60], [11, 0.40], [12, 0.46], [13, 0.50],
            [14, 0.78], [15, 0.88], [16, 0.97], [17, 0.90], [19, 1.12], [21, 1.02], [23, 1.08]]
-# Late on a Stop B SELL (dir="bear"): breakout 14, retest 15 closes back below S, candles 16-17 run away.
-_LATE_B = [[0, 0.45], [2, 0.53], [4, 0.44], [6, 0.55], [8, 0.47], [9, 0.50], [10, 0.60], [11, 0.40], [12, 0.47],
-           [13, 0.52], [14, 0.76], [15, 0.592], [16, 0.70], [17, 0.84], [18, 0.80], [20, 0.94], [22, 0.86],
-           [24, 0.92]]
 _LATE_A_MARKS = _rs() + [
-    dict(kind="point", at=14, where="high", label="BREAKOUT", circle=False, phase=2),
+    dict(kind="point", at=14, where="high", label="STRONG BREAKOUT", circle=False, phase=2),
     dict(kind="hline", y=0.78, x0=13.6, label="PLANNED ENTRY", color="entry", phase=2),
     dict(kind="hline", y=0.48, x0=13.6, label="STOP A", color="stop", phase=2),
     dict(kind="hline", y=1.08, x0=13.6, label="1:1 TARGET", color="target", dashed=True, phase=2),
     dict(kind="arrow", at=16, where="close", text="YOU ARRIVE", dx=4.2, dy=-0.05, color="accent", phase=3),
 ]
-_LATE_B_MARKS = _rs() + [
-    dict(kind="point", at=14, where="high", label="BREAKOUT", circle=False, phase=2),
-    dict(kind="point", at=15, where="low", phase=3),
-    dict(kind="arrow", at=15, where="low", text="RETEST CLOSED", dx=4.4, dy=0.10, color="accent", phase=3),
-    dict(kind="arrow", at=17, where="close", text="YOU ARRIVE", dx=4.0, dy=-0.10, color="entry", phase=4),
-    dict(kind="text", x=27.5, y=0.70, text="NO TRADE", color="stop", size=30, phase=5),
-]
 _NO_RETEST_MARKS = _rs() + [
-    dict(kind="point", at=14, where="high", label="BREAKOUT", phase=2),
+    dict(kind="point", at=14, where="high", label="STRONG BREAKOUT", phase=2),
     dict(kind="arrow", at=15, where="low", text="NO RETEST", dx=4.5, dy=0.04, color="accent", phase=3),
     dict(kind="text", x=26.5, y=0.72, text="STOP B:\nNO TRADE", color="stop", size=26, phase=4),
 ]
@@ -136,7 +198,7 @@ _EMA_SELL_MARKS = [dict(kind="hline", y=0.70, x0=9.6, label="R", phase=1),
     dict(kind="hline", y=0.62, x0=13.6, x1=19.5, label="STOP A", color="stop", dashed=True, phase=3),
 ]
 _VW_MARKS = _rs() + _line(_VW_LINE, _VWAP_C, "VWAP", 1) + [
-    dict(kind="point", at=14, where="high", label="SELL BREAKOUT", phase=2),
+    dict(kind="point", at=14, where="high", label="STRONG SELL", phase=2),
     dict(kind="hline", y=0.78, x0=13.6, label="ENTRY", color="entry", phase=3),
     dict(kind="hline", y=0.48, x0=13.6, label="STOP A", color="stop", phase=3),
     dict(kind="hline", y=1.08, x0=13.6, label="1:1 TARGET", color="target", dashed=True, phase=3),
@@ -166,12 +228,14 @@ LESSONS = {
                     "break even win rate", "failed breakout trade", "shinobimaster two candle method"],
         hashtags=["#daytrading", "#futurestrading", "#riskmanagement", "#priceaction"],
         summary=("Lesson 5 of the ShinobiMaster Two-Candle Method. You learn how the 1:1 target is worked out for "
-                 "the Stop A and Stop B trade, for BUYs and SELLs, with example numbers on NQ, MNQ, GC and MGC. "
+                 "the Stop A and Stop B trade under the updated rules, always measured from the actual entry: the "
+                 "close for a strong breakout, the wick tip for a weaker breakout or a Stop B trade. Example numbers "
+                 "on NQ, MNQ, GC and MGC, for BUYs and SELLs. "
                  "We show why a 1:1 target needs a win rate above 50% once costs are included, and walk through "
                  "a failed BUY and a failed SELL honestly. The method has not been independently backtested; "
                  "test it on past charts or a demo account first. Education only, not financial advice."),
         objectives=["What a 1:1 reward-to-risk target means",
-                    "The 1:1 maths for Stop A and Stop B trades",
+                    "1:1 from the actual entry: close or wick tip",
                     "A worked BUY and a mirrored SELL on NQ and MNQ",
                     "A gold example on GC and MGC",
                     "Why break-even is 50% before costs and higher after",
@@ -184,10 +248,11 @@ LESSONS = {
                           say="Every trade in the ShinobiMaster Two-Candle Method has its exit decided before you "
                               "click. Here's an illustrative example, made-up prices, with the range drawn in."),
                      dict(upto=15, phase=2,
-                          say="A green candle breaks out above R, with most of its body outside the range."),
+                          say="A green candle breaks out above R, with most of its body outside the range and only "
+                              "a small upper wick. That's a strong breakout."),
                      dict(upto=15, phase=3,
-                          say="The entry is at its close, and the stop sits a few ticks under its low. Now one "
-                              "question is left. Where do you take profit?"),
+                          say="So this Stop A trade enters at its close, and the stop sits a few ticks under its low. "
+                              "Now one question is left. Where do you take profit?"),
                      dict(upto=25, phase=4,
                           say="The answer is the one to one target. The reward is the same size as the risk. In "
                               "this lesson you'll learn the maths, the real break-even win rate, and what failed "
@@ -197,10 +262,10 @@ LESSONS = {
                 dict(say="This is lesson five of the ShinobiMaster Two-Candle Method. Here's the plan.", show=None),
                 dict(say="First, what one to one reward-to-risk means, in plain words.",
                      show="What a 1:1 target means"),
-                dict(say="Then the maths for both trade types, Stop A and Stop B, with a worked BUY example.",
-                     show="1:1 maths for Stop A and Stop B"),
-                dict(say="The same example mirrored for a SELL, plus one example on gold futures.",
-                     show="A mirrored SELL, and a gold example"),
+                dict(say="Then the maths for both trade types, Stop A and Stop B, always measured from your actual "
+                         "entry, with a worked BUY example.", show="1:1 from the actual entry, Stop A and Stop B"),
+                dict(say="The same example mirrored for a SELL, weaker breakouts with a wick-tip entry, and gold.",
+                     show="A SELL, weaker breakouts, and gold"),
                 dict(say="Then the honest part: why one to one needs a win rate above fifty percent once costs "
                          "are counted.", show="Break-even: 50% before costs, more after"),
                 dict(say="And finally a failed BUY and a failed SELL, because losing trades are part of every "
@@ -212,8 +277,9 @@ LESSONS = {
                        "BUY: target = entry + (entry - stop)", "SELL: target = entry - (stop - entry)"],
                  segs=[
                      dict(stage=0, rows=0,
-                          say="In the earlier lessons you learned the range, the fifty percent body rule, the "
-                              "retest, and where Stop A and Stop B go. Now, the target."),
+                          say="In the earlier lessons you learned the range, the updated 25 percent body rule, "
+                              "strong and weaker breakouts, the retest, and where Stop A and Stop B go. Now, the "
+                              "target."),
                      dict(stage=2, rows=3,
                           say="Simple example numbers first. You buy at one hundred dollars, with a stop at ninety "
                               "nine. The distance from entry to stop is your risk, one dollar. We call it one R."),
@@ -222,15 +288,16 @@ LESSONS = {
                               "Win, and you make one R. Lose, and you lose one R."),
                      dict(stage=3, rows=6,
                           say="For a BUY, the target is the entry plus the risk. For a SELL, the stop is above, so "
-                              "the target is the entry minus the risk. Stop A and Stop B trades both use this one to "
-                              "one target, and these prices are before fees."),
+                              "the target is the entry minus the risk. Always measure from your actual entry price. "
+                              "These prices are before fees."),
                  ]),
             dict(id="buyex", chapter="Worked BUY example", kind="anatomy", fixed=True,
                  heading="Worked BUY on NQ / MNQ",
                  candles=[dict(o=0.25, h=0.55, l=0.20, c=0.50, name="GREEN"),
                           dict(o=0.50, h=0.60, l=0.25, c=0.30, name="RED"),
                           dict(o=0.50, h=0.90, l=0.45, c=0.85, name="BREAKOUT"),
-                          dict(o=0.85, h=0.925, l=0.575, c=0.70, name="RETEST"), _HIDDEN],
+                          dict(o=0.85, h=0.875, l=0.575, c=0.70, name="RETEST"),
+                          dict(o=0.70, h=0.975, l=0.65, c=0.925, name="")],
                  segs=[
                      dict(upto=2, tags=["1:high", "0:low"],
                           say="Now the worked example from the owner's rules, on NQ or MNQ, with example numbers. "
@@ -238,102 +305,123 @@ LESSONS = {
                               "green low, 24,998."),
                      dict(upto=3, tags=["2:body", "2:close"],
                           say="A later green candle opens at 25,010 and closes at 25,024. Its body is 14 points, "
-                              "and 10 of those are above R. That's about 71 percent, more than half. A valid "
-                              "breakout."),
+                              "and 10 of those are above R. That's about 71 percent, well over the 25 percent "
+                              "minimum."),
+                     dict(upto=3, tags=["2:upper wick"],
+                          say="Its high is 25,026, so the upper wick is only 2 points, less than half of the "
+                              "14-point body. Half or more outside, plus a small wick: a strong breakout."),
                      dict(upto=3, tags=["2:close", "2:low"],
-                          say="Stop A trade. Entry at the breakout close, 25,024. The breakout low is 25,008, and "
-                              "4 ticks below that is 25,007. The risk is 17 points, or 68 ticks."),
-                     dict(upto=3, tags=["2:close", "2:low"],
-                          say="The one to one target is 25,024 plus 17, which is 25,041."),
-                     dict(upto=4, tags=["3:low", "3:close"],
+                          say="Stop A trade on a strong breakout: entry at the close, 25,024. The breakout low is "
+                              "25,008, and 4 ticks below is 25,007. The risk is 17 points, or 68 ticks, so the one "
+                              "to one target is 25,024 plus 17, which is 25,041."),
+                     dict(upto=4, tags=["3:low", "3:high"],
                           say="Stop B trade. The next candle dips to 25,013, at or below R, so it's a retest. It "
-                              "closes at 25,018, back above R. Entry at that close, 25,018."),
-                     dict(upto=4, tags=["3:low", "3:close"],
-                          say="Stop B goes 4 ticks under the retest low, at 25,012. The risk is 6 points, or 24 "
-                              "ticks, and the target is 25,018 plus 6, which is 25,024."),
+                              "closes at 25,018, back above R, and its high, 25,025, stays under the breakout tip."),
+                     dict(upto=4, tags=["2:high", "3:low"],
+                          say="Now you place a buy stop at the breakout candle's wick tip, 25,026. Stop B goes 4 "
+                              "ticks under the retest low, at 25,012."),
+                     dict(upto=5, tags=["4:high"],
+                          say="The next candle trades up to 25,029 and breaks the tip, so the order fills at "
+                              "25,026. The risk is 14 points, or 56 ticks, and the target is 25,026 plus 14, which "
+                              "is 25,040."),
                  ]),
             dict(id="buytable", chapter="BUY: Stop A vs Stop B", kind="compare", fixed=True,
                  heading="Worked BUY - example numbers",
-                 cols=["", "Stop A trade", "Stop B trade"],
-                 rows=[["Entry", "25,024 (breakout close)", "25,018 (retest close)"],
+                 cols=["", "Stop A trade (strong)", "Stop B trade"],
+                 rows=[["Entry", "25,024 (breakout close)", "25,026 (breakout wick tip)"],
                        ["Stop", "25,007 (4 ticks under 25,008)", "25,012 (4 ticks under 25,013)"],
-                       ["Risk", "17 points = 68 ticks", "6 points = 24 ticks"],
-                       ["1:1 target", "25,024 + 17 = 25,041", "25,018 + 6 = 25,024"],
-                       ["Risk, 1 MNQ", "17 x $2 = $34", "6 x $2 = $12"],
-                       ["Risk, 1 NQ", "17 x $20 = $340", "6 x $20 = $120"]],
+                       ["Risk", "17 points = 68 ticks", "14 points = 56 ticks"],
+                       ["1:1 target", "25,024 + 17 = 25,041", "25,026 + 14 = 25,040"],
+                       ["Risk, 1 MNQ", "17 x $2 = $34", "14 x $2 = $28"],
+                       ["Risk, 1 NQ", "17 x $20 = $340", "14 x $20 = $280"]],
                  segs=[
                      dict(rows=0, say="Here are the same numbers side by side. Remember, you pick one trade type "
                                       "before the trade, and you never switch."),
-                     dict(rows=3, say="Stop A enters earlier, with a stop under the breakout candle: 17 points of "
-                                      "risk. Stop B enters at the retest close, with a stop under the retest candle: "
-                                      "only 6 points."),
-                     dict(rows=4, say="Each target is one risk away from its own entry. 25,041 for Stop A, and "
-                                      "25,024 for Stop B."),
-                     dict(rows=6, say="MNQ is two dollars per point, and NQ is twenty. So one MNQ risks 34 or 12 "
-                                      "dollars, and one NQ risks 340 or 120. Check the CME contract page for current "
+                     dict(rows=3, say="Stop A enters at the strong breakout's close, with a stop under the breakout "
+                                      "candle: 17 points of risk. Stop B waits for the retest, then buys the break of "
+                                      "the breakout tip, with a stop under the retest candle: 14 points."),
+                     dict(rows=4, say="Each target is one risk away from its own actual entry. 25,041 for Stop A, "
+                                      "and 25,040 for Stop B."),
+                     dict(rows=6, say="MNQ is two dollars per point, and NQ is twenty. So one MNQ risks 34 or 28 "
+                                      "dollars, and one NQ risks 340 or 280. Check the CME contract page for current "
                                       "specs."),
                  ]),
             dict(id="buychart", chapter="Stop B on a chart", kind="pattern", heading="A BUY, Stop B trade",
-                 path=_BUY_B, noise=0.02, marks=_BUY_B_MARKS,
-                 segs=[
-                     dict(upto=12, phase=1,
-                          say="Here's a Stop B trade on an illustrative chart, made-up prices. First the pair, and "
-                              "the frozen R and S lines."),
-                     dict(upto=15, phase=2,
-                          say="A green breakout candle closes above R, with more than half of its body outside."),
-                     dict(upto=16, phase=3,
-                          say="The very next candle comes back and its wick touches R. That's the retest. Its "
-                              "colour doesn't matter, and here it closes back above R."),
-                     dict(upto=16, phase=4,
-                          say="You enter at the retest close. Stop B goes a few ticks under the retest wick. "
-                              "Notice how close the stop is. The risk is small, so the target is close too."),
+                 path=_SB, noise=0.02, marks=_SB_MARKS, fixed=True,
+                 segs=_agg([
+                     dict(upto=15, phase=1,
+                          say="Here's the same Stop B trade on an illustrative chart, using the example numbers. "
+                              "First the pair, and the frozen R and S lines."),
+                     dict(upto=18, phase=2,
+                          say="A green breakout candle closes above R, with most of its body outside. Mark its wick "
+                              "tip, the high. That price matters for Stop B."),
+                     dict(upto=21, phase=3,
+                          say="The very next candle comes back and its wick reaches R. That's the retest. Its "
+                              "colour doesn't matter, and here it closes back above R, the safer version."),
+                     dict(upto=21, phase=4,
+                          say="After the retest closes, a buy stop goes at the breakout tip, and Stop B goes a few "
+                              "ticks under the retest wick. You are not in yet. No break, no trade."),
                      dict(upto=24, phase=5,
-                          say="On the next candle, price travels one risk above the entry, and the one to one "
-                              "target fills. The trade is over. What price does afterwards doesn't change it."),
-                 ]),
+                          say="The next candle breaks the tip, and the order fills. The target is one risk above "
+                              "that fill."),
+                     dict(upto=30, phase=6,
+                          say="Two candles later, price reaches the target, and the trade is over."),
+                 ])),
             dict(id="sellex", chapter="Worked SELL example", kind="anatomy", fixed=True,
                  heading="Worked SELL - the mirror",
                  candles=[dict(o=0.80, h=0.85, l=0.50, c=0.55, name="RED"),
                           dict(o=0.55, h=0.80, l=0.45, c=0.75, name="GREEN"),
                           dict(o=0.55, h=0.60, l=0.15, c=0.20, name="BREAKOUT"),
-                          dict(o=0.20, h=0.475, l=0.125, c=0.35, name="RETEST"), _HIDDEN],
+                          dict(o=0.20, h=0.475, l=0.175, c=0.35, name="RETEST"),
+                          dict(o=0.35, h=0.40, l=0.075, c=0.125, name="")],
                  segs=[
                      dict(upto=2, tags=["0:high", "1:low"],
                           say="Now the SELL, an exact mirror, with example numbers. This time the red candle comes "
-                              "first. Either order is fine."),
-                     dict(upto=2, tags=["0:high", "1:low"],
-                          say="The red candle's high is 25,014, so R is 25,014. The green candle's low is 24,998, "
-                              "so S is 24,998. The same range as before."),
+                              "first. R is still 25,014, and S is 24,998."),
                      dict(upto=3, tags=["2:body", "2:close"],
                           say="A red candle opens at 25,002 and closes at 24,988. Its body is 14 points, and 10 of "
-                              "them are below S. About 71 percent. A valid SELL breakout."),
+                              "them are below S. About 71 percent."),
+                     dict(upto=3, tags=["2:lower wick"],
+                          say="Its low is 24,986, so the lower wick is only 2 points, less than half the body. For "
+                              "a SELL, that's the breakout-side wick. So this is a strong SELL breakout."),
                      dict(upto=3, tags=["2:close", "2:high"],
                           say="Stop A trade. Sell at the close, 24,988. The breakout high is 25,004, and 4 ticks "
-                              "above that is 25,005. The risk is 17 points."),
-                     dict(upto=3, tags=["2:close", "2:high"],
-                          say="For a SELL, the target is below. 24,988 minus 17 is 24,971."),
+                              "above that is 25,005. The risk is 17 points, and the target is below: 24,988 minus "
+                              "17 is 24,971."),
                      dict(upto=4, tags=["3:high", "3:close"],
                           say="Stop B trade. The next candle's high is 24,999, at or above S, so it's a retest. "
-                              "It's green, and that's fine. It closes at 24,994, back below S."),
-                     dict(upto=4, tags=["3:high", "3:close"],
-                          say="Sell at 24,994. Stop B goes 4 ticks above the retest high, at 25,000. The risk is 6 "
-                              "points, and the target is 24,994 minus 6, which is 24,988."),
+                              "It's green, and that's fine. It closes at 24,994, back below S, and its low stays "
+                              "above the breakout tip."),
+                     dict(upto=5, tags=["2:low", "4:low"],
+                          say="A sell stop waits at the breakout tip, 24,986, and the next candle fills it. Stop B "
+                              "goes 4 ticks above the retest high, at 25,000."),
+                     dict(upto=5, tags=["4:low"],
+                          say="The risk is 14 points, and the target is 24,986 minus 14, which is 24,972. Direction "
+                              "changes. The maths doesn't."),
                  ]),
-            dict(id="selltable", chapter="SELL: Stop A vs Stop B", kind="compare", fixed=True,
-                 heading="Worked SELL - example numbers",
-                 cols=["", "Stop A trade", "Stop B trade"],
-                 rows=[["Entry (sell)", "24,988 (breakout close)", "24,994 (retest close)"],
-                       ["Stop", "25,005 (4 ticks over 25,004)", "25,000 (4 ticks over 24,999)"],
-                       ["Risk", "17 points = 68 ticks", "6 points = 24 ticks"],
-                       ["1:1 target", "24,988 - 17 = 24,971", "24,994 - 6 = 24,988"],
-                       ["Risk, 1 MNQ / 1 NQ", "$34 / $340", "$12 / $120"]],
+            dict(id="weaker", chapter="Weaker breakouts", kind="compare", fixed=True,
+                 heading="Weaker breakouts - example numbers",
+                 cols=["", "Weak body (33%)", "Long wick (8 pts)"],
+                 rows=[["Breakout candle", "O 25,006  H 25,020  C 25,018", "O 25,010  H 25,030  C 25,022"],
+                       ["Entry (buy stop)", "25,020, the wick tip", "25,030, the wick tip"],
+                       ["Stop A", "25,003 (4 ticks under 25,004)", "25,007 (4 ticks under 25,008)"],
+                       ["Risk", "17 points = 68 ticks", "23 points = 92 ticks"],
+                       ["1:1 target", "25,020 + 17 = 25,037", "25,030 + 23 = 25,053"],
+                       ["Risk, 1 MNQ / 1 NQ", "$34 / $340", "$46 / $460"]],
                  segs=[
-                     dict(rows=0, say="And the SELL numbers in one table. The stop is above the entry, and the "
-                                      "target is below it."),
-                     dict(rows=3, say="The risks are the same sizes as the BUY: 17 points for Stop A, 6 points for "
-                                      "Stop B."),
-                     dict(rows=5, say="The targets are one risk below each entry, 24,971 and 24,988. The dollars "
-                                      "match the BUY too. Direction changes. The maths doesn't."),
+                     dict(rows=0, say="Now weaker breakouts. Same range, R at 25,014. A breakout is weaker when only "
+                                      "25 to under 50 percent of the body is outside, or when the breakout-side wick "
+                                      "is half the body or longer."),
+                     dict(rows=1, say="Left: a green candle from 25,006 to 25,018. Only 4 of its 12 points are above "
+                                      "R, 33 percent. Right: 67 percent is above R, but the upper wick is 8 points, "
+                                      "more than half the body."),
+                     dict(rows=2, say="For both, Stop A does not buy the close. It places a buy stop at the wick tip. "
+                                      "You're in only if a later candle breaks it. No break, no trade."),
+                     dict(rows=5, say="The stop is still under the breakout low, and the target is measured from the "
+                                      "tip, your actual entry. 25,037 on the left, 25,053 on the right."),
+                     dict(rows=6, say="One more thing. Stop orders can fill a little worse in fast markets. That's "
+                                      "called slippage. If the left order fills at 25,020 and a half, the risk is 17 "
+                                      "and a half points, and the target becomes 25,038."),
                  ]),
             dict(id="gold", chapter="A gold example", kind="cards", fixed=True, heading="Gold: GC and MGC",
                  page=6, segs=[
@@ -341,11 +429,11 @@ LESSONS = {
                               "cents.", show=None),
                      dict(say="The pair gives R at 3,002.8 and S at 2,999.6.",
                           show="Pair: R = 3,002.8   S = 2,999.6"),
-                     dict(say="A green candle opens at 3,002.0 and closes at 3,004.8. Its body is 2.8, and 2.0 of "
-                              "it is above R. That's about 71 percent, so it's valid.",
-                          show="Breakout: 3,002.0 to 3,004.8, 71% above R"),
-                     dict(say="Stop A trade. Entry at 3,004.8. The breakout low is 3,001.6, and 4 ticks below is "
-                              "3,001.2.", show="Entry 3,004.8   Stop A 3,001.2"),
+                     dict(say="A green candle opens at 3,002.0, closes at 3,004.8, and its high is 3,005.2. Its "
+                              "body is 2.8, and 2.0 of it is above R, about 71 percent. The upper wick, 0.4, is "
+                              "small. A strong breakout.", show="Strong breakout: 71% above R, 0.4 wick"),
+                     dict(say="Stop A trade on a strong breakout, so the entry is the close, 3,004.8. The breakout "
+                              "low is 3,001.6, and 4 ticks below is 3,001.2.", show="Entry 3,004.8   Stop A 3,001.2"),
                      dict(say="The risk is 3.6 dollars per ounce, which is 36 ticks. The one to one target is "
                               "3,004.8 plus 3.6, which is 3,008.4.", show="Risk 3.6 = 36 ticks   Target 3,008.4"),
                      dict(say="GC is 100 ounces, so each tick is 10 dollars: 36 ticks is 360 dollars. MGC is 10 "
@@ -357,8 +445,8 @@ LESSONS = {
                  cols=["1 MNQ", "Win / loss", "Break-even win rate"],
                  rows=[["Stop A, no costs", "+$34 / -$34", "50%"],
                        ["Stop A, $2 costs", "+$32 / -$36", "36 / 68 = about 53%"],
-                       ["Stop B, no costs", "+$12 / -$12", "50%"],
-                       ["Stop B, $2 costs", "+$10 / -$14", "14 / 24 = about 58%"]],
+                       ["Stop B, no costs", "+$28 / -$28", "50%"],
+                       ["Stop B, $2 costs", "+$26 / -$30", "30 / 56 = about 54%"]],
                  segs=[
                      dict(rows=0, say="Now the honest maths. With no costs, a win and a loss are the same size, so "
                                       "you must win half your trades just to break even."),
@@ -367,11 +455,11 @@ LESSONS = {
                      dict(rows=2, say="Now add a made-up round number of 2 dollars per round trip for commission and "
                                       "fees. Real costs depend on your broker. A win nets 32, a loss costs 36. Divide "
                                       "the loss by the win plus the loss: about 53 percent."),
-                     dict(rows=4, say="The Stop B trade: win 10, lose 14. That's about 58 percent. The same cost "
-                                      "hurts more when the risk is small."),
-                     dict(rows=4, say="Slippage on stops pushes it higher still. So this method only makes money if "
-                                      "it wins clearly more than half the time, after costs. Nobody has proven that "
-                                      "it does."),
+                     dict(rows=4, say="The Stop B trade, with 14 points of risk: win 26, lose 30. That's about 54 "
+                                      "percent. The same cost hurts more when the risk is smaller."),
+                     dict(rows=4, say="Any slippage pushes it higher still. So this method only makes money if it "
+                                      "wins clearly more than half the time, after costs. Nobody has proven that it "
+                                      "does."),
                  ]),
             dict(id="failbuy", chapter="A failed BUY", kind="pattern", heading="A failed BUY (Stop A trade)",
                  path=_FAIL_A, noise=0.02, marks=_FAIL_A_MARKS,
@@ -380,8 +468,9 @@ LESSONS = {
                           say="Now the part every honest lesson needs: setups that fail. Here's an illustrative "
                               "BUY with made-up prices, and the frozen R and S."),
                      dict(upto=15, phase=2,
-                          say="A valid breakout closes above R. This trader picked a Stop A trade: entry at the "
-                              "close, stop under the breakout low, target one risk above."),
+                          say="A strong breakout closes above R. This trader picked a Stop A trade, so on a strong "
+                              "breakout the entry is the close. The stop is under the breakout low, and the target "
+                              "one risk above."),
                      dict(upto=16, phase=3,
                           say="The next candle goes higher and doesn't retest. With a Stop A trade, you simply stay "
                               "in."),
@@ -393,24 +482,26 @@ LESSONS = {
                               "planned."),
                  ]),
             dict(id="failsell", chapter="A failed SELL", kind="pattern", heading="A failed SELL (Stop B trade)",
-                 path=_FAIL_B, noise=0.02, dir="bear", marks=_FAIL_B_MARKS,
-                 segs=[
-                     dict(upto=12, phase=1,
-                          say="And a failed SELL, again illustrative. Here the red candle comes first, then the "
-                              "green one. R and S are drawn from their wicks."),
-                     dict(upto=15, phase=2,
+                 path=_FB, noise=0.02, dir="bear", marks=_FB_MARKS, fixed=True,
+                 segs=_agg([
+                     dict(upto=15, phase=1,
+                          say="And a failed SELL, again an illustrative chart. Here the red candle comes first, "
+                              "then the green one. R and S are drawn from their wicks."),
+                     dict(upto=18, phase=2,
                           say="A red candle closes below S with most of its body outside the range. A valid SELL "
-                              "breakout."),
-                     dict(upto=16, phase=3,
+                              "breakout. Its wick tip is the low."),
+                     dict(upto=21, phase=3,
                           say="This trader picked a Stop B trade. The next candle's wick reaches back up to S and "
-                              "it closes below, so they sell at that close, with Stop B just above the retest wick."),
-                     dict(upto=18, phase=4,
-                          say="Price dips a little further, then the next candle rallies straight through the "
-                              "stop. The trade loses one R, like 6 points in our example, plus costs."),
-                     dict(upto=25, phase=4,
-                          say="Every rule was followed, and it still lost. That is not a mistake. It's what a loss "
-                              "looks like in a method with a fixed stop."),
-                 ]),
+                              "it closes below. So a sell stop goes at the breakout low, with Stop B just above the "
+                              "retest wick."),
+                     dict(upto=24, phase=4,
+                          say="The next candle breaks the breakout low, and the sell stop fills. The target is one "
+                              "risk below that fill."),
+                     dict(upto=30, phase=5,
+                          say="But price turns and rallies through the stop. The trade loses one R, like 14 points "
+                              "in our example, plus costs. Every rule was followed, and it still lost. That's a "
+                              "normal loss, not a mistake."),
+                 ])),
             dict(id="normal", chapter="Losses are normal", kind="cards", fixed=True,
                  heading="Losses are part of the plan", segs=[
                      dict(say="Let's be very clear about losing trades.", show=None),
@@ -432,8 +523,9 @@ LESSONS = {
             dict(id="mistakes", chapter="Common mistakes", kind="cards", heading="Common 1:1 mistakes", page=6,
                  segs=[
                      dict(say="Here are the mistakes that break the one to one plan.", show=None),
-                     dict(say="Measuring from the wick tip instead of the close. The entry is the candle's close, "
-                              "and the target is measured from there.", show="1. Measuring from the wick, not the close"),
+                     dict(say="Measuring from the wrong price. Measure from your actual entry: the close on a "
+                              "strong breakout, the wick tip on a weaker breakout or a Stop B trade, and your real "
+                              "fill if there was slippage.", show="1. Not measuring from the actual entry"),
                      dict(say="Moving the stop when price gets close to it. The ShinobiMaster rule is simple: never "
                               "move the stop mid-trade.", show="2. Moving the stop mid-trade"),
                      dict(say="Switching trade types. You chose Stop A or Stop B before the trade. You don't switch "
@@ -445,24 +537,25 @@ LESSONS = {
                               "money once fees are paid.", show="5. Forgetting fees and slippage"),
                  ]),
             dict(id="practice", chapter="Practice routine", kind="flow", heading="Practise the 1:1 maths",
-                 nodes=[("Find pair", "Mark R and S"), ("Breakout", "Check 50% body"),
+                 nodes=[("Find pair", "Mark R and S"), ("Breakout", "25%+ body? Strong?"),
                         ("Pick A or B", "Before the trade"), ("Write prices", "Entry, stop, target"),
                         ("Log result", "Win or loss, in R")],
                  segs=[
                      dict(upto=0, say="A practice routine for past charts. Find a green and red pair on a "
                                       "fifteen-minute chart, and mark R and S."),
-                     dict(upto=1, say="Find the breakout candle, and check that half of its body is outside."),
+                     dict(upto=1, say="Find the breakout candle. Check that at least a quarter of its body is "
+                                      "outside, and whether it's strong or weaker. That decides the entry price."),
                      dict(upto=2, say="Decide Stop A or Stop B before you look further right. Cover the future "
                                       "candles if you need to."),
                      dict(upto=3, say="Write down the entry, the stop and the one to one target, in points, ticks "
-                                      "and dollars."),
+                                      "and dollars. For a wick-tip entry, also write whether the tip ever broke."),
                      dict(upto=4, say="Then reveal the next candles and record the result in R, after example costs. "
                                       "Fifty setups give you a first idea of the win rate. Not proof."),
                  ]),
             dict(id="quiz", chapter="Practice quiz", kind="quiz", fixed=True,
                  questions=[
-                     dict(text="SELL, Stop A trade: entry 24,988, stop 25,005. Where is the 1:1 target?",
-                          options=["24,971", "25,022", "24,980"], answer=0, tag="1:1 SELL"),
+                     dict(text="SELL, Stop B trade: filled at the tip 24,986, stop 25,000. Where is the 1:1 target?",
+                          options=["24,972", "25,014", "24,980"], answer=0, tag="1:1 SELL"),
                      dict(text="With a 1:1 target, what win rate do you need to break even after costs?",
                           options=["Exactly 50%", "More than 50%", "About 33%"], answer=1, tag="BREAK-EVEN"),
                      dict(text="Your BUY hit its stop, exactly as planned. What should you do?",
@@ -472,11 +565,12 @@ LESSONS = {
                                        reveal_upto=25, reveal_phase=4)),
                  ],
                  segs=(
-                     _q(0, "Time for the quiz. Question one. A SELL, Stop A trade. The entry is 24,988 and the stop is "
-                           "25,005. Where is the one to one target? A, 24,971. B, 25,022. Or C, 24,980.",
-                        "The answer is A, 24,971.",
-                        "The risk is 25,005 minus 24,988, which is 17 points. For a SELL, the target is below the "
-                        "entry: 24,988 minus 17 is 24,971.")
+                     _q(0, "Time for the quiz. Question one. A SELL, Stop B trade. The sell stop at the breakout tip "
+                           "filled at 24,986, and the stop is 25,000. Where is the one to one target? A, 24,972. B, "
+                           "25,014. Or C, 24,980.",
+                        "The answer is A, 24,972.",
+                        "The risk is 25,000 minus 24,986, which is 14 points. For a SELL, the target is below the "
+                        "actual entry: 24,986 minus 14 is 24,972.")
                      + _q(1, "Question two. With a one to one target, what win rate do you need to break even after "
                              "costs? A, exactly fifty percent. B, more than fifty percent. Or C, about thirty three "
                              "percent.",
@@ -496,8 +590,8 @@ LESSONS = {
                      show="1:1: reward = risk"),
                 dict(say="For a BUY, the target is the entry plus the risk. For a SELL, the entry minus the risk.",
                      show="BUY: entry + risk.  SELL: entry - risk."),
-                dict(say="Stop A and Stop B trades each measure from their own entry and their own stop.",
-                     show="Each trade type: its own entry, stop, target"),
+                dict(say="Always measure from the actual entry: the close on a strong breakout, the wick tip on a "
+                         "weaker breakout or a Stop B trade.", show="Measure from the actual entry: close or tip"),
                 dict(say="Break-even is fifty percent before costs, and higher after costs, especially with small "
                          "stops.", show="Break-even: 50% before costs, more after"),
                 dict(say="And failed setups are normal. Keep the planned stop, take the loss, and test the method on "
@@ -530,16 +624,16 @@ LESSONS = {
                     "two candle range breakout", "nq futures day trading", "mnq breakout strategy",
                     "trading discipline", "shinobimaster two candle method"],
         hashtags=["#daytrading", "#futurestrading", "#tradingdiscipline", "#priceaction"],
-        summary=("Lesson 6 of the ShinobiMaster Two-Candle Method. You learn what to do when you miss an entry "
-                 "(don't chase, and never take a Stop B trade after the retest candle has closed and moved on), "
-                 "with example numbers that show why chasing breaks the 1:1 plan. Then we go through the main "
-                 "no-trade examples: no green and red pair, a doji, a wick-only break, a body under 50%, a missing "
-                 "retest on a Stop B trade, and news release minutes. Education only, not financial advice."),
+        summary=("Lesson 6 of the ShinobiMaster Two-Candle Method, updated for the new rules. You learn what 'late' "
+                 "means for a close entry (strong breakout) and for a wick-tip stop order (weaker breakout and Stop "
+                 "B), with example numbers that show why chasing breaks the 1:1 plan. Then the no-trade examples: "
+                 "no green and red pair, a doji, a wick-only break, a body under 25% outside, no retest on a Stop B "
+                 "trade, a wick tip that never breaks, and news release minutes. Education only, not financial advice."),
         objectives=["What a missed entry is, and why chasing breaks the plan",
                     "Chasing in numbers: what happens to risk and reward",
-                    "Why a Stop B trade is gone once the retest has moved on",
-                    "No pair, doji, wick-only and under-50% examples",
-                    "No retest on a Stop B trade, and news minutes",
+                    "Late with a wick-tip stop order: what really counts",
+                    "No pair, doji, wick-only and under-25% examples",
+                    "No retest, a tip that never breaks, and news minutes",
                     "A no-trade checklist to use before every trade"],
         scenes=[
             dict(id="intro", chapter="Intro", kind="pattern", heading="You were five minutes late",
@@ -549,8 +643,9 @@ LESSONS = {
                           say="You step away for a coffee. While you're gone, your setup appears. Here's an "
                               "illustrative chart, made-up prices: a green and red pair, with R and S drawn in."),
                      dict(upto=15, phase=2,
-                          say="A strong green candle breaks out above R. The plan was to buy at its close, with "
-                              "Stop A under its low and a one to one target above."),
+                          say="A strong green candle breaks out above R, with most of its body outside and a small "
+                              "wick. So the Stop A plan was to buy at its close, with the stop under its low and a "
+                              "one to one target above."),
                      dict(upto=17, phase=3,
                           say="But you get back two candles later. Price is already far above the planned entry. "
                               "It feels like the trade is leaving without you."),
@@ -564,28 +659,28 @@ LESSONS = {
                      show="Missed entries: the don't-chase rule"),
                 dict(say="We'll put numbers on chasing, so you can see exactly what it does to your risk.",
                      show="Chasing in numbers"),
-                dict(say="Then why a Stop B trade is gone once the retest candle has closed and price moved on.",
-                     show="Stop B: once the retest moves on, it's gone"),
-                dict(say="After that, the no-trade examples: no pair, a doji, a wick-only break, a weak body, a "
-                         "missing retest, and news.", show="Six no-trade examples"),
+                dict(say="Then what late means with a wick-tip stop order, for weaker breakouts and Stop B trades.",
+                     show="Late with a wick-tip stop order"),
+                dict(say="After that, seven no-trade examples, including a body under 25 percent and a wick tip "
+                         "that never breaks.", show="Seven no-trade examples"),
                 dict(say="And to finish, a checklist you can run before every trade, and a short quiz.",
                      show="A no-trade checklist and a quiz"),
             ]),
             dict(id="missed", chapter="What a missed entry is", kind="cards", heading="What is a missed entry?",
                  segs=[
-                     dict(say="Let's define it first.", show=None),
-                     dict(say="In this method, every entry is at a candle's close. For a Stop A trade, the breakout "
-                              "close. For a Stop B trade, the retest close.",
-                          show="Entries are at a candle's close"),
-                     dict(say="A missed entry means that close has come and gone, and you weren't in. Maybe you "
-                              "were away, maybe you hesitated, maybe your platform froze.",
-                          show="Missed entry: that close has passed"),
-                     dict(say="Now price is somewhere else. Your planned entry, stop and target were all built "
-                              "around a price that no longer exists.", show="The plan was built on the old price"),
-                     dict(say="The ShinobiMaster rule is short: don't chase. If price is already far from the "
-                              "planned entry, you skip the trade.", show="The rule: don't chase. Skip it."),
-                     dict(say="It sounds harsh, but the next numbers show why it protects you.",
-                          show="Next: why chasing hurts"),
+                     dict(say="Let's define it first. Under the updated rules, there are two kinds of entry.",
+                          show=None),
+                     dict(say="On a strong breakout, the Stop A entry is the breakout candle's close. One price, at "
+                              "one moment.", show="Strong breakout, Stop A: at the close"),
+                     dict(say="On a weaker breakout, and on every Stop B trade, the entry is a stop order at the "
+                              "breakout candle's wick tip. You're in only when price breaks it.",
+                          show="Weaker breakout or Stop B: stop order at the tip"),
+                     dict(say="So a missed entry means two things. The planned close came and went, or price broke "
+                              "the tip before your order was working.", show="Missed: the close passed, or the tip broke"),
+                     dict(say="Good news about the stop order: once it's placed in time, you don't need to click at "
+                              "the right second. The order waits for you.", show="A stop order waits for you"),
+                     dict(say="Either way, the ShinobiMaster rule is short: don't chase. If price is already far "
+                              "from the planned entry, you skip the trade.", show="The rule: don't chase. Skip it."),
                  ]),
             dict(id="chase", chapter="Chasing in numbers", kind="compare", fixed=True,
                  heading="Chasing a BUY - example numbers",
@@ -596,8 +691,8 @@ LESSONS = {
                        ["Room to target", "17 points (to 25,041)", "5 points (to 25,041)"],
                        ["1 MNQ: risk / room", "$34 / $34", "$58 / $10"]],
                  segs=[
-                     dict(rows=0, say="Let's use the worked BUY from the earlier lessons, with example numbers on "
-                                      "NQ or MNQ."),
+                     dict(rows=0, say="Let's use the worked strong BUY from the earlier lessons, with example "
+                                      "numbers on NQ or MNQ. Strong breakout, so Stop A enters at the close."),
                      dict(rows=1, say="The plan was to buy at the breakout close, 25,024. You arrive late, and "
                                       "price is now 25,036."),
                      dict(rows=3, say="The stop still belongs under the breakout candle, at 25,007. From your late "
@@ -610,41 +705,48 @@ LESSONS = {
                                       "that's a new trade the rules don't allow. Stops come from candles, not from "
                                       "where you happen to be."),
                  ]),
-            dict(id="lateb", chapter="Late on a Stop B trade", kind="pattern",
-                 heading="Late on a Stop B SELL", path=_LATE_B, noise=0.02, dir="bear", marks=_LATE_B_MARKS,
-                 segs=[
-                     dict(upto=12, phase=1,
+            dict(id="lateb", chapter="Late on a Stop B trade", kind="pattern", fixed=True,
+                 heading="Late on a Stop B SELL", path=_LB, noise=0.02, dir="bear", marks=_LB_MARKS,
+                 segs=_agg([
+                     dict(upto=15, phase=1,
                           say="Now a SELL on an illustrative chart, made-up prices. A red and green pair, with R "
                               "and S."),
-                     dict(upto=15, phase=2,
-                          say="A red candle closes below S, with more than half of its body outside. A Stop B "
-                              "trader waits for the retest."),
-                     dict(upto=16, phase=3,
-                          say="The next candle's wick comes back up to S, and it closes below. That close was the "
-                              "Stop B entry."),
-                     dict(upto=18, phase=4,
-                          say="But you weren't there. You arrive after the next two candles, and price has dropped "
-                              "far away from the retest."),
-                     dict(upto=25, phase=5,
-                          say="The rule here is firm: never enter a Stop B trade after the retest candle has "
-                              "closed and moved on. The entry was one close. It's gone. No trade."),
-                 ]),
+                     dict(upto=18, phase=2,
+                          say="A red candle closes below S, with most of its body outside. A Stop B trader marks "
+                              "its wick tip, the low, and waits for the retest."),
+                     dict(upto=21, phase=3,
+                          say="The next candle's wick comes back up to S, and it closes below. Right after that "
+                              "close, the sell stop should go at the breakout tip."),
+                     dict(upto=24, phase=4,
+                          say="But you weren't there, so no order was working. The next candle breaks the tip. A "
+                              "trader with the order in place is now short. You are not."),
+                     dict(upto=27, phase=5,
+                          say="You arrive one candle later, and price is already well below the tip. Selling now "
+                              "would be at market, far from the planned entry, with the same stop above the retest."),
+                     dict(upto=30, phase=6,
+                          say="That's chasing. The risk is bigger and the room to the target is smaller. The tip "
+                              "broke before your order was working, so for you there's no trade."),
+                     dict(upto=30, phase=6,
+                          say="But notice the opposite case. If you arrive after the retest and the tip has not "
+                              "broken yet, you're not late. You can still place the order, unless your own cancel "
+                              "rule says otherwise."),
+                 ])),
             dict(id="farrule", chapter="How far is too far?", kind="cards", heading="How far is too far?", segs=[
                 dict(say="A fair question is: how far from the entry counts as far?", show=None),
                 dict(say="The written ShinobiMaster rules don't give a number of ticks. They say: if price is "
                          "already far from the planned entry, skip.", show="The rules give no tick number"),
-                dict(say="The simplest way to follow it: if you can't enter at the close you planned, you don't "
-                         "enter at all.", show="Simplest: no planned close, no entry"),
+                dict(say="The simplest way to follow it: if you can't get the entry you planned, the close or the "
+                         "wick-tip order, you don't enter at all.", show="Simplest: no planned entry, no trade"),
                 dict(say="Some traders allow a small personal limit, like a couple of ticks of difference. That's "
                          "a personal variant you'd have to test. It is not the ShinobiMaster rule.",
                      show="A tick limit is a variant, not the rule"),
-                dict(say="A small difference from slippage when you enter on time is normal. Arriving a candle or "
-                         "two late is not slippage. It's a different trade.",
-                     show="Slippage on time is normal. Late is not."),
+                dict(say="A stop order can fill a little worse than its price in a fast market. That's slippage, "
+                         "and it's normal. Arriving a candle or two late is not slippage. It's a different trade.",
+                     show="Slippage is normal. Late is not."),
                 dict(say="And remember, there's always another pair, another range and another breakout. Missing one "
                          "trade costs you nothing.", show="Another setup will come"),
             ]),
-            dict(id="list", chapter="No-trade examples", kind="cards", heading="Six no-trade examples", page=7,
+            dict(id="list", chapter="No-trade examples", kind="cards", heading="Seven no-trade examples", page=7,
                  segs=[
                      dict(say="Now the no-trade examples. If any of these is true, there's no trade.", show=None),
                      dict(say="One. There's no back-to-back green and red candle pair, so there's no range.",
@@ -653,12 +755,15 @@ LESSONS = {
                           show="2. A doji in the pair"),
                      dict(say="Three. Only a wick pokes through R or S, but the candle closes back inside.",
                           show="3. A wick-only break"),
-                     dict(say="Four. The breakout candle closes outside, but less than half of its body is "
-                              "outside the range.", show="4. Breakout body under 50% outside"),
+                     dict(say="Four. The breakout candle closes outside, but less than 25 percent of its body is "
+                              "beyond the level.", show="4. Breakout body under 25% outside"),
                      dict(say="Five. You chose a Stop B trade, and the very next candle does not retest the level.",
                           show="5. Stop B trade, but no retest"),
-                     dict(say="And six, a safety habit rather than a written rule: the minutes around a big "
-                              "scheduled news release.", show="6. News release minutes"),
+                     dict(say="Six. Your wick-tip stop order is waiting, on a weaker breakout or a Stop B trade, "
+                              "and price never breaks the tip. No break, no trade.",
+                          show="6. The wick tip never breaks"),
+                     dict(say="And seven, a safety habit rather than a written rule: the minutes around a big "
+                              "scheduled news release.", show="7. News release minutes"),
                  ]),
             dict(id="nopair", chapter="No pair, no range", kind="anatomy", heading="No pair, no range",
                  candles=[dict(o=0.20, h=0.45, l=0.15, c=0.40, name="GREEN"),
@@ -680,25 +785,47 @@ LESSONS = {
                               "still no pair. You simply wait for a real green and red pair."),
                  ]),
             dict(id="weak", chapter="Wick-only, weak bodies", kind="anatomy", fixed=True,
-                 heading="Wick-only and weak breaks",
+                 heading="Wick-only and too-weak breaks",
                  candles=[dict(o=0.25, h=0.55, l=0.20, c=0.50, name="GREEN"),
                           dict(o=0.50, h=0.60, l=0.25, c=0.30, name="RED"),
-                          dict(o=0.30, h=0.775, l=0.25, c=0.55, name="WICK ONLY"),
-                          dict(o=0.55, h=0.70, l=0.50, c=0.625, name="UNDER 50%"), _HIDDEN],
+                          dict(o=0.30, h=0.775, l=0.25, c=0.40, name="WICK ONLY"),
+                          dict(o=0.40, h=0.675, l=0.375, c=0.65, name="UNDER 25%"), _HIDDEN],
                  segs=[
                      dict(upto=2, tags=["1:high", "0:low"],
                           say="Back to our worked range, with example numbers. R is 25,014 and S is 24,998."),
                      dict(upto=3, tags=["2:high", "2:close"],
-                          say="This green candle's wick reaches 25,021, well above R. But it closes at 25,012, back "
+                          say="This green candle's wick reaches 25,021, well above R. But it closes at 25,006, back "
                               "inside the range. A wick poking through R is not a breakout. No trade."),
                      dict(upto=4, tags=["3:open", "3:close"],
-                          say="The next candle opens at 25,012 and closes at 25,015, above R. But its body is only 3 "
-                              "points, and just 1 point is above R. That's 33 percent."),
+                          say="The next candle opens at 25,006 and closes at 25,016, above R. Its body is 10 "
+                              "points, but only 2 points are above R. That's 20 percent."),
+                     dict(upto=4, tags=["3:body"],
+                          say="The updated rule needs at least 25 percent of the body beyond the level. 20 percent "
+                              "is under that, so this is not a breakout at all. No trade, for Stop A and Stop B."),
                      dict(upto=4, tags=["3:open", "3:close"],
-                          say="The rule needs at least half of the body outside the range. 33 percent is not "
-                              "enough, so this is not a valid breakout either. Closing outside isn't the whole "
-                              "test."),
+                          say="Compare a body with 4 of its 12 points above R. That's 33 percent: enough for a "
+                              "weaker breakout, with the entry at the wick tip. Closing outside isn't the whole test."),
                  ]),
+            dict(id="tipnever", chapter="The tip never breaks", kind="pattern", fixed=True,
+                 heading="No break = no trade", path=_TN, noise=0.02, marks=_TN_MARKS,
+                 segs=_agg([
+                     dict(upto=15, phase=1,
+                          say="Now a new no-trade case, on an illustrative chart with the example numbers. The same "
+                              "pair, with R at 25,014 and S at 24,998."),
+                     dict(upto=18, phase=2,
+                          say="A green candle opens at 25,006 and closes at 25,018, with a high of 25,020. Only 4 of "
+                              "its 12 points are above R, 33 percent. A weaker breakout."),
+                     dict(upto=18, phase=3,
+                          say="So Stop A does not buy the close. A buy stop goes at the wick tip, 25,020. A Stop B "
+                              "trader would use the same tip after a retest."),
+                     dict(upto=30, phase=4,
+                          say="The next candles never trade above 25,020. Price drifts back into the range. The "
+                              "order never fills, so there is no trade, and no loss either."),
+                     dict(upto=30, phase=4,
+                          say="The owner has not set a time limit for an unfilled order. No break, no trade. Many "
+                              "traders cancel it if price closes back inside the range first. Decide your own cancel "
+                              "rule before the trade, and test it."),
+                 ])),
             dict(id="noretest", chapter="No retest, no Stop B", kind="pattern",
                  heading="No retest = no Stop B trade", path=_BUY_A, noise=0.02, dir="bear",
                  marks=_NO_RETEST_MARKS,
@@ -738,38 +865,41 @@ LESSONS = {
             ]),
             dict(id="tradeskip", chapter="Trade or skip?", kind="compare", heading="Trade or skip?", fixed=True,
                  cols=["Situation", "Stop A trader", "Stop B trader"],
-                 rows=[["Valid breakout", "Trade at the close", "Wait for the retest"],
-                       ["Retest that holds", "Already in, keep Stop A", "Trade at its close"],
+                 rows=[["Strong breakout", "Enter at the close", "Wait for the retest"],
+                       ["Weaker breakout", "Stop order at the wick tip", "Wait for the retest"],
+                       ["Retest, closes back", "Keep the plan, no switching", "Stop order at the breakout tip"],
                        ["No retest", "Stay in with Stop A", "No trade"],
-                       ["Two candles late", "Skip, don't chase", "Skip, don't chase"],
-                       ["Body under 50%", "No trade", "No trade"],
-                       ["Big release soon", "Stand aside (habit)", "Stand aside (habit)"]],
+                       ["Tip never breaks", "No trade (weaker breakout)", "No trade"],
+                       ["Tip broke, no order yet", "Skip, don't chase", "Skip, don't chase"]],
                  segs=[
                      dict(rows=0, say="Let's put it together. Here's what each trade type does in common "
                                       "situations."),
-                     dict(rows=1, say="A valid breakout, and you're on time. The Stop A trader enters at the close. "
+                     dict(rows=1, say="A strong breakout, and you're on time. The Stop A trader enters at the close. "
                                       "The Stop B trader waits."),
-                     dict(rows=2, say="The next candle retests and closes back on the breakout side, the safer "
-                                      "version we teach. The Stop A trader is already in. The Stop B trader enters "
-                                      "at that close."),
-                     dict(rows=3, say="If the next candle doesn't retest, the Stop A trader stays in, and the Stop B "
-                                      "trader has no trade."),
-                     dict(rows=4, say="If you arrive late, both skip. No chasing."),
-                     dict(rows=6, say="A weak breakout body means no trade for anyone. And around big news, both "
-                                      "stand aside, as a habit rather than a written rule."),
+                     dict(rows=2, say="A weaker breakout. The Stop A trader places a stop order at the wick tip. The "
+                                      "Stop B trader still waits for the retest."),
+                     dict(rows=3, say="The next candle retests and closes back on the breakout side, the safer "
+                                      "version we teach. Now the Stop B trader places a stop order at the breakout "
+                                      "tip."),
+                     dict(rows=4, say="If the next candle doesn't retest, the Stop A trader stays with the Stop A "
+                                      "plan, and the Stop B trader has no trade."),
+                     dict(rows=5, say="If a wick-tip order never fills, there's no trade for either."),
+                     dict(rows=6, say="And if the tip broke before your order was working, both skip. No chasing. "
+                                      "A body under 25 percent, or big news coming, means no trade for anyone."),
                  ]),
             dict(id="checklist", chapter="Before you click", kind="flow", heading="Before you click",
-                 nodes=[("Pair?", "Green + red, no doji"), ("Breakout?", "Body 50%+ outside"),
-                        ("Type?", "Stop A or B chosen"), ("On time?", "At the planned close"),
+                 nodes=[("Pair?", "Green + red, no doji"), ("Breakout?", "25%+ body outside"),
+                        ("Entry?", "Close or wick tip"), ("On time?", "Tip not yet broken"),
                         ("News?", "Calendar checked")],
                  segs=[
                      dict(upto=0, say="Here's a checklist to run before every trade. Is there a real pair, one green "
                                       "and one red, with no doji?"),
-                     dict(upto=1, say="Is the breakout valid, with at least half of the body outside, not just a "
-                                      "wick?"),
-                     dict(upto=2, say="Did you choose Stop A or Stop B before the trade? And for Stop B, did the very "
-                                      "next candle retest?"),
-                     dict(upto=3, say="Are you on time, at the planned close? If not, skip."),
+                     dict(upto=1, say="Is the breakout valid, with at least 25 percent of the body outside, not just "
+                                      "a wick? And is it strong or weaker?"),
+                     dict(upto=2, say="Did you choose Stop A or Stop B before the trade, and do you know the entry? "
+                                      "The close on a strong Stop A, or a stop order at the wick tip."),
+                     dict(upto=3, say="Are you on time? For a close entry, at that close. For a stop order, before "
+                                      "price breaks the tip. If not, skip."),
                      dict(upto=4, say="And is the calendar clear? If any answer is no, there is no trade. A skipped "
                                       "trade costs nothing."),
                  ]),
@@ -779,58 +909,62 @@ LESSONS = {
                          "right.", show="Hide the future candles"),
                 dict(say="Step forward one candle at a time. Each time a green and red pair forms, ask: is this a "
                          "real pair?", show="Step forward one candle at a time"),
-                dict(say="When a candle closes outside, work out the body percentage before you look further.",
-                     show="Check the body percentage every time"),
-                dict(say="Write trade or skip, with one word for the reason. Count your skips as well as your "
-                         "trades.", show="Log trade or skip, and why"),
+                dict(say="When a candle closes outside, work out the body percentage and the wick before you look "
+                         "further. Under 25, strong, or weaker?", show="Body %: under 25, strong, or weaker?"),
+                dict(say="Write trade or skip, with one word for the reason. For a wick-tip order, also note whether "
+                         "the tip ever broke. Count your skips as well as your trades.",
+                     show="Log trade or skip, and why"),
                 dict(say="This method has not been independently backtested, so this practice is how you start to "
                          "learn whether it suits you. Use a demo account before any real money.",
                      show="Not backtested. Practise first, then demo."),
             ]),
             dict(id="quiz", chapter="Practice quiz", kind="quiz", fixed=True,
                  questions=[
-                     dict(text="You planned a Stop A BUY but arrive two candles late, far above the entry. What now?",
+                     dict(text="Strong breakout, Stop A BUY planned. You arrive two candles late, far above the entry. "
+                               "What now?",
                           options=["Buy now with the same stop", "Skip the trade",
                                    "Buy now and move the stop up"], answer=1,
                           pattern=dict(path=_LATE_A, noise=0.02, marks=_LATE_A_MARKS, upto=17, phase=3,
                                        reveal_upto=17, reveal_phase=4)),
-                     dict(text="R is 25,014. A green candle opens at 25,008 and closes at 25,018. Valid breakout?",
-                          options=["Yes, it closed above R", "No, only 40% of the body is above R",
-                                   "Yes, if the next candle is green"], answer=1, tag="50% RULE"),
-                     dict(text="Stop B trade: the retest candle closed two candles ago and price moved on. Your move?",
-                          options=["Enter now", "No trade", "Switch to a Stop A trade"], answer=1,
-                          tag="STOP B"),
+                     dict(text="R is 25,014. A green candle opens at 25,004 and closes at 25,016. Valid breakout?",
+                          options=["Yes, it closed above R", "No, only about 17% of the body is above R",
+                                   "Yes, if the next candle is green"], answer=1, tag="25% RULE"),
+                     dict(text="Stop B: the retest closed two candles ago, but the breakout tip has NOT broken yet. "
+                               "Too late?",
+                          options=["Yes, the trade is gone", "No, you can still place the stop order at the tip",
+                                   "Enter at market right now"], answer=1, tag="STOP B"),
                  ],
                  segs=(
-                     _q(0, "Quiz time. Question one. You planned a Stop A BUY, but you arrive two candles late, and "
-                           "price is far above the planned entry. What now? A, buy now with the same stop. B, skip "
+                     _q(0, "Quiz time. Question one. A strong breakout, and you planned a Stop A BUY at its close. "
+                           "But you arrive two candles late, and price is far above the planned entry. What now? A, buy now with the same stop. B, skip "
                            "the trade. Or C, buy now and move the stop up.",
                         "The answer is B. Skip it.",
                         "With the same stop, the risk is much bigger and the room to the target is tiny. Moving the "
                         "stop makes a new trade the rules don't allow. Don't chase.")
-                     + _q(1, "Question two. R is 25,014. A green candle opens at 25,008 and closes at 25,018. Is it a "
-                             "valid breakout? A, yes, it closed above R. B, no, only 40 percent of the body is above "
-                             "R. Or C, yes, if the next candle is green.",
+                     + _q(1, "Question two. R is 25,014. A green candle opens at 25,004 and closes at 25,016. Is it a "
+                             "valid breakout? A, yes, it closed above R. B, no, only about 17 percent of the body is "
+                             "above R. Or C, yes, if the next candle is green.",
                           "The answer is B.",
-                          "The body is 10 points, from 25,008 to 25,018. Only 4 points are above R. That's 40 "
-                          "percent, and the rule needs at least 50.")
-                     + _q(2, "Question three. You chose a Stop B trade. The retest candle closed two candles ago, and "
-                             "price has moved on. What's your move? A, enter now. B, no trade. Or C, switch to a "
-                             "Stop A trade.",
-                          "The answer is B, no trade.",
-                          "A Stop B entry is only at the retest candle's close. Once that close has passed, the "
-                          "trade is gone. And you never switch trade types.")
+                          "The body is 12 points, from 25,004 to 25,016. Only 2 points are above R. That's about 17 "
+                          "percent, and the rule needs at least 25. So there's no trade.")
+                     + _q(2, "Question three. You chose a Stop B trade. The retest candle closed two candles ago, but "
+                             "price has not broken the breakout tip yet. Are you too late? A, yes, the trade is gone. "
+                             "B, no, you can still place the stop order at the tip. Or C, enter at market right now.",
+                          "The answer is B.",
+                          "The Stop B entry is a stop order at the breakout tip, and the owner set no time limit. "
+                          "Until the tip breaks, you're not late. Just follow the cancel rule you decided before "
+                          "the trade, and never enter at market.")
                  )),
             dict(id="summary", chapter="Summary", kind="cards", heading="Summary", segs=[
                 dict(say="Let's sum up.", show=None),
-                dict(say="Every entry is at one candle's close. Miss it, and the trade is gone.",
-                     show="Missed the close? The trade is gone."),
+                dict(say="A strong Stop A entry is the breakout close. Miss that close, and the trade is gone.",
+                     show="Strong Stop A: missed the close? It's gone."),
+                dict(say="A wick-tip stop order is only late if the tip broke before your order was working.",
+                     show="Stop order: late only if the tip already broke"),
                 dict(say="Don't chase. A late entry makes the risk bigger and the reward smaller.",
                      show="Don't chase: bigger risk, smaller reward"),
-                dict(say="Never enter a Stop B trade after the retest candle has closed and moved on.",
-                     show="Stop B: never after the retest moved on"),
-                dict(say="No pair, a doji, a wick-only break, a body under half, or no retest: no trade.",
-                     show="No pair, doji, wick, weak body, no retest"),
+                dict(say="No pair, a doji, a wick-only break, a body under 25 percent, no retest, or a tip that "
+                         "never breaks: no trade.", show="No pair, doji, wick, under 25%, no retest, no break"),
                 dict(say="And check the news calendar. Skipping a trade costs nothing.",
                      show="Check the calendar. Skipping is free."),
             ]),
@@ -861,7 +995,8 @@ LESSONS = {
                     "repainting indicator", "look ahead bias", "closed bar", "two candle range breakout",
                     "shinobimaster two candle method"],
         hashtags=["#daytrading", "#futurestrading", "#vwap", "#priceaction"],
-        summary=("Lesson 7, the last lesson of the ShinobiMaster Two-Candle Method series. EMA and VWAP filters "
+        summary=("Lesson 7, the last lesson of the ShinobiMaster Two-Candle Method series (updated rules). EMA and "
+                 "VWAP filters "
                  "and a higher-timeframe trend filter are optional add-ons, not part of the owner's core rules. "
                  "You see how a simple EMA or VWAP filter works on a BUY and a SELL, why a 1-hour filter must use "
                  "the last CLOSED 1-hour candle, and how unclosed bars repaint and create look-ahead in testing. "
@@ -901,8 +1036,9 @@ LESSONS = {
                      show="Testing fairly, and a series recap"),
             ]),
             dict(id="core", chapter="Core rules vs add-ons", kind="compare", heading="Core rules vs add-ons",
+                 fixed=True,
                  cols=["", "Core rules", "Optional filters"],
-                 rows=[["What", "Pair, R and S, 50% breakout, Stop A or B", "EMA, VWAP, 1-hour trend"],
+                 rows=[["What", "Pair, R and S, 25% breakout, Stop A or B", "EMA, VWAP, 1-hour trend"],
                        ["Who decided", "The channel owner", "You, after your own testing"],
                        ["Required?", "Yes, every trade", "No, an add-on to test"],
                        ["Target", "1:1", "Still 1:1, filters don't change it"],
@@ -910,13 +1046,15 @@ LESSONS = {
                  segs=[
                      dict(rows=0, say="Let's draw a clear line first."),
                      dict(rows=1, say="The core rules are what you've learned in this series: the pair, R and S, the "
-                                      "fifty percent breakout, and Stop A or Stop B."),
+                                      "breakout with at least 25 percent of the body outside, strong or weaker, and "
+                                      "Stop A or Stop B."),
                      dict(rows=2, say="Those come from the channel owner. EMA, VWAP and higher-timeframe filters do "
                                       "not. They're not part of the owner's core rules."),
                      dict(rows=3, say="So a filter is never required. It's an optional add-on that some traders test, "
                                       "and keep only if their own records support it."),
-                     dict(rows=5, say="A filter never changes the entry, the stop or the one to one target. It only "
-                                      "does one thing: it removes some trades."),
+                     dict(rows=5, say="A filter never changes the entry, the stop or the one to one target. The close "
+                                      "or the wick tip stays the same. A filter only does one thing: it removes some "
+                                      "trades."),
                  ]),
             dict(id="brief", chapter="EMA and VWAP in brief", kind="cards", heading="EMA and VWAP in brief",
                  segs=[
@@ -943,11 +1081,11 @@ LESSONS = {
                               "a rising EMA. The chart is illustrative, with a drawn EMA-style line."),
                      dict(upto=15, phase=2,
                           say="A green and red pair forms, and a green candle breaks out above R with most of its "
-                              "body outside. The core rules say this is a valid BUY."),
+                              "body outside and a small wick. The core rules say this is a valid, strong BUY."),
                      dict(upto=15, phase=3,
                           say="Now the filter check, at the breakout close. Price is above the line, and the line "
-                              "is rising. So the filter agrees. The trade goes ahead, with the normal Stop A or "
-                              "Stop B and the one to one target."),
+                              "is rising. So the filter agrees. The trade goes ahead exactly as the core rules say: "
+                              "Stop A at the close, or Stop B after a retest, with the one to one target."),
                      dict(upto=25, phase=3,
                           say="Here it worked out. But one chart proves nothing. A filter is only worth keeping if "
                               "it helps across many trades."),
@@ -975,11 +1113,12 @@ LESSONS = {
                           say="A VWAP filter works the same way. An example rule: only take BUYs above VWAP, and "
                               "only take SELLs below it. Here's an illustrative chart with a drawn VWAP-style line."),
                      dict(upto=15, phase=2,
-                          say="A red candle breaks out below S, with more than half of its body outside. Price is "
-                              "below the VWAP-style line, so the filter allows the SELL."),
+                          say="A red candle breaks out below S, with most of its body outside and a small lower "
+                              "wick. A strong SELL. Price is below the VWAP-style line, so the filter allows it."),
                      dict(upto=15, phase=3,
-                          say="The trade is planned with the normal rules: a Stop A trade, entry at the close, stop "
-                              "above the breakout high, and a one to one target below."),
+                          say="The trade is planned with the normal rules. On a strong breakout, a Stop A trade "
+                              "enters at the close, with the stop above the breakout high and a one to one target "
+                              "below."),
                      dict(upto=25, phase=3,
                           say="Here price reaches the target. Remember that the VWAP line moves during the "
                               "session, so you read it at the breakout close, not later."),
@@ -995,7 +1134,9 @@ LESSONS = {
                                       "Both checks are read at the breakout candle's close."),
                      dict(rows=1, say="Price above VWAP, and the EMA rising: BUYs are allowed, SELLs are skipped."),
                      dict(rows=2, say="Price below VWAP, and the EMA falling: SELLs are allowed, BUYs are skipped."),
-                     dict(rows=4, say="When the two disagree, this rule skips both directions."),
+                     dict(rows=4, say="When the two disagree, this rule skips both directions. On a weaker breakout "
+                                      "or a Stop B trade, you still read the filter at the breakout close, and only "
+                                      "place the wick-tip order if it passes."),
                      dict(rows=4, say="That's stricter, so you'll take fewer trades. Whether fewer trades means "
                                       "better results is exactly what you'd have to test. Again, this combo is not "
                                       "part of the ShinobiMaster core rules."),
@@ -1106,7 +1247,7 @@ LESSONS = {
                            "rules? A, yes, every trade needs them. B, no, they are optional add-ons to test. Or C, "
                            "only for SELL trades.",
                         "The answer is B.",
-                        "The core rules are the pair, R and S, the fifty percent breakout, Stop A or Stop B, and the "
+                        "The core rules are the pair, R and S, the 25 percent breakout, Stop A or Stop B, and the "
                         "one to one target. Filters are optional extras you would test yourself.")
                      + _q(1, "Question two. Your fifteen-minute breakout closes at 10:30. Which one-hour candle should "
                              "a closed-bar filter use? A, 10:00 to 11:00. B, 9:00 to 10:00. Or C, 11:00 to 12:00.",
@@ -1134,6 +1275,7 @@ LESSONS = {
                      show="One filter at a time, tested fairly"),
             ]),
             dict(id="recap", chapter="Series recap", kind="cards", heading="The whole method in one minute",
+                 fixed=True,
                  segs=[
                      dict(say="And since this is the last lesson of the series, here's the whole ShinobiMaster "
                               "Two-Candle Method in one minute.", show=None),
@@ -1141,13 +1283,17 @@ LESSONS = {
                               "either order.", show="1. A green + red pair, back to back"),
                      dict(say="R is the highest wick of the two, and S is the lowest wick. The levels are frozen.",
                           show="2. R = highest wick, S = lowest wick"),
-                     dict(say="A breakout candle must close outside with at least half of its body beyond R or S. "
-                              "A wick alone doesn't count.", show="3. Breakout: 50%+ of the body outside"),
-                     dict(say="Pick Stop A or Stop B before the trade, and never switch. Target one to one, and "
-                              "never move the stop.", show="4. Stop A or B, 1:1 target, stop never moves"),
+                     dict(say="A breakout candle must close outside with at least 25 percent of its body beyond R "
+                              "or S. A wick alone doesn't count.", show="3. Breakout: 25%+ of the body outside"),
+                     dict(say="Strong breakout, Stop A buys or sells the close. Weaker breakout, or any Stop B trade "
+                              "after the retest: a stop order at the breakout wick tip. No break, no trade.",
+                          show="4. Strong: the close. Weaker or Stop B: the tip"),
+                     dict(say="Pick Stop A or Stop B before the trade, and never switch. Target one to one from the "
+                              "actual entry, remembering stop orders can slip, and never move the stop.",
+                          show="5. A or B, 1:1 from the actual entry"),
                      dict(say="Late, unclear, or news coming? Skip it. And remember, this method hasn't been "
                               "independently backtested. Test it on past charts first.",
-                          show="5. When in doubt, no trade. Test it first."),
+                          show="6. When in doubt, no trade. Test it first."),
                  ]),
             dict(id="next", chapter="What's next", kind="cards", heading="What's next", segs=[
                 dict(say="That's the end of the ShinobiMaster Two-Candle Method series. Your next step: practise it "
