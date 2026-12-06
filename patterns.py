@@ -173,6 +173,42 @@ def build(scene, seed):
                 close[x] = ys[x] + r.uniform(0.012, 0.045)
         else:
             close[x] = np.clip(close[x] + r.uniform(-noise, noise), lo_b[x] + 0.004, hi_b[x] - 0.004)
+    run_ = scene.get("_run")                            # the final run into the target (see shorten_runs):
+    if run_ and 0 <= run_[0] < run_[1] < n:             # trade-colour candles, plus 1-2 small ones against it
+        xa, xb = int(run_[0]), int(run_[1])
+        sg = 1.0 if close[xb] > close[xa] else -1.0
+        mix = {int(x) for x in scene.get("_mix", []) if xa < int(x) < xb}
+        if (xa + 1) in mix:                             # room for a small candle the other way right away
+            close[xa] = close[xa] + sg * 0.02
+        ya_ = ys.get(xa, lo_b[xa] if sg > 0 else hi_b[xa])          # the run's start and end levels
+        yb_ = ys.get(xb, close[xb])
+        band_lo, band_hi = min(ya_, yb_) + 0.004, max(ya_, yb_) - 0.004
+        for x in range(xa + 1, xb):
+            if x in ys:
+                continue
+            lo, hi = lo_b[x] + 0.004, hi_b[x] - 0.004
+            if x in mix:                                 # a pullback candle may use the whole run's range,
+                lo, hi = min(lo, band_lo), max(hi, band_hi)   # never past where the run started
+                lo, hi = max(lo, band_lo), min(hi, band_hi)
+            left = xb - x + 1
+            step = (close[xb] - close[x - 1]) / left
+            if x in mix:
+                c = close[x - 1] - sg * max(0.008, abs(step) * r.uniform(0.25, 0.45))
+            else:
+                c = close[x - 1] + step * r.uniform(0.8, 1.2)
+                if sg * (c - close[x - 1]) < 0.006:
+                    c = close[x - 1] + sg * max(0.006, abs(step))
+            close[x] = float(np.clip(c, lo, hi))
+        if sg * (close[xb] - close[xb - 1]) < 0.006:                            # the last candle = trade colour
+            if (xb - 1) not in ys:
+                close[xb - 1] = float(np.clip(close[xb] - sg * 0.02, lo_b[xb - 1] + 0.004, hi_b[xb - 1] - 0.004))
+            else:
+                c = close[xb - 1] + sg * 0.01
+                if kind.get(xb) == "trough":
+                    c = max(c, ys[xb] + 0.002)
+                elif kind.get(xb) == "peak":
+                    c = min(c, ys[xb] - 0.002)
+                close[xb] = c
     opn = np.empty(n)
     opn[0] = close[0] - r.uniform(-0.03, 0.03)
     for x in range(1, n):
@@ -521,18 +557,39 @@ def _callout(ax, xy, xyt, text, c, left=False):
 
 
 # ------------------------------------------------------------------ owner's rule (Dec 6, 2026)
-# The final run into the target takes only 1-3 candles in every video. Lesson charts were written with
-# longer runs, so that last leg is shortened here before the chart is drawn. Pullbacks, retests and every
-# other part of the chart stay exactly as written.
-# A chart is left as it is when shortening could make it wrong: a label points at a candle inside the run,
-# the narration counts candles, or the chart has more than one entry or target.
+# The final run into the target takes 2-5 candles in every video, mostly the trade's colour with 1-2 small
+# candles the other way (buyers AND sellers). Lesson charts were written with other run lengths, so that
+# last leg is resized here before the chart is drawn. Pullbacks, retests and every other part of the chart
+# stay exactly as written.
+# A run is not resized when that could make the chart wrong: a label points at a candle inside the run or
+# the narration counts candles. Colours are not mixed when the narration talks about candle colours there.
 _COUNT_WORDS = re.compile(r"\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(more\s+)?candles?\b|"
                           r"\bcandle\s+\d+", re.I)
+_COLOUR_WORDS = re.compile(r"\b(green|red|bullish candles?|bearish candles?|white soldiers|black crows)\b", re.I)
 _XKEYS = ("at", "x", "x0", "x1")
+RUN_MIN, RUN_MAX = 2, 5
+
+
+def _run_plan(r, n):
+    """Same as make_short.run_plan: 0-based run candles that go against the trade."""
+    if n < 2:
+        return set()
+    if n == 2:
+        return {0}
+    k = 1 if n == 3 else int(r.integers(1, 3))
+    out = set()
+    for s_ in r.permutation(list(range(1, n - 1))):
+        s_ = int(s_)
+        if len(out) >= k:
+            break
+        if s_ - 1 not in out and s_ + 1 not in out:
+            out.add(s_)
+    return out
 
 
 def shorten_runs(scene, seed, report=None):
-    """Returns a copy of `scene` whose entry -> target run is 1-3 candles (or the scene unchanged)."""
+    """Returns a copy of `scene` whose final entry -> target run is 2-5 candles with mixed colours
+    (or the scene unchanged when it has no trade). The name is kept for the callers in make_long.py."""
     def why(msg):
         if report is not None:
             report.append(msg)
@@ -562,28 +619,32 @@ def shorten_runs(scene, seed, report=None):
         return why("no target hit")
     hit, tg = best
     xw = pts[hit][0]
-    # Only the LAST leg into the target is shortened: every pullback / retest the lesson shows before it stays.
+    # Only the LAST leg into the target changes: every pullback / retest the lesson shows before it stays.
     # The leg starts at the last waypoint before the target (or at the entry candle if that is later).
-    xe = max(xe, pts[hit - 1][0])
+    # The run starts at the last turning point: legs that keep going the same way are one run.
+    j = hit - 1
+    sgn = 1.0 if pts[hit][1] > pts[j][1] else -1.0
+    while j - 1 >= 0 and pts[j - 1][0] >= xe and sgn * (pts[j][1] - pts[j - 1][1]) > 0:
+        j -= 1
+    xe = max(xe, pts[j][0])
     run = xw - xe
-    if run <= 3:
-        return why("already short")
-    for m in marks:
-        if m is e or m is tg:
-            continue
-        if m.get("kind") in ("text", "measure", "zone"):  # labels and price zones just move along with the run
-            continue
-        if m.get("kind") == "seg":                       # trend / indicator lines shorten with the run
-            continue
-        for k in _XKEYS:
-            v = m.get(k)
-            if isinstance(v, (int, float)) and not isinstance(v, bool) and xe < float(v) < xw:
-                return why("skip: a label points inside the run")
-    for sg in scene.get("segs", []):
-        u = sg.get("upto")
-        if u is not None and xe < int(u) <= xw + 2 and _COUNT_WORDS.search(sg.get("say", "")):
-            return why("skip: narration counts candles")
-    m_new = int(np.random.default_rng(int(seed) + 7).integers(1, 4))
+    rng_ = np.random.default_rng(int(seed) + 7)
+    resize = not RUN_MIN <= run <= RUN_MAX
+    if resize:
+        for m in marks:
+            if m is e or m is tg:
+                continue
+            if m.get("kind") in ("text", "measure", "zone", "seg"):  # these move along with the run
+                continue
+            for k in _XKEYS:
+                v = m.get(k)
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and xe < float(v) < xw:
+                    return why("skip: a label points inside the run")
+        for sg in scene.get("segs", []):
+            u = sg.get("upto")
+            if u is not None and xe < int(u) <= xw + 2 and _COUNT_WORDS.search(sg.get("say", "")):
+                return why("skip: narration counts candles")
+    m_new = int(rng_.integers(RUN_MIN, RUN_MAX + 1)) if resize else run
     delta = run - m_new
 
     def mx(v):
@@ -595,38 +656,60 @@ def shorten_runs(scene, seed, report=None):
         return v
 
     out = json.loads(json.dumps(scene))
-    joints = {(round(float(o["x0"]), 6), round(float(o["y0"]), 6))   # where one line piece starts the next
-              for o in marks if o.get("kind") == "seg"}
-    new_path = []
-    for p_raw, (x, y, g) in zip(scene["path"], pts):
-        if xe < x < xw:
-            continue                                    # the slow middle of the run goes
-        q = list(p_raw)
-        q[0] = int(round(mx(x)))
-        new_path.append(q)
-    out["path"] = new_path
-    for m in out.get("marks", []):
-        if m.get("kind") == "seg" and float(m["x0"]) <= xe < float(m["x1"]) and \
-                (round(float(m["x1"]), 6), round(float(m["y1"]), 6)) not in joints:
-            x0, y0, x1, y1 = (float(m[k]) for k in ("x0", "y0", "x1", "y1"))
-            nx1 = mx(x1)                                # a line from before the run: same slope, ends sooner
-            m["y1"] = y0 + (y1 - y0) * (nx1 - x0) / (x1 - x0) if x1 != x0 else y1
-            m["x1"] = nx1
-            continue
-        if m.get("kind") == "seg":                      # pieces of an indicator line move with the candles
-            m["x0"], m["x1"] = mx(m["x0"]), mx(m["x1"])
-            continue
-        for k in _XKEYS:
-            v = m.get(k)
-            if isinstance(v, (int, float)) and not isinstance(v, bool):
-                m[k] = type(v)(round(mx(v))) if isinstance(v, int) else mx(v)
-    for sg in out.get("segs", []):
-        u = sg.get("upto")
-        if u is not None:
-            u = int(u)
-            sg["upto"] = u if u <= xe else (u - delta if u >= xw else xe + max(1, int(round((u - xe) * m_new / run))))
-    if out.get("vol"):
-        out["vol"] = [[int(round(mx(x))), mult] for x, mult in out["vol"] if not (xe < x < xw)]
+    if resize:
+        joints = {(round(float(o["x0"]), 6), round(float(o["y0"]), 6))   # where one line piece starts the next
+                  for o in marks if o.get("kind") == "seg"}
+        new_path = []
+        for p_raw, (x, y, g) in zip(scene["path"], pts):
+            if xe < x < xw:
+                continue                                # the middle of the run is redrawn
+            q = list(p_raw)
+            q[0] = int(round(mx(x)))
+            new_path.append(q)
+        out["path"] = new_path
+        for m in out.get("marks", []):
+            if m.get("kind") == "seg" and float(m["x0"]) <= xe < float(m["x1"]) and \
+                    (round(float(m["x1"]), 6), round(float(m["y1"]), 6)) not in joints:
+                x0, y0, x1, y1 = (float(m[k]) for k in ("x0", "y0", "x1", "y1"))
+                nx1 = mx(x1)                            # a line from before the run: same slope, new end
+                m["y1"] = y0 + (y1 - y0) * (nx1 - x0) / (x1 - x0) if x1 != x0 else y1
+                m["x1"] = nx1
+                continue
+            if m.get("kind") == "seg":                  # pieces of an indicator line move with the candles
+                m["x0"], m["x1"] = mx(m["x0"]), mx(m["x1"])
+                continue
+            for k in _XKEYS:
+                v = m.get(k)
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    m[k] = type(v)(round(mx(v))) if isinstance(v, int) else mx(v)
+        for sg in out.get("segs", []):
+            u = sg.get("upto")
+            if u is not None:
+                u = int(u)
+                sg["upto"] = u if u <= xe else (u - delta if u >= xw else
+                                                xe + max(1, int(round((u - xe) * m_new / run))))
+        if out.get("vol"):
+            out["vol"] = [[int(round(mx(x))), mult] for x, mult in out["vol"] if not (xe < x < xw)]
+    # buyers AND sellers: 1-2 small candles the other way inside the run (never the last one)
+    talk = " ".join(sg.get("say", "") for sg in scene.get("segs", [])
+                    if sg.get("upto") is not None and xe < int(sg["upto"]) <= xw + 2)
+    mixed = not _COLOUR_WORDS.search(talk)
+    out["_run"] = [xe, xe + m_new]                     # the run candles follow the trade (see build)
+    if mixed:
+        way = {int(q[0]) for q in out["path"]}          # exact waypoint candles never change colour
+        free = [x for x in range(xe + 1, xe + m_new) if x not in way]
+        want = len(_run_plan(rng_, m_new))
+        pick = []
+        for x in rng_.permutation(free):
+            x = int(x)
+            if len(pick) >= want:
+                break
+            if x - 1 not in pick and x + 1 not in pick:
+                pick.append(x)
+        if not pick and m_new == 2 and free:
+            pick = free[:1]
+        out["_mix"] = sorted(pick)
     if report is not None:
-        report.append("shortened %d -> %d candles" % (run, m_new))
+        report.append(("resized %d -> %d candles" % (run, m_new) if resize else "kept %d candles" % run) +
+                      (", colours mixed" if mixed else ", colours not mixed (narration names colours)"))
     return out

@@ -103,6 +103,31 @@ def fill(text, d):
 
 
 # ===================================================================== charts
+def run_plan(r, n):
+    """Owner's rule (Dec 6, 2026): a run into the target is 2-5 candles, mostly the trade's colour, with
+    1-2 small candles the other way (buyers AND sellers). Returns the 0-based candles that go against
+    the trade: never the last candle (it reaches the target), never two in a row."""
+    if n < 2:
+        return set()
+    if n == 2:
+        return {0}
+    k = 1 if n == 3 else int(r.integers(1, 3))
+    slots = list(range(1, n - 1))
+    out = set()
+    for s_ in r.permutation(slots):
+        s_ = int(s_)
+        if len(out) >= k:
+            break
+        if s_ - 1 not in out and s_ + 1 not in out:
+            out.add(s_)
+    return out
+
+
+def run_length(r):
+    """2-5 candles from the entry into the target (owner's rule, Dec 6, 2026)."""
+    return int(r.integers(2, 6))
+
+
 class Chart:
     """Builds candles + drawing instructions, always in the BULLISH orientation.
     Bearish versions are made by mirroring everything."""
@@ -134,12 +159,16 @@ class Chart:
         self.p = c
         return len(self.C) - 1
 
-    def walk(self, target, n, noise=0.06, cap_hi=None, cap_lo=None, last_h=None, last_l=None):
+    def walk(self, target, n, noise=0.06, cap_hi=None, cap_lo=None, last_h=None, last_l=None, against=()):
+        """against = candle numbers (1..n-1) that close a little the other way (a small pullback candle)."""
         start, idx = self.p, None
+        step = (target - start) / max(n, 1)
         for k in range(1, n + 1):
             c = start + (target - start) * k / n
             if k < n:
                 c += self.u(-noise, noise)
+            if k in against and k < n:
+                c = self.p - np.sign(step) * abs(step) * self.r.uniform(0.2, 0.4)
             ch = cap_hi(self.i) if callable(cap_hi) else cap_hi
             cl = cap_lo(self.i) if callable(cap_lo) else cap_lo
             if ch is not None:
@@ -178,14 +207,24 @@ class Chart:
             self.op("text", 6, x=self.i + 1.5, ty=low - 0.3 * self.s, text="STOPPED OUT", color=STOP_C)
         else:
             floor = entry - 0.3 * risk
-            if n_follow is None:                      # owner's rule: the run to the target takes 1-3 candles
-                n_follow = int(self.r.integers(1, 4))
+            if n_follow is None:                      # owner's rule: 2-5 candles into the target
+                n_follow = run_length(self.r)
+            against = run_plan(self.r, n_follow)      # 1-2 small candles the other way
             first = self.i
-            for k, goal in enumerate(np.linspace(self.p, target, n_follow + 1)[1:]):
+            for k in range(n_follow):
+                left = n_follow - k
+                step = (target - self.p) / left
                 if k == n_follow - 1:
                     self.bar(target - 0.03 * self.s, h=target + 0.02 * self.s)
+                elif k in against:                    # sellers push back a little - the stop is never touched
+                    c = max(self.p - min(self.u(0.05, 0.14), 0.35 * abs(step)), floor + 0.03 * self.s)
+                    self.bar(c, wick=(0.01, 0.05), cap_lo=floor, cap_hi=target - 0.05 * self.s)
                 else:
-                    self.bar(goal + self.u(-0.07, 0.03), cap_lo=floor, cap_hi=target)
+                    goal = self.p + step * self.r.uniform(0.85, 1.25)
+                    goal = min(goal, target - 0.08 * self.s)
+                    if goal <= self.p + 0.02 * self.s:
+                        goal = self.p + 0.3 * (target - self.p)
+                    self.bar(goal, cap_lo=floor, cap_hi=target - 0.02 * self.s)
             self.follow = (first, self.i)
             self.op("keep", 0, x0=first - 0.5, x1=self.i)     # chart variety never adds candles to the run
             self.op("text", 6, x=self.i - 3, ty=target + 0.3 * self.s, text="TARGET HIT", color=TARGET_C)
@@ -668,9 +707,13 @@ def build_scaling_8080(r, base, fail=False):
     risk = entry - stop
     tp = entry + risk
     e80 = entry + 0.8 * risk
-    i_80 = ch.walk(e80, int(r.integers(1, 4)), last_h=e80 + 0.01 * s, cap_lo=entry + 0.05 * s, cap_hi=e80 + 0.01 * s)
+    n1 = run_length(r)
+    i_80 = ch.walk(e80, n1, last_h=e80 + 0.01 * s, cap_lo=entry + 0.05 * s, cap_hi=e80 + 0.01 * s,
+                   against={a_ + 1 for a_ in run_plan(r, n1)})
     ch.walk(entry + 0.35 * risk, 2, cap_lo=entry + 0.2 * risk)
-    i_tp = ch.walk(tp, int(r.integers(1, 4)), last_h=tp + 0.02 * s, cap_lo=entry + 0.3 * risk, cap_hi=tp + 0.02 * s)
+    n2 = run_length(r)
+    i_tp = ch.walk(tp, n2, last_h=tp + 0.02 * s, cap_lo=entry + 0.3 * risk, cap_hi=tp + 0.02 * s,
+                   against={a_ + 1 for a_ in run_plan(r, n2)})
     ch.bar(tp - 0.03 * s)
     x0 = i_en - 0.4
     ch.op("hline", 1, y=entry, x0=x0, color=ENTRY_C, label=("BUY ENTRY", "SELL ENTRY"), until=4)
@@ -1609,11 +1652,12 @@ def build_candle_pattern(r, base, fail, sp):
         up = sp.get("breaks", "up") == "up"
         o = ch.p
         ch.bar(o + U * r.uniform(-0.2, 0.2), cap_hi=hi_p - 0.05 * U, cap_lo=lo_p + 0.05 * U)
-        n_run = int(ch.r.integers(1, 4))                     # the move after the break: 1-3 candles
+        n_run = run_length(ch.r)                             # the move after the break: 2-5 candles
+        ag = {a_ + 1 for a_ in run_plan(ch.r, n_run)}         # with 1-2 small candles the other way
         if up:
-            end = ch.walk(hi_p + U * r.uniform(2.0, 2.6), n_run, noise=0.04, cap_lo=lo_p + 0.1 * U)
+            end = ch.walk(hi_p + U * r.uniform(2.0, 2.6), n_run, noise=0.04, cap_lo=lo_p + 0.1 * U, against=ag)
         else:
-            end = ch.walk(lo_p - U * r.uniform(2.0, 2.6), n_run, noise=0.04, cap_hi=hi_p - 0.1 * U)
+            end = ch.walk(lo_p - U * r.uniform(2.0, 2.6), n_run, noise=0.04, cap_hi=hi_p - 0.1 * U, against=ag)
         y_end = ch.C[end][3]
         ch.op("text", 5, x=end - 3, ty=y_end + (0.5 if up else -0.5) * s,
               text="BUYERS TOOK OVER" if up else "SELLERS TOOK OVER", color=UP if up else DN)
@@ -1788,7 +1832,7 @@ def next_candle(entries):
     expected = None
     for pid in CANDLE_ORDER:
         t = SETUPS[pid]["topic"]
-        if expected is not None and t != expected:
+        if expected is not None and t != expected and not SETUPS[pid]["candle"].get("extra"):
             return None, ("The next candlestick pattern (topic " + str(expected) + ") isn't written yet - "
                           "skipped, nothing was posted.")
         expected = t + 1
