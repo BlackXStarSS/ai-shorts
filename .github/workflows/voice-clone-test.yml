@@ -1,0 +1,33 @@
+name: "Voice Clone Test (nothing is posted)"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install Chatterbox (CPU only, free)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install chatterbox-tts
+      - name: Speak test scripts in your voice
+        run: python voice_clone_test.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: voice-test
+          path: |
+            output_voice_test/*.mp3
+          if-no-files-found: ignore
