@@ -1,8 +1,8 @@
-name: "Post My Method Now (Two-Candle)"
+name: "Post My Method Now (Breakout Method)"
 run-name: "My Method Now - ${{ inputs.trade }} - ${{ inputs.direction }}"
 
-# ONE-CLICK BUTTON: posts an EXTRA Two-Candle Short right away, whenever you want.
-#   Actions tab -> "Post My Method Now (Two-Candle)" -> Run workflow -> green Run workflow button.
+# ONE-CLICK BUTTON: posts an EXTRA Breakout Method Short right away, whenever you want.
+#   Actions tab -> "Post My Method Now (Breakout Method)" -> Run workflow -> green Run workflow button.
 # It does NOT change the daily schedule (9 AM, 12 PM, 3 PM, 6 PM keep posting as normal).
 # Every click = one more public video. Click it ONCE and wait about 10-15 minutes.
 # "auto" picks the version posted least recently (and avoids one already on the schedule in the next 2 days).
