@@ -415,5 +415,19 @@
   "youtube_id": "aTruY1rCGoM",
   "privacy": "public",
   "run": "55"
+ },
+ {
+  "date": "2026-12-07T20:17:17Z",
+  "key": "2026-12-07-long",
+  "kind": "long",
+  "lesson": "a03_forex_commodities_crypto",
+  "title": "Start Here: Forex vs Commodities vs Crypto, Simply Explained",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 14 chapters, built-in for the rest",
+  "script_hash": "9650fb0e04925e96",
+  "seed": 102039325,
+  "seconds": 701.9,
+  "youtube_id": "Z59wBThEpc8",
+  "privacy": "public",
+  "run": "17"
  }
 ]
