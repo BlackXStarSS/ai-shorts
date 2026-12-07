@@ -429,5 +429,23 @@
   "youtube_id": "Z59wBThEpc8",
   "privacy": "public",
   "run": "17"
+ },
+ {
+  "date": "2026-12-07T23:05:37Z",
+  "key": "2026-12-07-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "orb",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Opening Range Breakout Strategy for Beginners #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "c86f4b67477e85ea",
+  "seed": 384526182,
+  "seconds": 36.2,
+  "chart_fp": "v218dbcfd7d3b9b4afaba79f9661514856697d75634c523b4407",
+  "youtube_id": "Jg7DEzXP1O0",
+  "privacy": "public",
+  "run": "56"
  }
 ]
