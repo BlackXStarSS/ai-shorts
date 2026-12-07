@@ -379,5 +379,23 @@
   "youtube_id": "VJcz1IHnDqA",
   "privacy": "public",
   "run": "1"
+ },
+ {
+  "date": "2026-12-07T14:04:03Z",
+  "key": "2026-12-07-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_gravestone_doji",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Gravestone Doji Explained for Beginners #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1)",
+  "script_hash": "3511058c039ba506",
+  "seed": 71983001,
+  "seconds": 43.6,
+  "chart_fp": "v2122f4e5b746a60738895acc1c1af89616c3008",
+  "youtube_id": "7zD3laN2wg0",
+  "privacy": "public",
+  "run": "54"
  }
 ]
