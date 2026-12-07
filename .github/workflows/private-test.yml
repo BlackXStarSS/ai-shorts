@@ -18,6 +18,11 @@ on:
         type: choice
         default: two_candle_b
         options: [two_candle_a, two_candle_b, breakout_retest, sr_bounce]
+      clone:
+        description: "Short in your CLONED voice? (1 = yes)"
+        type: choice
+        default: "1"
+        options: ["1", "0"]
       lesson:
         description: "Lesson to test (B-52 = your Two-Candle lesson)"
         type: choice
@@ -55,6 +60,8 @@ jobs:
       YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
       YT_PRIVACY: private
       AUTO_PLAYLISTS: "0"
+      CLONE_VOICE: ${{ inputs.clone }}
+      CLONE_SPEED: ${{ vars.CLONE_SPEED }}
     steps:
       - uses: actions/checkout@v6
 
@@ -67,6 +74,13 @@ jobs:
 
       - name: Install Python packages
         run: pip install -U -r requirements.txt
+
+      - name: Install your cloned voice (Chatterbox, free)
+        if: env.CLONE_VOICE == '1'
+        continue-on-error: true
+        run: |
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install chatterbox-tts
 
       - name: Download the backup natural voice
         continue-on-error: true
