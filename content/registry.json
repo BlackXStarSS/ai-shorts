@@ -397,5 +397,23 @@
   "youtube_id": "7zD3laN2wg0",
   "privacy": "public",
   "run": "54"
+ },
+ {
+  "date": "2026-12-07T17:02:00Z",
+  "key": "2026-12-07-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "body_close",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Stop Chasing Breakouts \u2014 Wait for Confirmation #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "295e41474e3edc41",
+  "seed": 201462516,
+  "seconds": 39.5,
+  "chart_fp": "v217293a4f5d3823495d6a4b240614293b56aa9598c5d7d0f8",
+  "youtube_id": "aTruY1rCGoM",
+  "privacy": "public",
+  "run": "55"
  }
 ]
