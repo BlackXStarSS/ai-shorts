@@ -1780,8 +1780,8 @@ LESSONS = {
             ]),
             dict(id="next", chapter="What's next", kind="cards", heading="What's next", segs=[
                 dict(say="Next, a new series starts: the ShinobiMaster Breakout Method, the channel owner's own "
-                         "method. The first lesson is The Two-Candle Range.",
-                     show="Next: The Two-Candle Range"),
+                         "method. The first lesson is The Breakout Method: Key Levels.",
+                     show="Next: The Breakout Method"),
                 dict(say="It uses simple written rules you can test exactly the way this lesson showed. Like "
                          "everything here, test it on past charts and a demo first. It's not a promise.",
                      show="Written rules you can test yourself"),

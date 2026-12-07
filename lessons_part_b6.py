@@ -1,7 +1,7 @@
 """lessons_part_b6.py - B-56 .. B-58 of the ShinobiMaster Trading Academy (see lessons_course.py for the format)."""
 from lesson_tools import _q, START_HERE, PRICE_ACTION, RISK  # noqa: F401
 
-# ShinobiMaster Two-Candle Range Breakout, lessons 5-7 (B-56, B-57, B-58). Rules UPDATED Dec 5, 2026
+# ShinobiMaster Breakout Method, lessons 5-7 (B-56, B-57, B-58). Rules UPDATED Dec 5, 2026
 # (TWO_CANDLE_RULES.md): breakout = at least 25% of the real body beyond R/S. STRONG (50%+ outside and a
 # breakout-side wick shorter than half the body) -> Stop A enters at the close. WEAKER (25% to under 50%, or a
 # long wick) -> Stop A enters with a stop order at the breakout candle's wick tip (owner update Dec 7: on a LONG-WICK
@@ -286,14 +286,14 @@ LESSONS = {
         title="The 2:1 Target and Failed Setups",
         titles=["The 2:1 Target and Failed Setups | ShinobiMaster Breakout Method (Lesson 5)",
                 "2:1 Reward-to-Risk on NQ, MNQ and Gold: Worked BUY and SELL Examples",
-                "Two-Candle Range Breakout: 2:1 Targets, Break-Even Win Rate and Losing Trades"],
+                "ShinobiMaster Breakout Method: 2:1 Targets, Break-Even Win Rate and Losing Trades"],
         thumb=("THE 2:1", "TARGET", "+ FAILED SETUPS"),
-        thumb_tag="TWO-CANDLE 5",
+        thumb_tag="BREAKOUT 5",
         thumb_setup="breakout_retest",
-        panel_tag="TWO-CANDLE\nlesson 5",
+        panel_tag="BREAKOUT\nlesson 5",
         level="ShinobiMaster Breakout Method - lesson 5",
         seo_setup="breakout_retest",
-        extra_tags=["2:1 reward to risk", "two to one target trading", "two candle range breakout",
+        extra_tags=["2:1 reward to risk", "two to one target trading", "breakout method",
                     "nq futures breakout strategy", "mnq day trading", "gold futures breakout",
                     "break even win rate", "failed breakout trade", "shinobimaster breakout method"],
         hashtags=["#daytrading", "#futurestrading", "#riskmanagement", "#priceaction"],
@@ -683,15 +683,15 @@ LESSONS = {
         title="Missed Entries and No-Trade Examples",
         titles=["Missed Entries and No-Trade Examples | ShinobiMaster Breakout Method (Lesson 6)",
                 "Don't Chase the Breakout: Missed Entries and When to Skip a Trade",
-                "Two-Candle Range Breakout: 7 No-Trade Examples Every Beginner Should Know"],
+                "ShinobiMaster Breakout Method: 7 No-Trade Examples Every Beginner Should Know"],
         thumb=("MISSED IT?", "DON'T", "CHASE"),
-        thumb_tag="TWO-CANDLE 6",
+        thumb_tag="BREAKOUT 6",
         thumb_setup="fakeout",
-        panel_tag="TWO-CANDLE\nlesson 6",
+        panel_tag="BREAKOUT\nlesson 6",
         level="ShinobiMaster Breakout Method - lesson 6",
         seo_setup="breakout_retest",
         extra_tags=["missed entry trading", "dont chase breakouts", "no trade setup", "when not to trade",
-                    "two candle range breakout", "nq futures day trading", "mnq breakout strategy",
+                    "breakout method", "nq futures day trading", "mnq breakout strategy",
                     "trading discipline", "shinobimaster breakout method"],
         hashtags=["#daytrading", "#futurestrading", "#tradingdiscipline", "#priceaction"],
         summary=("Lesson 6 of the ShinobiMaster Breakout Method, updated for the new rules. You learn what 'late' "
@@ -1060,13 +1060,13 @@ LESSONS = {
                 "The 4-Timeframe Trend Rule: 4H, 1H, 30M and 15M Aligned, Plus Optional EMA and VWAP Filters",
                 "Why Unclosed Bars Repaint: Multi-Timeframe Filters Explained for Beginners"],
         thumb=("4 CHARTS", "ALIGNED", "+ EMA/VWAP"),
-        thumb_tag="TWO-CANDLE 7",
+        thumb_tag="BREAKOUT 7",
         thumb_setup="breakout_retest",
-        panel_tag="TWO-CANDLE\nlesson 7",
+        panel_tag="BREAKOUT\nlesson 7",
         level="ShinobiMaster Breakout Method - lesson 7",
         seo_setup="breakout_retest",
         extra_tags=["ema filter trading", "vwap filter", "ema vwap strategy", "multi timeframe analysis",
-                    "repainting indicator", "look ahead bias", "closed bar", "two candle range breakout",
+                    "repainting indicator", "look ahead bias", "closed bar", "breakout method",
                     "shinobimaster breakout method"],
         hashtags=["#daytrading", "#futurestrading", "#vwap", "#priceaction"],
         summary=("Lesson 7, the last lesson of the ShinobiMaster Breakout Method series (updated rules). The core "

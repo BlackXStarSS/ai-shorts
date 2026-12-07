@@ -1,7 +1,7 @@
 """lessons_part_b5.py - B-52, B-53, B-54, B-55 of the ShinobiMaster Trading Academy (see lessons_course.py for the format)."""
 from lesson_tools import _q, START_HERE, PRICE_ACTION, RISK  # noqa: F401
 
-# The ShinobiMaster Two-Candle Range Breakout (the channel owner's own method; rules UPDATED Dec 5, 2026:
+# The ShinobiMaster Breakout Method (the channel owner's own method; rules UPDATED Dec 5, 2026:
 # 25% body rule, strong vs weaker breakout, Stop A close / wick-tip entry, Stop B = break of the breakout wick tip).
 # Dec 7, 2026 (owner): a LONG-WICK breakout's Stop A entry is the BODY TOP (BUY) / BODY BOTTOM (SELL), not the wick
 # tip: either a stop order there after a dip back into the body, or a limit order there. Weak body -> still the tip.
@@ -172,14 +172,14 @@ _WK_PATH = _path(_WK, _NQ_B, _NQ_S)
 
 _B52 = dict(
     code="B-52", track="B", topics=[416, 417, 418], playlist=TWO_CANDLE,
-    title="The Two-Candle Range",
-    titles=["The Two-Candle Range: ShinobiMaster Breakout Method, Lesson 1 (NQ, MNQ and Gold)",
+    title="The Breakout Method: Key Levels",
+    titles=["The Key Level: ShinobiMaster Breakout Method, Lesson 1 (NQ, MNQ and Gold)",
             "How to Mark the Key Level for Breakout Trading: Touched Levels and Range Highs (15-Minute Chart)",
-            "ShinobiMaster Two-Candle Range Breakout Explained: BUY and SELL Setups"],
-    thumb=("THE TWO", "CANDLE", "RANGE"), thumb_tag="TWO-CANDLE 1",
-    thumb_setup="breakout_retest", panel_tag="TWO-CANDLE\nlesson 1",
+            "ShinobiMaster Breakout Method Explained: BUY and SELL Setups"],
+    thumb=("THE", "BREAKOUT", "METHOD"), thumb_tag="BREAKOUT 1",
+    thumb_setup="breakout_retest", panel_tag="BREAKOUT\nlesson 1",
     level="ShinobiMaster Breakout Method - lesson 1", seo_setup="breakout_retest",
-    extra_tags=["two candle range", "two candle breakout", "range breakout strategy", "15 minute chart strategy",
+    extra_tags=["breakout method", "key level breakout", "range breakout strategy", "15 minute chart strategy",
                 "NQ futures strategy", "MNQ day trading", "gold futures day trading", "breakout and retest",
                 "ShinobiMaster method"],
     hashtags=["#twocandlerange", "#nqfutures", "#daytrading", "#priceaction"],
@@ -205,7 +205,7 @@ _B52 = dict(
                       say="A big move up, then price goes sideways under one price, again and again. That price is "
                           "all this method needs to draw its level."),
                  dict(upto=33, phase=2, label="AN EXAMPLE 15-MINUTE CHART",
-                      say="Welcome to the ShinobiMaster Two-Candle Range Breakout. This is the channel's own "
+                      say="Welcome to the ShinobiMaster Breakout Method. This is the channel's own "
                           "signature method, built for the 15-minute chart on Nasdaq and gold futures."),
                  dict(upto=33, phase=3, label="AN EXAMPLE 15-MINUTE CHART",
                       say="The price the wicks touched, here three times, becomes resistance, called R. Then you "
@@ -683,11 +683,11 @@ _B53 = dict(
     titles=["The 25% Body Rule for Breakout Candles: ShinobiMaster Breakout Method, Lesson 2",
             "Strong vs Weaker Breakouts: Enter at the Close or at the Wick Tip? (NQ, MNQ, Gold)",
             "How to Measure a Breakout Candle Body (25% Rule) and Pick the Right Entry"],
-    thumb=("THE 25%", "BODY", "RULE"), thumb_tag="TWO-CANDLE 2",
-    thumb_setup="body_close", panel_tag="TWO-CANDLE\nlesson 2",
+    thumb=("THE 25%", "BODY", "RULE"), thumb_tag="BREAKOUT 2",
+    thumb_setup="body_close", panel_tag="BREAKOUT\nlesson 2",
     level="ShinobiMaster Breakout Method - lesson 2", seo_setup="breakout_retest",
     extra_tags=["25 percent body rule", "breakout candle body", "candle close breakout", "breakout entry",
-                "wick tip entry", "buy stop entry", "strong breakout candle", "two candle range",
+                "wick tip entry", "buy stop entry", "strong breakout candle", "breakout method",
                 "ShinobiMaster method"],
     hashtags=["#breakouttrading", "#nqfutures", "#daytrading", "#priceaction"],
     summary=("Lesson 2 of the ShinobiMaster Breakout Method. Learn the 25% body rule: a breakout candle must "
@@ -1117,11 +1117,11 @@ _B54 = dict(
     titles=["Breakout Retest Rules and the Stop B Wick-Tip Trigger: ShinobiMaster Breakout Method (Lesson 3)",
             "What Counts as a Retest? Retest Variants Explained for Breakout Traders (NQ, MNQ, Gold)",
             "After the Retest: Enter When Price Breaks the Breakout Candle's Wick Tip"],
-    thumb=("THE", "RETEST", "TRIGGER"), thumb_tag="TWO-CANDLE 3",
-    thumb_setup="breakout_retest", panel_tag="TWO-CANDLE\nlesson 3",
+    thumb=("THE", "RETEST", "TRIGGER"), thumb_tag="BREAKOUT 3",
+    thumb_setup="breakout_retest", panel_tag="BREAKOUT\nlesson 3",
     level="ShinobiMaster Breakout Method - lesson 3", seo_setup="breakout_retest",
     extra_tags=["breakout retest", "retest entry", "what is a retest", "retest candle", "breakout and retest rules",
-                "buy stop entry", "NQ futures retest", "two candle range", "ShinobiMaster method"],
+                "buy stop entry", "NQ futures retest", "breakout method", "ShinobiMaster method"],
     hashtags=["#breakoutandretest", "#nqfutures", "#daytrading", "#priceaction"],
     summary=("Lesson 3 of the ShinobiMaster Breakout Method. Learn what counts as a retest: the very next "
              "candle after the breakout comes back to the broken level with its wick, and its colour doesn't "
@@ -1512,11 +1512,11 @@ _B55 = dict(
     titles=["Stop Loss Placement for Breakout Trades: Stop A vs Stop B and the Tick Buffer (Lesson 4)",
             "Where to Put Your Stop: Breakout Candle vs Retest Wick, With NQ, MNQ and Gold Examples",
             "Why a 3-5 Tick Stop Buffer? Wick Sweeps Explained for Futures Traders"],
-    thumb=("STOP A", "VS", "STOP B"), thumb_tag="TWO-CANDLE 4",
-    thumb_setup="sweep", panel_tag="TWO-CANDLE\nlesson 4",
+    thumb=("STOP A", "VS", "STOP B"), thumb_tag="BREAKOUT 4",
+    thumb_setup="sweep", panel_tag="BREAKOUT\nlesson 4",
     level="ShinobiMaster Breakout Method - lesson 4", seo_setup="breakout_retest",
     extra_tags=["stop loss placement", "where to put stop loss", "tick buffer", "stop hunt wick", "wick sweep",
-                "MNQ risk per trade", "gold futures stop loss", "two candle range", "ShinobiMaster method"],
+                "MNQ risk per trade", "gold futures stop loss", "breakout method", "ShinobiMaster method"],
     hashtags=["#stoploss", "#nqfutures", "#riskmanagement", "#daytrading"],
     summary=("Lesson 4 of the ShinobiMaster Breakout Method. Compare the Stop A trade, with the stop beyond "
              "the breakout candle's other wick, and the Stop B trade, with the stop beyond the retest candle's wick. "
