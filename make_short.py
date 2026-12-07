@@ -2924,6 +2924,49 @@ def _ok(path):
     return os.path.exists(path) and os.path.getsize(path) > 1000   # a failed call can leave a 0-byte file
 
 
+# ---- owner (Dec 7, 2026): his own CLONED voice reads the whole Short (Chatterbox, MIT licence, free).
+# On only when the repo Variable CLONE_VOICE = 1 (the private test button sets it itself). Needs
+# my_voice/sample.* (about 1 minute of the owner reading). Lessons never use it (too slow on GitHub's free
+# servers: ~9 s of work per 1 s of speech). Any failure -> the normal AI voice, so a Short is never missed.
+# CLONE_SPEED slows it down (owner: "a little too fast") - default 0.92 = 8% slower, pitch unchanged.
+CLONE_ON = (os.environ.get("CLONE_VOICE") or "").strip().lower() in ("1", "true", "yes", "on")
+CLONE_SPEED = float((os.environ.get("CLONE_SPEED") or "0.92").strip() or 0.92)
+_CLONE = {"model": None, "ref": None, "failed": False}
+
+
+def _clone(text, out_wav):
+    if not CLONE_ON or _CLONE["failed"]:
+        return False
+    try:
+        if _CLONE["model"] is None:
+            sample = own_file("sample")
+            if not sample:
+                print("Cloned voice: no my_voice/sample file - using the AI voice.")
+                _CLONE["failed"] = True
+                return False
+            ref = os.path.join(os.path.dirname(os.path.abspath(out_wav)), "clone_ref.wav")
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", sample, "-t", "30", "-ac", "1",
+                            "-ar", "24000", "-af", "highpass=f=80,loudnorm", ref], check=True)
+            from chatterbox.tts import ChatterboxTTS
+            _CLONE["model"] = ChatterboxTTS.from_pretrained(device="cpu")
+            _CLONE["ref"] = ref
+        import torch, torchaudio
+        m = _CLONE["model"]
+        pieces, pause = [], torch.zeros(1, int(m.sr * 0.2))
+        for s in [x for x in re.split(r"(?<=[.!?])\s+", text.strip()) if x]:
+            pieces += [m.generate(s, audio_prompt_path=_CLONE["ref"]).cpu(), pause]
+        raw = out_wav + ".raw.wav"
+        torchaudio.save(raw, torch.cat(pieces, dim=1), m.sr)
+        sp = min(max(CLONE_SPEED, 0.5), 2.0)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af", "atempo=" + str(sp),
+                        "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", out_wav], check=True)
+        return _ok(out_wav)
+    except Exception as e:
+        print("Cloned voice failed - using the AI voice instead:", e)
+        _CLONE["failed"] = True
+        return False
+
+
 def _edge(text, out_mp3):
     import edge_tts  # free Microsoft neural voices, no key needed
     last = None
@@ -2960,7 +3003,9 @@ def tts_segment(text, out_wav):
         _silence(out_wav, COUNTDOWN)
         return COUNTDOWN
     src = None
-    if _edge(text, out_wav + ".mp3"):                       # 1) natural Microsoft voice
+    if _clone(text, out_wav + ".clone.wav"):                # 0) owner's cloned voice (CLONE_VOICE=1, Shorts only)
+        src = out_wav + ".clone.wav"; VOICE_USED.add("ShinobiMaster cloned voice (Chatterbox)")
+    elif _edge(text, out_wav + ".mp3"):                     # 1) natural Microsoft voice
         src = out_wav + ".mp3"; VOICE_USED.add("edge-tts (" + VOICE + ")")
     elif _piper(text, out_wav + ".piper.wav"):              # 2) natural offline neural voice
         src = out_wav + ".piper.wav"; VOICE_USED.add("piper (" + PIPER_VOICE + ")")
@@ -4033,7 +4078,8 @@ def main():
     tags, hashtags = build_tags(setup_id, direction, quiz, title)
     disclaimer = ("Educational content only - not financial advice. Trading involves risk of loss.\n"
                   "The chart is an illustrative example, not a real trade. Script and voice made with AI." +
-                  (" Sign-off recorded by ShinobiMaster." if OWN_USED["signoff"] else ""))
+                  (" Sign-off recorded by ShinobiMaster." if OWN_USED["signoff"] else "") +
+                  (" Voice: ShinobiMaster's own voice (AI-cloned)." if any("cloned" in v for v in VOICE_USED) else ""))
     if quiz:
         blurb = "Make your call before the reveal: A = target, B = stop. Comment your answer!"
         body = blurb

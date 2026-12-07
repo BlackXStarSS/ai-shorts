@@ -1017,6 +1017,14 @@ CHANNEL_INVITE = dict(say="If you want to learn more, check out the ShinobiMaste
                           "daily Shorts.", show="Want more? Check out the channel")
 
 
+# owner (Dec 7, 2026): "fully AI on long" - lessons never use the owner's recordings (intro/sign-off);
+# the AI voice reads the whole lesson like before. Set the repo Variable LESSON_OWN_VOICE=1 to bring them back.
+def _lesson_own(name):
+    if (os.environ.get("LESSON_OWN_VOICE") or "").strip() != "1":
+        return None
+    return ms.own_file(name)
+
+
 def add_channel_invite(scenes):
     """Owner's rule (Dec 6, 2026): every lesson ends with thanks + an invite to the channel. Lessons already end
     with "Thanks for watching", so one closing card is added after it (once).
@@ -1026,14 +1034,14 @@ def add_channel_invite(scenes):
     last = scenes[-1] if scenes else None
     if not last or not last.get("segs") or "check out the shinobimaster channel" in last["segs"][-1]["say"].lower():
         return scenes
-    if ms.own_file("intro") and scenes[0].get("segs"):
+    if _lesson_own("intro") and scenes[0].get("segs"):
         # the intro line borrows the picture settings of the line it comes before (candles shown, step, rows),
         # so the opening chapter's chart / cards / table behave exactly as before - just with the intro first
         first = dict(scenes[0]["segs"][0])
         first.update(say=ms.own_text("intro"), show="ShinobiMaster Trading Academy", own="intro")
         first.pop("stage", None) if first.get("stage") == "think" else None
         scenes[0]["segs"].insert(0, first)
-    if ms.own_file("signoff"):
+    if _lesson_own("signoff"):
         # his sign-off already says "Thanks for watching": drop the lesson's own last thanks line so it isn't
         # said twice in a row (only when that line is nothing but a thank-you / see-you line)
         tail = last["segs"][-1]["say"].strip().lower()
@@ -1666,7 +1674,7 @@ def main():
                   "teaching only.\n" + ("Narrated by ShinobiMaster. Script written with AI help." if mine else
                                          "Script and voice made with AI." +
                                          (" Intro and sign-off recorded by ShinobiMaster."
-                                          if ms.own_file("intro") or ms.own_file("signoff") else "")))
+                                          if _lesson_own("intro") or _lesson_own("signoff") else "")))
     if NARRATION["note"]:
         print(NARRATION["note"])
     desc = (lesson["summary"] + "\n\nIn this lesson:\n" + "\n".join("• " + o for o in lesson["objectives"]) +
