@@ -365,5 +365,19 @@
   "youtube_id": "zMpk0cAqcyQ",
   "privacy": "public",
   "run": "49"
+ },
+ {
+  "date": "2026-12-07T09:53:10Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a96_what_forex_is",
+  "title": "What Is Forex? Currencies, Currency Pairs and Who Trades Them (Forex for Beginners 1)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 7 of 8 chapters, built-in for the rest",
+  "script_hash": "e0577d1e02881886",
+  "seed": 67863849,
+  "seconds": 697.8,
+  "youtube_id": "VJcz1IHnDqA",
+  "privacy": "public",
+  "run": "1"
  }
 ]
