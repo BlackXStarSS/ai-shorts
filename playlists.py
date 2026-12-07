@@ -49,13 +49,16 @@ PLAYLISTS = {
                                                       "alternative charts." + DISCLAIMER,
     "Options & Pro Strategies": "Options income, volatility, hedging and pairs trading, explained "
                                 "carefully." + DISCLAIMER,
-    "ShinobiMaster Two-Candle Method": "The channel's own two-candle range breakout method on the 15-minute "
-                                       "chart: the range, the 25% body rule, strong vs weaker breakouts, the "
-                                       "wick-tip entry, retests, Stop A vs Stop B and the 1:1 target. Not independently backtested - test it on past charts first." + DISCLAIMER,
+    "ShinobiMaster Breakout Method": "The channel's own breakout method on the 15-minute chart. Mark a key level (a "
+                                     "support or resistance touched at least once, the range high/low, or a zone), "
+                                     "check that the 4-hour, 1-hour, 30-minute and 15-minute trends all agree, then "
+                                     "trade the breakout with the 25% body rule. Two trades: Stop A (Strong breakout) "
+                                     "and Stop B (Break & Retest), with a 2:1 target. Not independently backtested - "
+                                     "test it on past charts first." + DISCLAIMER,
 }
 
 # which playlist(s) each video goes into
-METHOD = "ShinobiMaster Two-Candle Method"
+METHOD = "ShinobiMaster Breakout Method"
 SHORT_BY_SETUP = {"two_candle_a": [METHOD, "Price Action Masterclass"],   # the channel's own method
                   "two_candle_b": [METHOD, "Price Action Masterclass"]}   # everything else -> default
 SHORT_DEFAULT = ["Price Action Masterclass"]
