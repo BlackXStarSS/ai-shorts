@@ -389,11 +389,11 @@ LESSONS = {
                      show="Subjective and counter-trend: test first"),
             ]),
             dict(id="next", chapter="What's next", kind="cards", heading="What's next", segs=[
-                dict(say="Next, the theory track continues with a brand new series: Forex Trading, from beginner to "
-                         "advanced. The first lesson is What Forex Is: Currencies, Pairs and Who Trades.",
-                     show="Next: the Forex series"),
-                dict(say="You'll find it in the new Forex Trading: Beginner to Advanced playlist.",
-                     show="New playlist: Forex Trading"),
+                dict(say="That's the end of the theory track. From your first lesson on markets to options, "
+                         "volatility and the Wolfe Wave, thank you for learning with us.",
+                     show="The theory track is complete"),
+                dict(say="Keep going with the Risk and Trading Psychology playlist, and the Price Action Masterclass "
+                         "playlist. Risk comes first, always.", show="Next: Risk & Psychology + Price Action"),
                 dict(say="Thanks for watching, and see you in the next lesson.", show="Thanks for watching!"),
             ]),
         ],

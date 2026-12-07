@@ -24,6 +24,12 @@ PLAYLISTS = {
     "Chart Pattern Strategies": "Chart patterns as complete trade plans: wait for the breakout and the retest, "
                                 "a stop beyond the pattern, and the measured-move target. Illustrative examples - "
                                 "backtest before you trade." + DISCLAIMER,
+    "Commodities Trading": "Gold, silver, copper, crude oil, natural gas, grains, softs and livestock: what "
+                           "moves them, the EIA and USDA reports, the COT report, contango and seasonality. "
+                           "Example prices are illustrative - check the exchange's current specs." + DISCLAIMER,
+    "Stock Indices Trading": "The S&P 500, Nasdaq-100, Dow and Russell 2000: how they are built, index ETFs and "
+                             "futures, the open and close, earnings season, the VIX, breadth and sector rotation. "
+                             "Illustrative examples only." + DISCLAIMER,
     "Forex Trading: Beginner to Advanced": "Forex from zero to advanced: pairs, pips, lots, leverage rules, "
                                            "sessions, swaps, central banks, news days, correlations, risk and a "
                                            "full trading plan. Example prices are illustrative - check your "

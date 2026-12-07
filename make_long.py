@@ -1019,9 +1019,35 @@ CHANNEL_INVITE = dict(say="If you want to learn more, check out the ShinobiMaste
 
 def add_channel_invite(scenes):
     """Owner's rule (Dec 6, 2026): every lesson ends with thanks + an invite to the channel. Lessons already end
-    with "Thanks for watching", so one closing card is added after it (once)."""
+    with "Thanks for watching", so one closing card is added after it (once).
+    When the owner has recorded his own sign-off (my_voice/signoff.*), that recording is the closing line
+    instead (it already says thanks + check out the channel), and when he has recorded an intro
+    (my_voice/intro.*), it is the very first line of the lesson."""
     last = scenes[-1] if scenes else None
     if not last or not last.get("segs") or "check out the shinobimaster channel" in last["segs"][-1]["say"].lower():
+        return scenes
+    if ms.own_file("intro") and scenes[0].get("segs"):
+        # the intro line borrows the picture settings of the line it comes before (candles shown, step, rows),
+        # so the opening chapter's chart / cards / table behave exactly as before - just with the intro first
+        first = dict(scenes[0]["segs"][0])
+        first.update(say=ms.own_text("intro"), show="ShinobiMaster Trading Academy", own="intro")
+        first.pop("stage", None) if first.get("stage") == "think" else None
+        scenes[0]["segs"].insert(0, first)
+    if ms.own_file("signoff"):
+        # his sign-off already says "Thanks for watching": drop the lesson's own last thanks line so it isn't
+        # said twice in a row (only when that line is nothing but a thank-you / see-you line)
+        tail = last["segs"][-1]["say"].strip().lower()
+        if re.match(r"^thank(s| you) for watching\b", tail) and len(tail.split()) <= 14 and len(last["segs"]) > 1:
+            last["segs"].pop()
+        else:
+            # the thank-you is the END of a longer line ("... check the playlist. Thanks for watching."):
+            # keep the line, cut only its closing thank-you sentence
+            sg = last["segs"][-1]
+            cut = re.sub(r"\s*(This is education only, not financial advice\.\s*)?Thank(s| you) for watching[^.!?]*[.!?]\s*$",
+                         lambda m_: " " + m_.group(1).strip() if m_.group(1) else "", sg["say"]).strip()
+            if cut != sg["say"].strip() and len(cut.split()) >= 4:
+                sg["say"] = cut
+        last["segs"].append(dict(say=ms.own_text("signoff"), show="Want more? Check out the channel", own="signoff"))
         return scenes
     if not re.search(r"thank(s| you) for watching", " ".join(sg["say"] for sg in last["segs"]), re.I):
         last["segs"].append(dict(say="Thanks for watching.", show="Thanks for watching!"))
@@ -1052,7 +1078,167 @@ def prepare(lesson, seed):
 
 
 # ================================================================ voice, render, assemble
-def make_scene_audio(scene, work):
+# ================================================================ the owner's own voice (Dec 6, 2026)
+# Put your recordings in the repo folder   my_voice/<lesson id>/   one file per chapter:
+#     01.m4a, 02.m4a, 03.m4a ...   (phone voice memos are fine: .m4a .mp3 .wav .aac .ogg .webm .mp4 .caf)
+# Read every line of the chapter's script (the script pack) and pause about ONE second between lines.
+# The run finds those pauses, so every line lands on its own picture and caption. If a chapter file is
+# missing, the whole lesson uses the AI voice (it never mixes two voices) and the run page says which file.
+# A narrated lesson is never reworded by the AI, so your words and the captions always match.
+VOICE_DIR = os.environ.get("MY_VOICE_DIR") or "my_voice"
+VOICE_EXTS = (".m4a", ".mp3", ".wav", ".aac", ".ogg", ".oga", ".opus", ".webm", ".mp4", ".caf", ".flac")
+NARRATION = {"on": False, "note": ""}
+
+
+def narration_files(lesson_id, n_chapters):
+    """({chapter number: file}, [missing chapter numbers]) - or (None, None) when the lesson has no folder."""
+    folder = os.path.join(VOICE_DIR, lesson_id)
+    if not os.path.isdir(folder):
+        return None, None
+    found = {}
+    for fn in sorted(os.listdir(folder)):
+        stem, ext = os.path.splitext(fn)
+        m = re.match(r"^\D*0*(\d{1,2})\D*$", stem)
+        if ext.lower() in VOICE_EXTS and m:
+            found.setdefault(int(m.group(1)), os.path.join(folder, fn))
+    missing = [n for n in range(1, n_chapters + 1) if n not in found]
+    return found, missing
+
+
+def to_wav(src, dst):
+    """Any phone recording -> 44.1 kHz mono 16-bit WAV, with low rumble removed and the loudness evened out."""
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vn", "-ac", "1", "-ar", "44100",
+                    "-sample_fmt", "s16", "-af", "highpass=f=80,loudnorm=I=-16:TP=-1.5:LRA=11", dst], check=True)
+
+
+def read_wav(path):
+    with wave.open(path) as w:
+        rate, ch, width = w.getframerate(), w.getnchannels(), w.getsampwidth()
+        raw = w.readframes(w.getnframes())
+    x = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
+    if ch > 1:
+        x = x.reshape(-1, ch).mean(axis=1)
+    return x, rate
+
+
+def write_wav(path, x, rate=44100):
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(np.clip(x, -32768, 32767).astype(np.int16).tobytes())
+
+
+def find_pauses(x, rate, min_gap=0.35):
+    """Quiet stretches inside a recording: [(start s, end s), ...], plus where speech starts and ends."""
+    hop = int(rate * 0.02)
+    n = len(x) // hop
+    if n < 5:
+        return [], 0.0, len(x) / rate
+    fr = x[:n * hop].reshape(n, hop)
+    db = 20 * np.log10(np.sqrt((fr ** 2).mean(axis=1)) + 1e-6)
+    floor, loud = np.percentile(db, 10), np.percentile(db, 90)
+    thr = max(floor + 6.0, floor + 0.35 * (loud - floor))
+    quiet = db < thr
+    talk = np.where(~quiet)[0]
+    if not len(talk):
+        return [], 0.0, len(x) / rate
+    t_on, t_off = talk[0] * hop / rate, (talk[-1] + 1) * hop / rate
+    gaps, i = [], talk[0]
+    while i <= talk[-1]:
+        if quiet[i]:
+            j = i
+            while j <= talk[-1] and quiet[j]:
+                j += 1
+            if (j - i) * hop / rate >= min_gap:
+                gaps.append((i * hop / rate, j * hop / rate))
+            i = j
+        else:
+            i += 1
+    return gaps, t_on, t_off
+
+
+def cut_points(gaps, t_on, t_off, n_lines, weights):
+    """Where to cut one chapter recording into n_lines pieces. Uses the n_lines-1 longest pauses (the owner
+    pauses between lines); if there aren't enough clear pauses, cuts by word count, snapped to the nearest
+    pause. Returns ([cut times], "pauses" | "words")."""
+    if n_lines <= 1:
+        return [], "pauses"
+    if len(gaps) >= n_lines - 1:
+        best = sorted(sorted(gaps, key=lambda g: g[1] - g[0], reverse=True)[:n_lines - 1])
+        cuts = [(a + b) / 2 for a, b in best]
+        pieces = [b - a for a, b in zip([t_on] + cuts, cuts + [t_off])]
+        if min(pieces) >= 0.4:
+            return cuts, "pauses"
+    tot = float(sum(weights)) or 1.0
+    cuts, acc = [], 0.0
+    for w in weights[:-1]:
+        acc += w
+        t = t_on + (t_off - t_on) * acc / tot
+        near = [((a + b) / 2) for a, b in gaps if abs((a + b) / 2 - t) <= 1.5]
+        cuts.append(min(near, key=lambda c: abs(c - t)) if near else t)
+    for k in range(1, len(cuts)):                    # never two cuts in the same place
+        cuts[k] = max(cuts[k], cuts[k - 1] + 0.4)
+    return cuts, "words"
+
+
+def narrated_scene_audio(scene, work, src):
+    """The owner's recording of one chapter, split into one piece per spoken line (quiz thinking time and
+    the chapter card stay silent, made here). The one-time intro / sign-off lines are not in the chapter
+    recording: they use my_voice/intro.* and my_voice/signoff.*. Returns (durations, chapter wav, how)."""
+    wav = os.path.join(work, scene["id"] + "_mine.wav")
+    to_wav(src, wav)
+    x, rate = read_wav(wav)
+    speak = [i for i, sg in enumerate(scene["segs"])
+             if sg.get("stage") != "think" and sg["say"].strip() and not sg.get("own")]
+    gaps, t_on, t_off = find_pauses(x, rate)
+    cuts, how = cut_points(gaps, t_on, t_off, len(speak), [max(1, len(scene["segs"][i]["say"].split())) for i in speak])
+    edges = [max(0.0, t_on - 0.15)] + cuts + [min(len(x) / rate, t_off + 0.35)]
+    pieces = {i: x[int(a * rate):int(b * rate)] for i, a, b in zip(speak, edges, edges[1:])}
+    out, durs = [np.zeros(int(CARD * rate), dtype=np.float32)], []
+    for i, sg in enumerate(scene["segs"]):
+        if i in pieces:
+            p = np.concatenate([pieces[i], np.zeros(int(0.25 * rate), dtype=np.float32)])   # a short breath
+        elif sg.get("own") and ms.own_clip(sg["own"], work):                    # the one-time intro / sign-off
+            p, _ = read_wav(ms.own_clip(sg["own"], work)[0])
+        else:
+            p = np.zeros(int(THINK * rate), dtype=np.float32)
+        out.append(p)
+        durs.append(len(p) / rate)
+    full = os.path.join(work, scene["id"] + "_voice.wav")
+    write_wav(full, np.concatenate(out), rate)
+    return durs, full, how
+
+
+def check_narration(lesson_id, scenes):
+    """{chapter number: file} when the owner recorded EVERY chapter of this lesson, else None (AI voice)."""
+    found, missing = narration_files(lesson_id, len(scenes))
+    if found is None:
+        return None
+    if missing:
+        NARRATION["note"] = ("Your voice was NOT used: " + VOICE_DIR + "/" + lesson_id + "/ is missing chapter "
+                             "file(s) " + ", ".join("%02d" % n for n in missing) + " - the AI voice was used.")
+        print("::warning::" + NARRATION["note"])
+        return None
+    NARRATION["on"] = True
+    return found
+
+
+def script_pack(lesson_id, seed=1):
+    """The exact lines to read for each chapter (what make_long.py will show and caption), for the owner."""
+    scenes = prepare(json.loads(json.dumps(LESSONS[lesson_id])), seed)
+    out = []
+    for n, sc in enumerate(scenes, 1):
+        lines = [sg["say"] for sg in sc["segs"] if sg.get("stage") != "think" and sg["say"].strip() and not sg.get("own")]
+        quiz = any(sg.get("stage") == "think" for sg in sc["segs"])
+        out.append(dict(file="%02d" % n, chapter=sc["chapter"], lines=lines, quiz=quiz))
+    return out
+
+
+def make_scene_audio(scene, work, src=None):
+    if src:                                          # the owner's own recording of this chapter
+        durs, full, how = narrated_scene_audio(scene, work, src)
+        print("Chapter", scene["_n"], "- your voice (" + ("split at your pauses" if how == "pauses" else
+                                                          "split by word count: pause longer between lines") + ")")
+        return durs, full
     durs, parts = [], []
     card = os.path.join(work, scene["id"] + "_card.wav")
     ms._silence(card, CARD)
@@ -1062,6 +1248,11 @@ def make_scene_audio(scene, work):
         if sg.get("stage") == "think" or not sg["say"].strip():
             ms._silence(path, THINK)
             durs.append(THINK)
+        elif sg.get("own") and ms.own_clip(sg["own"], work):                # the owner's recorded intro / sign-off
+            clip, secs = ms.own_clip(sg["own"], work)
+            parts.append(clip)
+            durs.append(secs)
+            continue
         else:
             durs.append(ms.tts_segment(sg["say"], path))
         parts.append(path)
@@ -1211,6 +1402,10 @@ PLAYLIST_TAGS = [   # (words in the playlist name, tags)
                       "best trading indicators"]),
     (("futures",), ["futures trading", "futures for beginners", "nq futures", "es futures", "micro futures",
                     "gold futures", "tick value", "futures margin"]),
+    (("commodit",), ["commodities", "commodity trading", "commodities for beginners", "gold", "crude oil",
+                     "natural gas", "silver", "corn", "soybeans", "wheat", "cot report", "contango"]),
+    (("stock indices",), ["stock market", "stock indices", "s&p 500", "nasdaq 100", "dow jones", "russell 2000",
+                          "spy", "qqq", "vix", "index trading", "index funds", "market breadth"]),
     (("smart money", "order flow"), ["smart money concepts", "order flow", "liquidity", "order blocks",
                                      "fair value gap", "volume profile"]),
     (("advanced methods", "harmonic", "elliott", "wyckoff"), ["harmonic patterns", "elliott wave", "wyckoff method",
@@ -1244,7 +1439,8 @@ def build_tags(lesson, title=None):
 def build_hashtags(lesson):
     """The lesson's own hashtags first, then its topic's and the channel's, up to 15 (the safe ceiling)."""
     pl = (lesson.get("playlist") or "").lower()
-    topic = ["#forex", "#forextrading"] if "forex" in pl else (["#futures"] if "futures" in pl else [])
+    topic = (["#forex", "#forextrading"] if "forex" in pl else ["#commodities", "#gold", "#crudeoil"] if "commodit" in pl
+             else ["#stockmarket", "#sp500", "#nasdaq"] if "stock indices" in pl else ["#futures"] if "futures" in pl else [])
     out = []
     for h in list(lesson.get("hashtags") or []) + topic + LESSON_HASHTAGS:
         if h not in out:
@@ -1275,14 +1471,61 @@ def pick_lesson(entries):
     return None
 
 
+# Owner (Dec 6, 2026): these series post ONLY with the "Post Series Lesson Now" button (series-now.yml),
+# never in the daily 3 PM lesson. Key = the button's "series" choice, value = the lessons' playlist.
+MANUAL_SERIES = {"forex": "Forex Trading: Beginner to Advanced", "commodities": "Commodities Trading",
+                 "indices": "Stock Indices Trading", "futures": "Futures Trading"}
+EXCLUSIVE = {"forex", "commodities", "indices"}   # every lesson in these playlists is button-only
+
+
+def series_of(lesson):
+    """The button series a lesson belongs to ('' = a normal daily lesson). New series lessons carry
+    series="..."; the forex lessons are matched by their playlist. The advanced futures add-on shares the
+    Futures Trading playlist with daily lessons, so only lessons marked series="futures" are button-only."""
+    s = lesson.get("series")
+    if s in MANUAL_SERIES:
+        return s
+    for key in EXCLUSIVE:
+        if lesson.get("playlist") == MANUAL_SERIES[key]:
+            return key
+    return ""
+
+
+def is_manual(lesson):
+    return bool(series_of(lesson))
+
+
+def series_pick(entries):
+    """The button: SERIES=forex and LESSON=auto -> the next forex lesson not posted yet, in course order.
+    LESSON=<id> -> that lesson. A lesson that is already on YouTube is never posted twice (a 10-minute
+    lesson posted again would be a duplicate video). Returns (lesson id, None) or (None, reason)."""
+    series = (os.environ.get("SERIES") or "").strip().lower()
+    playlist = MANUAL_SERIES.get(series)
+    if not playlist:
+        return None, "Unknown series '" + series + "'. Choose one of: " + ", ".join(MANUAL_SERIES)
+    ids = [lid for lid in LESSON_ORDER if series_of(LESSONS[lid]) == series]
+    posted = {e.get("lesson") for e in entries if e.get("kind") == "long" and e.get("youtube_id")}
+    want = (os.environ.get("LESSON") or "auto").strip()
+    if want in ("", "auto", "next"):
+        for lid in ids:
+            if lid not in posted:
+                return lid, None
+        return None, "Every " + series + " lesson is already on YouTube - nothing posted."
+    if want not in ids:
+        return None, "'" + want + "' is not a " + series + " lesson. Choose auto or one of: " + ", ".join(ids)
+    if want in posted:
+        return None, LESSONS[want]["code"] + " is already on YouTube - not posted twice. Choose auto for the next one."
+    return want, None
+
+
 def next_in_track(track, posted):
     """The next unposted lesson of a track, strictly in course order. Lessons written ahead of time
     (for example the fact-checked futures lessons A-41..A-53) wait until every earlier lesson of their
-    track exists, so the course never jumps ahead and comes back later."""
+    track exists, so the course never jumps ahead and comes back later. Button-only series are skipped."""
     expected = 1
     for lid in LESSON_ORDER:
         les = LESSONS[lid]
-        if les.get("track", "B") != track:
+        if les.get("track", "B") != track or is_manual(les):
             continue
         num = int(les.get("code", track + "-999").split("-")[1])
         if num != expected:
@@ -1356,7 +1599,14 @@ def main():
                     "message": "The 3 PM lesson timer starts on " + start + " - nothing posted today."})
         print("Timer starts on", start, "- skipped.")
         return
-    lesson_id = pick_lesson(entries)
+    if (os.environ.get("SERIES") or "").strip():          # the "Post Series Lesson Now" button
+        lesson_id, why = series_pick(entries)
+        if lesson_id is None:
+            write_meta({"skipped": True, "message": why})
+            print(why)
+            return
+    else:
+        lesson_id = pick_lesson(entries)
     if lesson_id is None:
         write_meta({"skipped": True, "final": True, "key": key,
                     "message": "No new lesson is ready today - every written lesson has been posted. Upload the "
@@ -1370,16 +1620,21 @@ def main():
     seed = int(os.environ.get("SEED") or random.SystemRandom().randrange(10**9))
     print("Lesson:", lesson_id, "| estimated", round(estimate_seconds(lesson) / 60, 1), "min | seed", seed)
 
-    done, tried = ai_rewrite(lesson)
-    model = (os.environ.get("AI_MODEL") or "").strip() or ms.AI_DEFAULT_MODEL
-    SOURCE["text"] = ("AI rewrite (" + model + ") for " + str(done) + " of " + str(tried) + " chapters, "
-                      "built-in for the rest") if done else "built-in script"
+    mine = check_narration(lesson_id, lesson["scenes"])     # the owner's own voice, if he recorded this lesson
+    if mine:
+        print("Your own voice: all", len(lesson["scenes"]), "chapters found in", VOICE_DIR + "/" + lesson_id)
+        SOURCE["text"] = "built-in script, narrated by the channel owner"   # never reworded: captions = his words
+    else:
+        done, tried = ai_rewrite(lesson)
+        model = (os.environ.get("AI_MODEL") or "").strip() or ms.AI_DEFAULT_MODEL
+        SOURCE["text"] = ("AI rewrite (" + model + ") for " + str(done) + " of " + str(tried) + " chapters, "
+                          "built-in for the rest") if done else "built-in script"
     print("Script:", SOURCE["text"])
 
     scenes = prepare(lesson, seed)
     voices = []
     for sc in scenes:
-        voices.append(make_scene_audio(sc, work))
+        voices.append(make_scene_audio(sc, work, (mine or {}).get(sc["_n"])))
     lens = [round((CARD + sum(d)) * FPS) / FPS for d, _ in voices]
     total = sum(lens)
     print("Narration ready:", fmt_ts(total))
@@ -1408,7 +1663,12 @@ def main():
     title = pick_title(lesson, registry.recent_titles(entries))
     disclaimer = ("Educational content only - not financial advice. Trading involves risk of loss.\n"
                   "The charts are illustrative examples, not real trades. Example account numbers are for "
-                  "teaching only.\nScript and voice made with AI.")
+                  "teaching only.\n" + ("Narrated by ShinobiMaster. Script written with AI help." if mine else
+                                         "Script and voice made with AI." +
+                                         (" Intro and sign-off recorded by ShinobiMaster."
+                                          if ms.own_file("intro") or ms.own_file("signoff") else "")))
+    if NARRATION["note"]:
+        print(NARRATION["note"])
     desc = (lesson["summary"] + "\n\nIn this lesson:\n" + "\n".join("• " + o for o in lesson["objectives"]) +
             "\n\nCHAPTERS\n" + "\n".join(a + " " + b for a, b in chapters) +
             "\n\nPractice on past charts or a demo account before risking real money.\n\n" + sources_text(lesson) +
@@ -1420,7 +1680,8 @@ def main():
         "tags": tags, "tags_text": ", ".join(tags), "hashtags": " ".join(build_hashtags(lesson)),
         "chapters": [{"time": a, "title": b} for a, b in chapters],
         "seconds": round(total, 1), "minutes": round(total / 60, 1), "words": words(text_all),
-        "script": SOURCE["text"], "voice": ", ".join(sorted(ms.VOICE_USED)) or "none",
+        "script": SOURCE["text"], "voice": ("ShinobiMaster (own voice)" if mine else
+                                            ", ".join(sorted(ms.VOICE_USED)) or "none"),
         "seed": seed, "key": key, "playlist": lesson.get("level"),
         "facts_checked": lesson.get("facts_checked"), "facts_stale": facts_stale, "facts_note": facts_note,
         "playlist_name": lesson.get("playlist"), "code": lesson.get("code"), "track": lesson.get("track"),
@@ -1467,5 +1728,21 @@ def save_registry():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "save":
         save_registry()
+    elif len(sys.argv) > 2 and sys.argv[1] == "script":
+        # python make_long.py script <lesson id>  -> the lines to read for your own voice, one file per chapter
+        lid = sys.argv[2]
+        if lid not in LESSONS:
+            raise SystemExit("Unknown lesson '" + lid + "'.")
+        print("Your voice for:", LESSONS[lid].get("code"), LESSONS[lid]["title"])
+        print("Save each chapter as its own recording in  " + VOICE_DIR + "/" + lid + "/  (01.m4a, 02.m4a ...).")
+        print("Pause about ONE second between lines. Every chapter is needed, or the AI voice is used.\n")
+        for ch in script_pack(lid):
+            print("=== FILE " + ch["file"] + "  -  " + ch["chapter"])
+            for k, line in enumerate(ch["lines"], 1):
+                print("  " + str(k) + ". " + line)
+            if ch["quiz"]:
+                print("  (quiz: read each question, its answer and the explanation - the thinking pause is "
+                      "added for you)")
+            print()
     else:
         main()

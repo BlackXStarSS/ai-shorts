@@ -349,7 +349,7 @@ LESSONS = {
                 dict(say="Crosses are traded less than the big dollar pairs, so check what they cost you before you "
                          "trade them.", show="Less traded: check the costs first"),
                 dict(say="Look at your broker's spread on each cross at the hours you trade. Compare it with the "
-                         "spread on euro dollar. We covered spreads in lesson A-05.",
+                         "spread on euro dollar. We covered spreads in our Start Here lessons.",
                      show="Compare spreads at YOUR trading hours"),
                 dict(say="Swaps matter too. A cross carries the interest gap between two non-dollar currencies. "
                          "Lesson A-104 showed how rollover works. Check your broker's swap table.",
@@ -1116,7 +1116,7 @@ LESSONS = {
                 dict(say="When one country's yields rise compared with another's, its currency has often found "
                          "support. Higher expected returns can attract money.",
                      show="A widening gap has often supported a currency"),
-                dict(say="It's the same force behind the carry trade from lesson A-92. And it can reverse fast when "
+                dict(say="It's the same force behind the carry trade. And it can reverse fast when "
                          "expectations change.", show="The carry idea, and it can reverse fast"),
                 dict(say="One more twist. Yields can rise for different reasons. Rising because growth looks strong is "
                          "different from rising because investors are worried. The currency can react differently.",
@@ -1922,9 +1922,9 @@ LESSONS = {
                      show="A routine: before, during, after, weekly"),
             ]),
             dict(id="next", chapter="What's next", kind="cards", heading="What's next", segs=[
-                dict(say="That's the end of the theory track. From your first lesson on markets all the way to advanced "
+                dict(say="That's the end of the forex series. From your first currency pair all the way to advanced "
                          "forex, thank you for learning with us.",
-                     show="The theory track is complete"),
+                     show="The forex series is complete"),
                 dict(say="Keep going with the Risk and Trading Psychology playlist, and the Price Action Masterclass "
                          "playlist. Risk comes first, always.", show="Next: Risk & Psychology + Price Action"),
                 dict(say="Thanks for watching, and see you in the next lesson.", show="Thanks for watching!"),

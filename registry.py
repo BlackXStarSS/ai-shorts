@@ -253,6 +253,7 @@ def save():
         "kind": "short", "setup": meta.get("setup"), "direction": meta.get("direction"),
         "format": meta.get("format"), "title": meta.get("title"), "script": meta.get("script"),
         "script_hash": meta.get("script_hash"), "seed": meta.get("seed"), "seconds": meta.get("seconds"),
+        "chart_fp": meta.get("chart_fp"),          # so no later upload uses the same chart
         "youtube_id": up.get("youtube_id"), "privacy": up.get("privacy"),
         "run": os.environ.get("GITHUB_RUN_NUMBER"),
     }

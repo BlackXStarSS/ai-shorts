@@ -444,8 +444,8 @@ LESSONS = {
                           say="The forex market is open around the clock on weekdays. But it isn't equally busy. For "
                               "hours a pair can barely move, and then, within minutes, it wakes up."),
                      dict(phase=3, ops=0, label="AN EXAMPLE PRICE CHART",
-                          say="Welcome back to Forex Trading, Beginner to Advanced. We met trading sessions in general "
-                              "back in lesson A-07. Today we go deeper, just for forex."),
+                          say="Welcome back to Forex Trading, Beginner to Advanced. We met trading sessions in general in our "
+                              "Start Here lessons. Today we go deeper, just for forex."),
                      dict(phase=5, ops=0, label="AN EXAMPLE PRICE CHART",
                           say="You'll learn the session hours in New York time, the overlap, the daylight saving weeks "
                               "that catch people out, the 4 pm London fix, and how to choose hours that fit you."),
@@ -743,7 +743,7 @@ LESSONS = {
                           say="You can learn every chart pattern there is, and still lose all your money in one click. "
                               "Not on a trade, but by sending it to the wrong company."),
                      dict(phase=3, ops=0, label="AN EXAMPLE PRICE CHART",
-                          say="Welcome back to Forex Trading, Beginner to Advanced. In lesson A-05 we covered what a "
+                          say="Welcome back to Forex Trading, Beginner to Advanced. In our Start Here lessons we covered what a "
                               "broker does, and the bid, the ask and the spread."),
                      dict(phase=5, ops=0, label="AN EXAMPLE PRICE CHART",
                           say="Today is about choosing a forex broker safely. The rules in the US, the E U and the U K, "
@@ -873,7 +873,7 @@ LESSONS = {
             dict(id="costs", chapter="Costs to compare", kind="compare",
                  heading="Costs to compare",
                  cols=["Cost", "What it is", "Where to look"],
-                 rows=[["Spread", "Ask minus bid (lesson A-05)", "Live quotes, busy and quiet hours"],
+                 rows=[["Spread", "Ask minus bid", "Live quotes, busy and quiet hours"],
                        ["Commission", "A fee per trade or per lot", "The pricing page"],
                        ["Swap", "Overnight financing (A-104)", "Symbol details, long and short"],
                        ["Slippage", "Fill worse than you asked", "Your own trade history"],
@@ -881,7 +881,7 @@ LESSONS = {
                  segs=[
                      dict(rows=0, say="Once a firm passes the checks, compare its costs. Every one of them comes out of "
                                       "your results."),
-                     dict(rows=1, say="The spread, the gap between the ask and the bid, which we covered in lesson A-05. "
+                     dict(rows=1, say="The spread, the gap between the ask and the bid, which we covered in our Start Here lessons. "
                                       "Look at it in busy hours and quiet hours."),
                      dict(rows=2, say="Some accounts add a commission per trade or per lot, often with tighter spreads. "
                                       "Compare the total cost, not one part."),
@@ -1049,8 +1049,8 @@ LESSONS = {
                               "your statement every single night. That cost is the swap."),
                      dict(phase=3, ops=0, label="AN EXAMPLE PRICE CHART",
                           say="Welcome back to Forex Trading, Beginner to Advanced. This is the first intermediate "
-                              "lesson. In lesson A-92 we looked at carry trading. Today is about the mechanics behind "
-                              "it."),
+                              "lesson. Carry trading has its own lesson in the course. Today is about "
+                              "the mechanics behind it."),
                      dict(phase=5, ops=0, label="AN EXAMPLE PRICE CHART",
                           say="You'll learn what a swap is, why it's charged at about five p m New York time, why "
                               "Wednesday usually counts three times, and how to add swaps to your trade plan."),
@@ -1172,7 +1172,7 @@ LESSONS = {
                      dict(rows=2, say="But the broker adds a markup on both sides. So a credit shrinks, and can even turn "
                                       "into a small charge. A charge gets bigger."),
                      dict(rows=3, say="And when central banks change their rates, swaps change too. A credit can become a "
-                                      "charge. That's part of the carry risk from lesson A-92."),
+                                      "charge. That's part of the risk in carry trading."),
                      dict(rows=3, say="This is why the long swap and the short swap on the same pair are almost never "
                                       "mirror images. Check both in your platform."),
                  ]),

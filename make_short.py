@@ -407,20 +407,21 @@ def build_trendline(r, base, fail=False):
 def build_flag(r, base, fail=False):
     s = r.uniform(3.0, 4.5)
     bot = base - 0.9 * s
-    top = bot + 1.3 * s
+    top = bot + r.uniform(1.1, 1.6) * s             # owner (Dec 6 2026): every flag chart is one of a kind
     ch = Chart(r, s, bot + 0.05 * s)
     ch.fail = fail
-    for _ in range(3):
+    for _ in range(int(r.integers(2, 6))):
         ch.bar(bot + ch.u(-0.06, 0.08), wick=(0.02, 0.05))
     i_p0 = ch.i
-    for k in range(1, 6):
-        if k == 5:
+    n_pole = int(r.integers(4, 8))
+    for k in range(1, n_pole + 1):
+        if k == n_pole:
             ch.bar(top - 0.02 * s, h=top, l=ch.p - 0.02 * s)
         else:
-            c = bot + (top - bot) * k / 5 + ch.u(-0.04, 0.02)
+            c = bot + (top - bot) * k / n_pole + ch.u(-0.04, 0.02)
             ch.bar(c, h=c + ch.u(0.01, 0.05), l=ch.p - ch.u(0.01, 0.04))
     i_f0 = ch.i
-    fm, w = -0.05 * s, 0.42 * s
+    fm, w = -r.uniform(0.03, 0.075) * s, r.uniform(0.34, 0.5) * s
 
     def upl(x):
         return top + 0.03 * s + fm * (x - i_f0)
@@ -428,7 +429,7 @@ def build_flag(r, base, fail=False):
     def lol(x):
         return upl(x) - w
 
-    for k in range(7):
+    for k in range(int(r.choice([5, 7, 9]))):
         j = ch.i
         if k % 2 == 0:
             ch.bar(lol(j) + ch.u(0.05, 0.12), l=lol(j), wick=(0.01, 0.04), cap_hi=upl(j))
@@ -443,7 +444,7 @@ def build_flag(r, base, fail=False):
     ch.op("arrow", 1, x=i_p0 + 2, y=mid, tx=i_p0 + 7.5, ty=bot + 0.12 * s, text="FLAGPOLE", color=ACCENT)
     ch.op("seg", 2, x0=i_f0 - 0.5, y0=upl(i_f0 - 0.5), x1=i_bo + 0.5, y1=upl(i_bo + 0.5), color=LEVEL)
     ch.op("seg", 2, x0=i_f0 - 0.5, y0=lol(i_f0 - 0.5), x1=i_bo + 0.5, y1=lol(i_bo + 0.5), color=LEVEL)
-    ch.op("text", 2, x=i_f0 + 3, ty=upl(i_f0 + 3) + 0.3 * s, text="FLAG", color=LEVEL)
+    ch.op("text", 2, x=i_f0 + 3, ty=max(upl(i_f0 + 3), top) + 0.38 * s, text="FLAG", color=LEVEL)
     ch.op("arrow", 3, x=i_bo, y=entry, tx=i_bo + 6, ty=entry - 1.0 * s, text="BREAKOUT")
     ch.trade(entry, stop, i_bo)
     return ch, [i_p0 + 2, i_f0, i_bo, i_bo + 1, i_bo + 1, ch.i, ch.i]
@@ -478,12 +479,13 @@ def build_sweep(r, base, fail=False):
     L = base - 0.5 * s
     ch = Chart(r, s, L + 1.3 * s)
     ch.fail = fail
-    ch.walk(L + 0.5 * s, 4, cap_lo=L + 0.02 * s)
-    t1 = ch.walk(L + 0.08 * s, 2, cap_lo=L, last_l=L)
-    ch.walk(L + 0.62 * s, 3, cap_lo=L + 0.1 * s)
-    t2 = ch.walk(L + 0.08 * s, 3, cap_lo=L, last_l=L + 0.01 * s)
-    ch.walk(L + 0.45 * s, 3, cap_lo=L + 0.1 * s)
-    ch.walk(L + 0.18 * s, 2, cap_lo=L + 0.04 * s)
+    n_ = lambda a, b: int(r.integers(a, b + 1))       # owner (Dec 6 2026): every sweep chart is one of a kind
+    ch.walk(L + r.uniform(0.4, 0.6) * s, n_(3, 5), cap_lo=L + 0.02 * s)
+    t1 = ch.walk(L + 0.08 * s, n_(2, 3), cap_lo=L, last_l=L)
+    ch.walk(L + r.uniform(0.5, 0.75) * s, n_(2, 4), cap_lo=L + 0.1 * s)
+    t2 = ch.walk(L + 0.08 * s, n_(2, 4), cap_lo=L, last_l=L + 0.01 * s)
+    ch.walk(L + r.uniform(0.35, 0.55) * s, n_(2, 4), cap_lo=L + 0.1 * s)
+    ch.walk(L + 0.18 * s, n_(1, 3), cap_lo=L + 0.04 * s)
     sw_low = L - 0.32 * s
     i_sw = ch.bar(L + 0.08 * s, h=ch.p + 0.03 * s, l=sw_low)
     entry = L + 0.36 * s
@@ -578,11 +580,12 @@ def build_impulse(r, base, fail=False):
     S = base + 0.1 * s
     ch = Chart(r, s, S - 0.3 * s)
     ch.fail = fail
-    ch.walk(S - 0.15 * s, 2, cap_hi=S - 0.01 * s)
+    n_ = lambda a, b: int(r.integers(a, b + 1))       # owner (Dec 6 2026): every impulse chart is one of a kind
+    ch.walk(S - 0.15 * s, n_(1, 3), cap_hi=S - 0.01 * s)
     t1 = ch.bar(S - 0.12 * s, h=S)
-    ch.walk(S - 0.45 * s, 3, cap_hi=S - 0.05 * s)
-    ch.walk(S - 0.85 * s, 3, cap_hi=S - 0.1 * s)
-    ch.walk(S - 0.35 * s, 2, cap_hi=S - 0.05 * s)
+    ch.walk(S - r.uniform(0.35, 0.55) * s, n_(2, 4), cap_hi=S - 0.05 * s)
+    ch.walk(S - r.uniform(0.7, 1.05) * s, n_(2, 4), cap_hi=S - 0.1 * s)
+    ch.walk(S - r.uniform(0.25, 0.45) * s, n_(1, 3), cap_hi=S - 0.05 * s)
     i_m = ch.bar(S + 0.5 * s, h=S + 0.62 * s, l=ch.p - 0.03 * s)        # momentum candle
     entry = ch.C[i_m][1]
     i_c = ch.bar(entry + 0.16 * s, o=ch.p - 0.04 * s, l=S + 0.28 * s, h=entry + 0.2 * s)   # live break
@@ -593,7 +596,7 @@ def build_impulse(r, base, fail=False):
           text="MOMENTUM CLOSE", color=ACCENT)
     ch.op("arrow", 3, x=i_c, y=ch.C[i_c][1], tx=i_c + 4, ty=ch.C[i_c][1] + 0.45 * s, text="LIVE BREAK", color=ACCENT)
     ch.trade(entry, stop, i_c, rr=1, x0=i_m - 0.4, entry_label=("IMPULSE BUY", "IMPULSE SELL"), scale=True)
-    return ch, [5, i_m, i_m + 1, i_c + 1, i_c + 1, ch.i, ch.i]
+    return ch, [t1 + 1, i_m, i_m + 1, i_c + 1, i_c + 1, ch.i, ch.i]
 
 
 # ---- 11. wick poke vs full body close
@@ -742,7 +745,7 @@ def build_scaling_8080(r, base, fail=False):
 
 
 # ---- 15/16. ShinobiMaster Two-Candle Range Breakout (the channel's own method)
-# Range = one green + one red candle side by side (either order): R = their highest wick, S = their lowest.
+# Range = a 2-3 candle zone, any colours (owner Dec 6 2026): R = the zone's highest wick, S = its lowest.
 # Breakout candle closes beyond with at least 50% of its real body outside (wicks don't count).
 # Stop A trade: enter at the breakout close, stop 3-5 ticks beyond the breakout candle's wick, 1:1.
 # Stop B trade: enter at the close of the next (retest) candle, stop 3-5 ticks beyond its wick, 1:1.
@@ -760,22 +763,39 @@ def _two_candle(r, base, fail, variant):
     green_first = r.random() < 0.5
     ch = Chart(r, s, S - r.uniform(0.35, 0.6) * s)
     ch.fail = fail
-    ch.walk((S + 0.25 * h) if green_first else (R - 0.25 * h), int(r.integers(5, 9)), cap_hi=R - 0.08 * s)
+    n_tr = int(r.integers(6, 10))                 # owner Dec 6: the trend into the zone gets 1-3 opposite candles
+    opp = set(int(x) for x in r.choice(np.arange(2, n_tr), size=int(r.integers(1, 4)), replace=False))
+    ch.walk((S + 0.25 * h) if green_first else (R - 0.25 * h), n_tr, cap_hi=R - 0.08 * s, against=opp)
     lo_c, hi_c = S + 0.12 * h, R - 0.12 * h
-    top_on, bot_on = int(r.integers(0, 2)), int(r.integers(0, 2))
+    # owner (Dec 6 2026): the range is a 2-3 CANDLE ZONE, any colours. R = highest wick of the zone,
+    # S = lowest wick, every body stays inside. Sizes/colours vary so no two zones look alike.
+    # owner Dec 6 (picture): zone candles shaped like classic pairs, (open, close, high, low) as 0=S .. 1=R
+    pairs = {"bull_engulf": [(.70, .35, .80, .25), (.25, .85, 1, 0)],
+             "bear_engulf": [(.35, .70, .80, .25), (.85, .15, 1, 0)],
+             "bull_harami": [(.95, .10, 1, 0), (.35, .70, .80, .25)],
+             "bear_harami": [(.10, .95, 1, 0), (.70, .35, .80, .25)],
+             "tweezer_top": [(.10, .90, 1, .05), (.90, .20, 1, 0)],
+             "tweezer_bot": [(.90, .10, .95, 0), (.10, .80, 1, 0)],
+             "dark_cloud": [(.15, .80, .85, 0), (.95, .45, 1, .40)],
+             "piercing": [(.85, .20, 1, .15), (.05, .55, .60, 0)],
+             "match_high": [(.05, .95, 1, 0), (.75, .95, 1, .70)],
+             "match_low": [(.95, .05, 1, 0), (.25, .05, .30, 0)]}
+    zone = [list(x) for x in pairs[list(pairs)[int(r.integers(0, len(pairs)))]]]
+    for cd in zone:                                   # small jitter, extremes stay on R / S
+        for j in (0, 1):
+            cd[j] = min(max(cd[j] + r.uniform(-0.04, 0.04), 0.06), 0.94)
+        cd[2] = 1 if cd[2] == 1 else min(max(cd[2], cd[0], cd[1]) + r.uniform(0.02, 0.06), 0.97)
+        cd[3] = 0 if cd[3] == 0 else max(min(cd[3], cd[0], cd[1]) - r.uniform(0.02, 0.06), 0.03)
+    n_zone = 2 if r.random() < 0.55 else 3
+    if n_zone == 3:                                   # a small inside candle, any colour, before or after
+        o3 = r.uniform(0.3, 0.7); c3 = o3 + r.choice([-1, 1]) * r.uniform(0.1, 0.22)
+        c3 = min(max(c3, 0.2), 0.8)
+        cd = [o3, c3, max(o3, c3) + r.uniform(0.03, 0.1), min(o3, c3) - r.uniform(0.03, 0.1)]
+        zone.insert(0 if r.random() < 0.4 else 2, cd)
     idx = []
-    for k in range(2):
-        green = (k == 0) == green_first
-        o = min(max(ch.p, lo_c), hi_c)
-        c = (R - r.uniform(0.12, 0.3) * h) if green else (S + r.uniform(0.12, 0.3) * h)
-        if green and c <= o + 0.15 * h:
-            o = c - r.uniform(0.25, 0.45) * h
-        if not green and c >= o - 0.15 * h:
-            o = c + r.uniform(0.25, 0.45) * h
-        hi = R if top_on == k else min(max(o, c) + ch.u(0.02, 0.08), R - 0.05 * h)
-        lo = S if bot_on == k else max(min(o, c) - ch.u(0.02, 0.08), S + 0.05 * h)
-        idx.append(ch.bar(c, h=hi, l=lo, o=o))
-    i1, i2 = idx
+    for o, c, hi, lo in zone:
+        idx.append(ch.bar(S + c * h, h=S + hi * h, l=S + lo * h, o=S + o * h))
+    i1, i2 = idx[0], idx[-1]
     # breakout strength first, so the last inside candle can close where the body must start
     style = ["strong", "weak_body", "weak_wick"][int(r.integers(0, 3))]
     f = {"strong": r.uniform(0.6, 0.9), "weak_body": r.uniform(0.3, 0.45),
@@ -799,7 +819,7 @@ def _two_candle(r, base, fail, variant):
     ch.style = style if variant == "A" else "B"
     ch.rpad = 10                                      # room on the right for the line labels
     ch.op("box", 1, x0=min(i1, i2) - 0.45, x1=max(i1, i2) + 0.45, y0=S - 0.03 * s, y1=R + 0.03 * s,
-          color=ACCENT, label="2 CANDLES", lx=min(i1, i2) - 0.45, ly=S - 0.25 * s)
+          color=ACCENT, label="%d-CANDLE ZONE" % n_zone, lx=min(i1, i2) - 0.45, ly=S - 0.25 * s)
     ch.op("hline", 1, y=R, x0=i1 - 0.5, color=LEVEL, label=("R = HIGHEST WICK", "S = LOWEST WICK"), dashed=True,
           until=3)
     ch.op("hline", 1, y=S, x0=i1 - 0.5, color=LEVEL, label=("S = LOWEST WICK", "R = HIGHEST WICK"), dashed=True,
@@ -1156,13 +1176,13 @@ SETUPS = {
         tags=["support bounce", "resistance rejection"], hashtags=["#supportandresistance"],
         hooks=[
             ("The Two-Candle Bounce Setup",
-             "Two candles. That's all this setup needs at a key level."),
+             "Two or three candles. That's all this setup needs at a key level."),
             ("How to Trade a Rejection Close",
              "Price keeps turning at the same level. Here's how to trade the rejection."),
             ("Bounce Trading Made Simple",
              "Want a clear entry at support and resistance? Use the two-candle rule."),
             ("Stop Guessing Bounces",
-             "Don't buy every touch of a level. Wait for these two candles first."),
+             "Don't buy every touch of a level. Wait for this small candle zone first."),
         ],
         lines={
             "p1": ["First, mark a {base_lvl} level that price has already respected.",
@@ -1352,16 +1372,16 @@ SETUPS.update({
         name="ShinobiMaster Two-Candle Range Breakout (Stop A trade)", build=build_two_candle_a,
         short="Two-Candle Breakout", quiz=False, ai=False,
         subtitle=("TWO-CANDLE BREAKOUT: STOP A (BUY)", "TWO-CANDLE BREAKOUT: STOP A (SELL)"),
-        labels={1: "1  TWO-CANDLE RANGE", 2: "2  STRONG BREAKOUT", 3: "3  ENTER AT THE CLOSE",
+        labels={1: "1  2-3 CANDLE ZONE", 2: "2  STRONG BREAKOUT", 3: "3  ENTER AT THE CLOSE",
                 4: "4  STOP A + 1:1 TARGET", 5: "5  RETEST: ANY COLOR", 6: "RECAP"},
         tags=["two candle breakout"], hashtags=["#twocandle"],
         hooks=[
             ("The Two-Candle Range Breakout",
-             "You only need two candles to build this range. Here's the ShinobiMaster breakout."),
+             "You only need two or three candles to build this range. Here's the ShinobiMaster breakout."),
             ("Strong or Weak? Pick Your Breakout Entry",
              "Not every breakout candle gets the same entry. Here's how to tell strong from weak."),
-            ("Two Candles. One Range. One Rule.",
-             "One green candle, one red candle, and one rule for the breakout."),
+            ("Small Zone. One Range. One Rule.",
+             "Two or three candles, one zone, and one rule for the breakout."),
             ("Close or Wick Tip? Choosing Your Entry",
              "Some breakouts you take at the close. Some you take on the break of the wick tip. Here's which."),
             ("ShinobiMaster Two-Candle Breakout: Stop A",
@@ -1406,7 +1426,7 @@ SETUPS.update({
                 }),
         },
         lines={
-            "p1": ["Find two candles side by side, one green and one red, in either order. Highest wick is resistance, lowest wick is support.", "Step one: a green candle and a red candle. Mark the highest wick and the lowest wick. That's your range.", "Start with a two candle range. Any green and red pair works, and the wick extremes are the levels."],
+            "p1": ["Find two or three candles side by side, any colours. Highest wick is resistance, lowest wick is support.", "Step one: a small zone of two or three candles. Mark the highest wick and the lowest wick. That's your range.", "Start with a two or three candle zone. Any colours work, and the wick extremes are the levels."],
             "p2": ["Then a candle closes {beyond} the {old_lvl} with more than half of its body {beyond} it, and only a small wick."],
             "p3": ["Strong breakout, so this stop A trade goes {side} right at the close. No waiting."],
             "p4": ["Stop A goes three to five ticks {opp} the breakout candle's {wick}. The target is one to one."],
@@ -1433,7 +1453,7 @@ SETUPS.update({
         name="ShinobiMaster Two-Candle Range Breakout (Stop B trade)", build=build_two_candle_b,
         short="Two-Candle Retest", ai=False,
         subtitle=("TWO-CANDLE BREAKOUT: STOP B (BUY)", "TWO-CANDLE BREAKOUT: STOP B (SELL)"),
-        labels={1: "1  TWO-CANDLE RANGE", 2: "2  25% BODY CLOSE", 3: "3  WICK RETEST",
+        labels={1: "1  2-3 CANDLE ZONE", 2: "2  25% BODY CLOSE", 3: "3  WICK RETEST",
                 4: "4  ENTRY: BREAKOUT WICK TIP", 5: "5  STOP B + 1:1 TARGET", 6: "RECAP"},
         tags=["two candle breakout"], hashtags=["#twocandle"],
         hooks=[
@@ -1444,14 +1464,14 @@ SETUPS.update({
             ("The Retest Candle's Color Doesn't Matter",
              "Green or red, it doesn't matter. What matters is the wick. Here's the setup."),
             ("Two Candles, a Breakout, and a Retest",
-             "Two candles make the range. One candle breaks it. One candle retests it."),
+             "Two or three candles make the range. One candle breaks it. One candle retests it."),
             ("The Patient Two-Candle Entry",
              "This entry waits for the retest and one more break. Here's the whole setup."),
             ("Stop B: Let Price Prove It Twice",
              "First the breakout, then the retest, then the break of the wick tip. Here's stop B."),
         ],
         lines={
-            "p1": ["Find two candles side by side, one green and one red, in either order. Highest wick is resistance, lowest wick is support.", "Step one: a green candle and a red candle. Mark the highest wick and the lowest wick. That's your range.", "Start with a two candle range. Any green and red pair works, and the wick extremes are the levels."],
+            "p1": ["Find two or three candles side by side, any colours. Highest wick is resistance, lowest wick is support.", "Step one: a small zone of two or three candles. Mark the highest wick and the lowest wick. That's your range.", "Start with a two or three candle zone. Any colours work, and the wick extremes are the levels."],
             "p2": ["Then a candle closes {beyond} the {old_lvl} with at least a quarter of its body {beyond} it. Wicks don't count.",
                    "Now the breakout. At least twenty five percent of the candle body has to close {beyond} the {old_lvl}.",
                    "Here's the breakout candle. At least a quarter of its body is {beyond} the level, so it counts."],
@@ -1783,7 +1803,7 @@ TITLES = {
                      "When to Take Profit: The 80/80 Rule",
                      "When to Move Your Stop to Breakeven",
                      "How to Scale Out of a Trade (Simple Rule)"],
-    "two_candle_a": ["How to Trade a Range Breakout With Two Candles",
+    "two_candle_a": ["How to Trade a Small Candle Zone Breakout",
                      "Breakout Entry: Close or Wick Tip? Here's the Rule",
                      "Stop Guessing Breakout Entries \u2014 The Two-Candle Rule",
                      "Strong vs Weak Breakout Candle: How to Tell"],
@@ -1820,6 +1840,141 @@ for _pid in CANDLE_ORDER:
     SETUPS[_pid]["titles"] = _candle_titles(candle_patterns.PATTERNS[_pid])
 
 
+# ---- owner (Dec 6, 2026): every upload must be clearly ORIGINAL teaching.
+# 1) No two uploads ever share a chart: each chart gets a fingerprint (its price path, squeezed to 32 steps)
+#    and is redrawn if it is (nearly) the same as any chart this setup + direction has posted before.
+# 2) Fresh commentary on every Short: the free AI rewords the explanation lines (hook, context, "what it
+#    shows", outro). The lines that carry the trade rules (the pattern's shape, entry, stop, target) keep
+#    their checked wording, and every reworded line is checked before it is used. The owner's Two-Candle
+#    method is never reworded.
+FP_MIN_DISTANCE = 0.03       # charts whose candles sit (on average) within 3% of the chart's height count as the same
+
+
+def chart_fingerprint(D):
+    """'v2' + candle count + every candle's close on a 0-255 scale of the chart's own height (2 hex digits)."""
+    C = np.asarray(D["C"], dtype=float)
+    lo, hi = float(C[:, 2].min()), float(C[:, 1].max())
+    c = (C[:, 3] - lo) / max(hi - lo, 1e-9)
+    return "v2%02x" % min(len(C), 255) + "".join("%02x" % min(255, int(round(v * 255))) for v in c)
+
+
+def fp_distance(a, b):
+    """0 = the same chart, 1 = completely different. Charts with a different number of candles are different."""
+    if not a or not b or len(a) != len(b) or a[:4] != b[:4]:
+        return 1.0
+    xa = [int(a[i:i + 2], 16) for i in range(4, len(a), 2)]
+    xb = [int(b[i:i + 2], 16) for i in range(4, len(b), 2)]
+    return sum(abs(x - y) for x, y in zip(xa, xb)) / (255.0 * max(len(xa), 1))
+
+
+def unique_chart(setup, setup_id, direction, seed, entries, fail=False, tries=12):
+    """make_chart_data, redrawn with a new seed until the chart differs from every chart this setup and
+    direction has posted before. Returns (D, fingerprint, redraws)."""
+    old = [e.get("chart_fp") for e in entries
+           if e.get("setup") == setup_id and e.get("direction") == direction and e.get("chart_fp")]
+    best = None
+    for k in range(tries):
+        D = make_chart_data(setup, np.random.default_rng(seed + 7919 * k), direction, fail=fail)
+        fp = chart_fingerprint(D)
+        gap = min([fp_distance(fp, o) for o in old] or [1.0])
+        if gap >= FP_MIN_DISTANCE:
+            if k:
+                print("Chart redrawn", k, "time(s) so it isn't like an earlier upload.")
+            return D, fp, k
+        if best is None or gap > best[2]:
+            best = (D, fp, gap)
+    print("Every redraw was close to an earlier chart - using the most different one.")
+    return best[0], best[1], tries
+
+
+COMMENTARY = [""]
+REWORD_KEYS = {"cp": ("hook", "p1", "p3", "outro"), "sp": ("hook", "p1", "outro"), "quiz": ("hook", "outro")}
+_NUM_WORDS = re.compile(r"\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|"
+                        r"forty|fifty|hundred|thousand|half|double|triple|percent|\d+)\b", re.I)
+_SAFETY = re.compile(r"demo|backtest|past charts|old charts|not financial advice|practice|test it", re.I)
+
+
+def reword_kind(setup_id, quiz):
+    if setup_id.startswith("two_candle"):
+        return None                                  # the owner's own method keeps its exact wording
+    if quiz:
+        return "quiz"
+    if setup_id.startswith("cp_"):
+        return "cp"
+    if setup_id.startswith("sp_"):
+        return "sp"
+    return None                                      # the setup Shorts already get a full AI script
+
+
+def reword_ok(key, old, new, setup, d):
+    """Why a reworded line can't be used ('' = it's fine)."""
+    words = len(new.split())
+    if not 5 <= words <= max(30, int(len(old.split()) * 1.6)):
+        return "length"
+    if new.strip().lower() == old.strip().lower():
+        return "unchanged"
+    if BANNED.search(new) or "{" in new or re.search(r"[^\x00-\x7F]", new):
+        return "content rules"
+    if re.search(r"%|win rate|always|never fails|guarantee|profit every|sure", new, re.I) and not \
+            re.search(r"%|win rate|always|never fails|guarantee|profit every|sure", old, re.I):
+        return "a claim the original doesn't make"
+    olds = {w.lower() for w in _NUM_WORDS.findall(old)}
+    if any(w.lower() not in olds for w in _NUM_WORDS.findall(new)):
+        return "a number the original doesn't have"
+    wrong = r"\b(bullish|go long|buy)\b" if d["label"] == "BEARISH" else r"\b(bearish|go short|sell)\b"
+    if key != "hook" and re.search(wrong, new, re.I) and not re.search(wrong, old, re.I):
+        return "the wrong direction"
+    short = (setup.get("short") or "").lower()
+    if short and short in old.lower() and short not in new.lower():
+        return "dropped the pattern's name"
+    if key == "outro" and _SAFETY.search(old) and not _SAFETY.search(new):
+        return "dropped the practice / not-advice line"
+    return ""
+
+
+def ai_reword(seg, setup, setup_id, d, quiz):
+    """Fresh wording for the explanation lines of a candlestick, strategy or quiz Short (one AI call).
+    Any line that fails a check keeps its built-in wording, so a run never breaks."""
+    COMMENTARY[0] = ""
+    kind = reword_kind(setup_id, quiz)
+    key = (os.environ.get("AI_API_KEY") or "").strip()
+    if not kind or not key:
+        return seg
+    keys = [k for k in REWORD_KEYS[kind] if seg.get(k)]
+    base = ((os.environ.get("AI_BASE_URL") or "").strip() or AI_DEFAULT_BASE).rstrip("/")
+    model = (os.environ.get("AI_MODEL") or "").strip() or AI_DEFAULT_MODEL
+    rules = "\n".join("- " + p + ": " + seg[p] for p in PHASES if p not in keys and seg.get(p))
+    lines = "\n".join("- " + k + ": " + seg[k] for k in keys)
+    prompt = (
+        "These are lines from a ~40 second vertical YouTube Short teaching '" + setup.get("name", setup_id) +
+        "' (a " + d["label"].lower() + " example). Reword ONLY the lines listed under REWORD, so this video's "
+        "commentary is fresh and different from other videos. Keep the exact meaning and every fact: do not add "
+        "numbers, results, win rates, promises or new claims, do not change the direction, keep the pattern's "
+        "name if a line has it, and keep any practice / not-financial-advice idea in the outro. Plain spoken "
+        "English for beginners, 1-2 short sentences per line, similar length to the original.\n"
+        "Context (do NOT reword these, they carry the trade rules):\n" + rules + "\n\nREWORD:\n" + lines +
+        "\n\nReturn ONLY a JSON object with exactly these keys: " + ", ".join(keys) + ".")
+    try:
+        txt = _chat(base, key, model, prompt)
+        data = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
+    except Exception as e:                           # noqa: BLE001
+        print("Fresh commentary not available (" + str(e)[:80] + ") - built-in lines used.")
+        return seg
+    out, used = dict(seg), []
+    for k in keys:
+        new = re.sub(r"\s+", " ", str(data.get(k, ""))).strip()
+        why = reword_ok(k, seg[k], new, setup, d) if new else "missing"
+        if why:
+            print("Kept the built-in", k, "line (reworded one had " + why + ").")
+        else:
+            out[k] = new
+            used.append(k)
+    if used:
+        COMMENTARY[0] = " + fresh AI commentary (" + ", ".join(used) + ")"
+        print("Fresh commentary for:", ", ".join(used))
+    return out
+
+
 SIGN_OFFS = [
     "Thanks for watching. If you want to learn more, check out the channel for full lessons.",
     "Thanks for watching. Want to learn more? Check out the ShinobiMaster channel.",
@@ -1829,10 +1984,78 @@ SIGN_OFFS = [
 
 def add_sign_off(seg, seed):
     """Owner's rule (Dec 6, 2026): every Short ends with thanks + an invite to the channel (spoken, with captions).
-    Uses its own random picker so nothing else in the video changes."""
+    Uses its own random picker so nothing else in the video changes. When the owner has recorded his own
+    sign-off (my_voice/signoff.m4a), his recording is used instead of the AI line (see own_clip)."""
     out = dict(seg)
-    line = random.Random(int(seed) + 991).choice(SIGN_OFFS)
+    line = own_text("signoff") if own_file("signoff") else random.Random(int(seed) + 991).choice(SIGN_OFFS)
+    OWN_USED["signoff"] = line if own_file("signoff") else ""
     out["outro"] = (out.get("outro", "").rstrip() + " " + line).strip()
+    return out
+
+
+# ---- owner (Dec 6, 2026): "I just want to record once and you put them on every Short and video".
+# Put two phone recordings in the repo folder  my_voice/ :
+#     my_voice/intro.m4a    -> read INTRO line below   (used near the start of every long lesson)
+#     my_voice/signoff.m4a  -> read SIGNOFF line below (used at the end of every Short AND every lesson)
+# Any phone format works (.m4a .mp3 .wav .aac .ogg .webm .mp4 .caf .flac). To say different words, also add
+# my_voice/intro.txt / my_voice/signoff.txt with exactly what you said (the captions show that text).
+# No recording = the AI voice says the line, as before. Shorts don't get the intro: it would push the hook out of
+# the first second (set the repo Variable SHORT_INTRO=1 to add it to Shorts too, right after the hook).
+OWN_DIR = os.environ.get("MY_VOICE_DIR") or "my_voice"
+OWN_EXTS = (".m4a", ".mp3", ".wav", ".aac", ".ogg", ".oga", ".opus", ".webm", ".mp4", ".caf", ".flac")
+OWN_DEFAULT = {
+    "intro": "Hey, ShinobiMaster here. Welcome to the Trading Academy. Let's get into it.",
+    "signoff": "Thanks for watching. I'm ShinobiMaster. If you want to learn more, check out the channel.",
+}
+OWN_USED = {"intro": "", "signoff": ""}
+
+
+def own_file(name):
+    """The owner's recording my_voice/<name>.<any phone format>, or None."""
+    if not os.path.isdir(OWN_DIR):
+        return None
+    for fn in sorted(os.listdir(OWN_DIR)):
+        stem, ext = os.path.splitext(fn)
+        if stem.lower() == name and ext.lower() in OWN_EXTS and os.path.getsize(os.path.join(OWN_DIR, fn)) > 1000:
+            return os.path.join(OWN_DIR, fn)
+    return None
+
+
+def own_text(name):
+    """What the owner says in that recording (my_voice/<name>.txt if he wrote one, else the default line)."""
+    p = os.path.join(OWN_DIR, name + ".txt")
+    if os.path.exists(p):
+        with open(p, encoding="utf-8", errors="replace") as fh:
+            t = " ".join(fh.read().split())
+        if t:
+            return t
+    return OWN_DEFAULT[name]
+
+
+def own_clip(name, work):
+    """The owner's recording as a clean 44.1 kHz mono WAV (silence trimmed off both ends, rumble removed,
+    loudness evened out, the usual short pause after it) -> (path, seconds), or None if there is none."""
+    src = own_file(name)
+    if not src:
+        return None
+    out = os.path.join(work, "own_" + name + ".wav")
+    if not os.path.exists(out):
+        trim = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.1"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vn", "-ac", "1", "-ar", "44100",
+                        "-af", trim + ",areverse," + trim + ",areverse,highpass=f=80,"
+                        "loudnorm=I=-16:TP=-1.5:LRA=11,apad=pad_dur=" + str(GAP),
+                        "-c:a", "pcm_s16le", out], check=True)
+        VOICE_USED.add("ShinobiMaster (own " + name + ")")
+    with wave.open(out) as w:
+        return out, w.getnframes() / w.getframerate()
+
+
+def _join_wavs(paths, out):
+    with wave.open(out, "wb") as o:
+        o.setnchannels(1); o.setsampwidth(2); o.setframerate(44100)
+        for p in paths:
+            with wave.open(p) as w:
+                o.writeframes(w.readframes(w.getnframes()))
     return out
 
 
@@ -1927,10 +2150,178 @@ def _sp_line(P, a, b):
     return lambda x, _a=xa, _y=ya, _m=m: _y + _m * (x - _a)
 
 
+SP_VARIETY = (os.environ.get("CHART_VARIETY") or "1").strip().lower() not in ("0", "off", "no", "false")
+
+
+def _sp_stretch(P, names, r):
+    """Owner (Dec 6 2026): no two uploads share a chart. Each leg of the pattern gets a random length
+    (70%-145% of the written one, legs of 1 candle stay 1), so every strategy chart has its own rhythm.
+    The prices of the swing points don't change."""
+    out, x = dict(P), 0
+    for a, b in zip(names, names[1:]):
+        gap = P[b][0] - P[a][0]
+        x += gap if gap <= 1 else max(1, int(round(gap * r.uniform(0.7, 1.45))))
+        out[b] = (x,) + tuple(P[b][1:])
+    return out
+
+
+def _sp_problems(ch, spd):
+    """Every trade and shape rule of a built strategy chart (empty list = the chart is correct).
+    Used to accept a one-of-a-kind (stretched) chart only when it still follows every rule."""
+    m = ch.sp
+    C = np.array(ch.C)
+    P, names, k, base0 = m["P"], m["names"], m["k"], m["base0"]
+    s = ch.s
+    e = []
+    Y = lambda v: base0 + v * k
+    W = SPView(C, P, base0, k)
+    # pattern shape rules
+    for msg in spd["check"](W):
+        e.append("shape: " + msg)
+    # waypoints pinned exactly
+    for n in names:
+        x, y, tag = P[n]
+        if tag == "pk" and abs(C[x][1] - Y(y)) > 1e-9:
+            e.append("pk not exact " + n)
+        if tag == "tr" and abs(C[x][2] - Y(y)) > 1e-9:
+            e.append("tr not exact " + n)
+    # each leg stays inside its pinned endpoints
+    for a, b in zip(names, names[1:]):
+        (xa, ya, ta), (xb, yb, tb) = P[a], P[b]
+        seg = C[xa + 1:xb]
+        if len(seg):
+            if tb == "pk" and yb >= ya and seg[:, 1].max() > Y(yb) + 1e-9:
+                e.append("leg pokes above peak " + b)
+            if ta == "pk" and ya >= yb and seg[:, 1].max() > Y(ya) + 1e-9:
+                e.append("leg pokes above peak " + a)
+            if tb == "tr" and yb <= ya and seg[:, 2].min() < Y(yb) - 1e-9:
+                e.append("leg dips below trough " + b)
+            if ta == "tr" and ya <= yb and seg[:, 2].min() < Y(ya) - 1e-9:
+                e.append("leg dips below trough " + a)
+    # role lines are never crossed before the breakout
+    i_bo = m["i_bo"]
+    for ln in spd.get("lines", []):
+        role = ln.get("role")
+        if not role:
+            continue
+        if "h" in ln:
+            f = lambda x, _y=P[ln["h"]][1]: _y
+            x0 = P[ln.get("x0", ln["h"])][0]
+            cap_to = ln.get("cap_to", "bo")
+        else:
+            a, b = ln["seg"]
+            (xa, ya, _), (xb, yb, _) = P[a], P[b]
+            mm = 0 if xa == xb else (yb - ya) / (xb - xa)
+            f = lambda x, _xa=xa, _ya=ya, _m=mm: _ya + _m * (x - _xa)
+            x0 = min(xa, xb)
+            cap_to = ln.get("cap_to", "bo" if ln.get("trigger") else ln.get("end", b))
+        x1 = i_bo - 1 if cap_to == "bo" else P[cap_to][0]
+        for i in range(x0, x1 + 1):
+            if role == "upper" and C[i][1] > Y(f(i)) + 1e-9:
+                e.append("crosses upper line at %d" % i)
+                break
+            if role == "lower" and C[i][2] < Y(f(i)) - 1e-9:
+                e.append("crosses lower line at %d" % i)
+                break
+    # the breakout: entry = close of the breakout candle beyond the trigger line
+    tf = m["tf"]
+    if not C[i_bo][3] > tf[i_bo] + 1e-9:
+        e.append("breakout close not beyond the line")
+    i_en = m.get("i_en", i_bo)
+    if m.get("retest"):
+        if i_en != i_bo + 1:
+            e.append("retest is not the next candle")
+        lvl = tf[i_en]
+        if not C[i_en][2] <= lvl + 1e-9:
+            e.append("retest wick does not reach the line")
+        if not C[i_en][2] >= lvl - 0.05 * s - 1e-9:
+            e.append("retest wick goes too far through the line")
+        if not C[i_en][3] > lvl + 1e-9:
+            e.append("retest does not close back beyond the line")
+        if abs(m["entry"] - C[i_en][3]) > 1e-9:
+            e.append("entry is not the retest close")
+    elif abs(m["entry"] - C[i_bo][3]) > 1e-9:
+        e.append("entry is not the breakout close")
+    for i in range(m["x_last"], i_bo):
+        if C[i][3] >= tf[i] - 1e-9:
+            e.append("closed beyond the line before the breakout (%d)" % i)
+            break
+    if spd.get("gap_break"):
+        a, b = spd["island"]
+        if C[i_bo][2] <= max(C[j][1] for j in range(P[a][0], P[b][0] + 1)):
+            e.append("no gap back over the island")
+    # stop beyond the last swing, never touched
+    sw = C[m["x_swing"]][2]
+    if not m["stop"] < sw - 1e-9:
+        e.append("stop not beyond the last swing")
+    if C[m["x_swing"] + 1:, 2].min() <= m["stop"]:
+        e.append("stop touched")
+    # target = measured move, recomputed from the candles
+    hs = spd["height"]
+    val = lambda n: W.v(n) * k + base0
+    if hs[0] == "gap":
+        ups = [l for l in spd["lines"] if l.get("role") == "upper"][0]
+        dns = [l for l in spd["lines"] if l.get("role") == "lower"][0]
+        def lv(l, x):
+            if "h" in l:
+                return W.v(l["h"])
+            return W.line(l["seg"][0], l["seg"][1], hs[1]) if True else None
+        H = (lv(ups, 0) - lv(dns, 0)) * k
+    elif hs[0] == "trigline":
+        H = abs(tf[P[hs[1]][0]] - val(hs[1]))
+    elif hs[0] == "trig":
+        H = abs(tf[i_bo] - val(hs[1]))
+    else:
+        H = abs(val(hs[0]) - val(hs[1]))
+    basel = val(spd["target_base"]) if spd.get("target_base") else tf[i_bo]
+    if abs(m["target"] - (basel + H)) > 1e-6:
+        e.append("target is not the measured move")
+    # the run: 2-5 candles, 1-2 small ones the other way, last one reaches the target
+    run = C[i_en + 1:]
+    n = len(run)
+    green = run[:, 3] > run[:, 0]
+    if not 2 <= n <= 5:
+        e.append("run length %d" % n)
+    if not 1 <= int((~green).sum()) <= 2:
+        e.append("opposite candles %d" % int((~green).sum()))
+    if not green[-1] or run[-1, 1] < m["target"] - 1e-9:
+        e.append("last candle misses the target")
+    if n > 1 and (run[:-1, 1] >= m["target"] - 1e-9).any():
+        e.append("target reached before the last candle")
+    if (~green).any() and green.any():
+        if np.abs(run[~green, 3] - run[~green, 0]).max() >= np.abs(run[green, 3] - run[green, 0]).mean():
+            e.append("opposite candle not small")
+    # the drawn lines match
+    hl = {o.get("label") if not isinstance(o.get("label"), tuple) else o["label"][0]: o for o in ch.ops if o["kind"] == "hline"}
+    if abs(hl["BUY ENTRY"]["y"] - m["entry"]) > 1e-9 or abs(hl["STOP LOSS"]["y"] - m["stop"]) > 1e-9 or \
+            abs(hl["TARGET"]["y"] - m["target"]) > 1e-9:
+        e.append("drawn entry/stop/target lines don't match")
+    mz = [o for o in ch.ops if o["kind"] == "measure"]
+    if not mz or abs(mz[0]["y0"] - basel) > 1e-9 or abs(mz[0]["y1"] - m["target"]) > 1e-9:
+        e.append("measured-move bracket wrong")
+    return e
+
+
 def build_strategy(r, base, fail, sp):
+    """A stretched (one-of-a-kind) version of the pattern when it still passes the pattern's own shape
+    check; otherwise the pattern exactly as written."""
+    if SP_VARIETY:
+        for _ in range(6):
+            try:
+                ch, rv = _build_strategy(r, base, fail, sp, stretch=True)
+                if not _sp_problems(ch, sp):
+                    return ch, rv
+            except Exception:                    # noqa: BLE001 - a stretch that can't be drawn: try again
+                pass
+    return _build_strategy(r, base, fail, sp, stretch=False)
+
+
+def _build_strategy(r, base, fail, sp, stretch=False):
     s = r.uniform(3.0, 4.5)
     k = s                                       # 1 unit = 1 span
     P, names = _sp_points(sp)
+    if stretch:
+        P = _sp_stretch(P, names, r)
 
     def Y(v):
         return base + v * k
@@ -2594,10 +2985,26 @@ def tts_segment(text, out_wav):
 def make_voice(seg, work, phases=None, prefix="", min_total=0.0):
     phases = phases or PHASES
     durs, parts = [], []
+    sign = own_clip("signoff", work) if OWN_USED["signoff"] else None      # the owner's own recorded sign-off
+    intro = own_clip("intro", work) if (os.environ.get("SHORT_INTRO") or "").strip() == "1" else None
     for i, p in enumerate(phases):
         path = os.path.join(work, prefix + str(i) + "_" + p + ".wav")
-        durs.append(tts_segment(seg[p], path))
-        parts.append(path)
+        text = seg[p]
+        if sign and p == "outro" and text.endswith(OWN_USED["signoff"]):
+            # the AI reads the outro up to the sign-off; then the owner's own recording plays
+            head = text[:len(text) - len(OWN_USED["signoff"])].strip()
+            d = 0.0
+            if head:
+                d = tts_segment(head, path)
+                parts.append(path)
+            parts.append(sign[0])
+            durs.append(d + sign[1])
+        else:
+            durs.append(tts_segment(text, path))
+            parts.append(path)
+        if intro and p == "hook":                                           # optional: owner's intro on Shorts
+            parts.append(intro[0])
+            durs[-1] += intro[1]
     if min_total and sum(durs) < min_total:      # short end hold so the video passes the length needed
         extra = round(min_total - sum(durs) + 0.5, 2)
         pad = os.path.join(work, prefix + "end.wav")
@@ -2605,11 +3012,7 @@ def make_voice(seg, work, phases=None, prefix="", min_total=0.0):
         durs.append(extra)
         parts.append(pad)
     full = os.path.join(work, prefix + "voice.wav")
-    with wave.open(full, "wb") as out:
-        out.setnchannels(1); out.setsampwidth(2); out.setframerate(44100)
-        for path in parts:
-            with wave.open(path) as w:
-                out.writeframes(w.readframes(w.getnframes()))
+    _join_wavs(parts, full)
     return durs, full
 
 
@@ -3262,7 +3665,7 @@ QUIZ = dict(
         "impulse": "A momentum candle closed {beyond} the zone, the next candle broke its {edge}, and we went {side}.",
         "body_close": "We skipped the wick poke, waited for a full body close {beyond} the level, and went {side}.",
         "chop_filter": "We skipped the chop, waited for clean candles, and went {side} after the pullback.",
-        "two_candle_b": ("Two candles made the range, a candle closed {beyond} it with at least a quarter of its "
+        "two_candle_b": ("Two or three candles made the range, a candle closed {beyond} it with at least a quarter of its "
                          "body outside, the next candle wicked back, and we went {side} on the break of the "
                          "breakout candle's wick tip."),
     },
@@ -3609,16 +4012,17 @@ def main():
     if quiz:
         win = rng.random() < float(os.environ.get("QUIZ_WIN_RATE") or 0.6)
         title, seg = quiz_script(rng, setup_id, setup, d, win)
-        D = make_chart_data(setup, nrng, direction, fail=not win)
+        D, chart_fp, _ = unique_chart(setup, setup_id, direction, seed, entries, fail=not win)
         state_fn = quiz_state(D, win)
     else:
         win = True
         # the channel's own method keeps its exact, checked wording (no AI rewording)
-        D = make_chart_data(setup, nrng, direction)
+        D, chart_fp, _ = unique_chart(setup, setup_id, direction, seed, entries)   # never the same chart twice
         setup = styled(setup, D)                  # words that match the chart that was drawn
         title, seg = (setup.get("ai", True) and ai_script(setup, d, avoid)) or template_script(rng, setup, d, avoid)
         title = pick_title(rng, setup, d, avoid) or title       # owner's title style (the script stays the same)
         state_fn = lesson_state(D, setup["labels"])
+    seg = ai_reword(seg, setup, setup_id, d, quiz)   # owner (Dec 6 2026): fresh commentary on every Short
     seg = add_sign_off(seg, seed)                 # owner (Dec 6 2026): thanks + "check out the channel" at the end
     print("Title:", title)
 
@@ -3628,7 +4032,8 @@ def main():
 
     tags, hashtags = build_tags(setup_id, direction, quiz, title)
     disclaimer = ("Educational content only - not financial advice. Trading involves risk of loss.\n"
-                  "The chart is an illustrative example, not a real trade. Script and voice made with AI.")
+                  "The chart is an illustrative example, not a real trade. Script and voice made with AI." +
+                  (" Sign-off recorded by ShinobiMaster." if OWN_USED["signoff"] else ""))
     if quiz:
         blurb = "Make your call before the reveal: A = target, B = stop. Comment your answer!"
         body = blurb
@@ -3646,7 +4051,8 @@ def main():
         "format": fmt, "setup": setup_id, "direction": direction, "playlist_name": setup.get("playlist"),
         "quiz_answer": ("A" if win else "B") if quiz else None,
         "voice": ", ".join(sorted(VOICE_USED)) or "none",
-        "script": "built-in quiz lines" if quiz else SCRIPT_SOURCE[0],
+        "script": ("built-in quiz lines" if quiz else SCRIPT_SOURCE[0]) + COMMENTARY[0],
+        "chart_fp": chart_fp,
         "slot": os.environ.get("SLOT") or "manual",
         "key": key,
         "script_hash": hashlib.sha1(" ".join(seg[p] for p in PHASES).encode()).hexdigest()[:16],

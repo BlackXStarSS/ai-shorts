@@ -22,7 +22,7 @@ _HIDDEN = dict(o=0.5, h=0.5, l=0.5, c=0.5)   # never shown (upto <= 4): keeps th
 
 
 def _rs(x0=9.6, ph=1):
-    """R and S lines starting at the pair (labels swap automatically on bear charts)."""
+    """R and S lines starting at the zone (labels swap automatically on bear charts)."""
     return [dict(kind="hline", y=0.60, x0=x0, label=["R", "S"], phase=ph),
             dict(kind="hline", y=0.40, x0=x0, label=["S", "R"], phase=ph)]
 
@@ -37,7 +37,7 @@ _FAIL_A = [[0, 0.34], [2, 0.46], [4, 0.38], [6, 0.52], [8, 0.44], [9, 0.49], [10
            [24, 0.40]]
 
 _BUY_A_MARKS = _rs() + [
-    dict(kind="text", x=10.5, y=0.33, text="PAIR", color="muted", size=20, phase=1),
+    dict(kind="text", x=10.5, y=0.33, text="ZONE", color="muted", size=20, phase=1),
     dict(kind="point", at=14, where="high", label="STRONG BREAKOUT", phase=2),
     dict(kind="hline", y=0.78, x0=13.6, label="ENTRY", color="entry", phase=3),
     dict(kind="hline", y=0.48, x0=13.6, label="STOP A", color="stop", phase=3),
@@ -78,13 +78,13 @@ def _agg(segs):
 
 
 def _rsx(until=99):
-    """R = 25,014 and S = 24,998 on the exact-candle charts (from the pair, candles 2-3)."""
+    """R = 25,014 and S = 24,998 on the exact-candle charts (from the zone, candles 2-3 or 2-4)."""
     return [dict(kind="hline", y=_y(25014), x0=_X(2) - 1.2, label=["R", "S"], phase=1, until=until),
             dict(kind="hline", y=_y(24998), x0=_X(2) - 1.2, label=["S", "R"], phase=1, until=until)]
 
 
-# Pair: green O 25,000 H 25,012 L 24,998 C 25,010 + red O 25,010 H 25,014 L 25,000 C 25,002 -> R 25,014, S 24,998.
-_PRE = [(24988, 24995, 24986, 24993), (24993, 25002, 24991, 25000), (25000, 25012, 24998, 25010),
+# Zone (2-3 candles, any colours; candle 1 = small red counter-candle): green O 25,000 H 25,012 L 24,998 C 25,010 + red O 25,010 H 25,014 L 25,000 C 25,002 -> R 25,014, S 24,998.
+_PRE = [(24988, 25003, 24986, 25002), (25002, 25003.5, 24999.5, 25000), (25000, 25012, 24998, 25010),
         (25010, 25014, 25000, 25002), (25002, 25011, 25001, 25010)]
 _BO = (25010, 25026, 25008, 25024)     # strong breakout (71% above R, 2-point upper wick)
 _RT = (25024, 25025, 25013, 25018)     # retest: low 25,013 <= R, closes above R, high below the tip 25,026
@@ -171,7 +171,7 @@ def _line(pts, color, label=None, ph=1):
 _EMA_BUY = [[0, 0.12], [2, 0.22], [4, 0.18], [6, 0.32], [8, 0.30], [9, 0.48], [10, 0.60], [11, 0.40], [12, 0.46],
             [13, 0.50], [14, 0.78], [15, 0.86], [16, 0.80], [18, 1.12], [20, 1.00], [22, 1.06], [24, 0.98]]
 _EMA_BUY_LINE = [(0, 0.04), (6, 0.16), (11, 0.32), (16, 0.46), (24, 0.72)]
-# A SELL breakout (pair R 0.70 / S 0.55, red breakout 14 closes 0.44) while price is still above a rising line.
+# A SELL breakout (zone R 0.70 / S 0.55, red breakout 14 closes 0.44) while price is still above a rising line.
 # Stop A (0.62) is hit on candle 17.
 _EMA_SELL = [[0, 0.20], [3, 0.38], [5, 0.33], [8, 0.52], [9, 0.62], [10, 0.70], [11, 0.55], [12, 0.64], [13, 0.60],
              [14, 0.44], [15, 0.40], [16, 0.58], [17, 0.72], [19, 0.86], [21, 0.80], [23, 0.94]]
@@ -293,16 +293,16 @@ LESSONS = {
                  ]),
             dict(id="buyex", chapter="Worked BUY example", kind="anatomy", fixed=True,
                  heading="Worked BUY on NQ / MNQ",
-                 candles=[dict(o=0.25, h=0.55, l=0.20, c=0.50, name="GREEN"),
-                          dict(o=0.50, h=0.60, l=0.25, c=0.30, name="RED"),
+                 candles=[dict(o=0.25, h=0.55, l=0.20, c=0.50, name="ZONE 1"),
+                          dict(o=0.50, h=0.60, l=0.25, c=0.30, name="ZONE 2"),
                           dict(o=0.50, h=0.90, l=0.45, c=0.85, name="BREAKOUT"),
                           dict(o=0.85, h=0.875, l=0.575, c=0.70, name="RETEST"),
                           dict(o=0.70, h=0.975, l=0.65, c=0.925, name="")],
                  segs=[
                      dict(upto=2, tags=["1:high", "0:low"],
                           say="Now the worked example from the owner's rules, on NQ or MNQ, with example numbers. "
-                              "R, the highest wick of the pair, is the red high, 25,014. S, the lowest wick, is the "
-                              "green low, 24,998."),
+                              "R, the highest wick of the zone, is the second candle's high, 25,014. S, the lowest wick, "
+                              "is the first candle's low, 24,998."),
                      dict(upto=3, tags=["2:body", "2:close"],
                           say="A later green candle opens at 25,010 and closes at 25,024. Its body is 14 points, "
                               "and 10 of those are above R. That's about 71 percent, well over the 25 percent "
@@ -351,7 +351,7 @@ LESSONS = {
                  segs=_agg([
                      dict(upto=15, phase=1,
                           say="Here's the same Stop B trade on an illustrative chart, using the example numbers. "
-                              "First the pair, and the frozen R and S lines."),
+                              "First the zone, and the frozen R and S lines."),
                      dict(upto=18, phase=2,
                           say="A green breakout candle closes above R, with most of its body outside. Mark its wick "
                               "tip, the high. That price matters for Stop B."),
@@ -369,15 +369,15 @@ LESSONS = {
                  ])),
             dict(id="sellex", chapter="Worked SELL example", kind="anatomy", fixed=True,
                  heading="Worked SELL - the mirror",
-                 candles=[dict(o=0.80, h=0.85, l=0.50, c=0.55, name="RED"),
-                          dict(o=0.55, h=0.80, l=0.45, c=0.75, name="GREEN"),
+                 candles=[dict(o=0.80, h=0.85, l=0.50, c=0.55, name="ZONE 1"),
+                          dict(o=0.55, h=0.80, l=0.45, c=0.75, name="ZONE 2"),
                           dict(o=0.55, h=0.60, l=0.15, c=0.20, name="BREAKOUT"),
                           dict(o=0.20, h=0.475, l=0.175, c=0.35, name="RETEST"),
                           dict(o=0.35, h=0.40, l=0.075, c=0.125, name="")],
                  segs=[
                      dict(upto=2, tags=["0:high", "1:low"],
-                          say="Now the SELL, an exact mirror, with example numbers. This time the red candle comes "
-                              "first. R is still 25,014, and S is 24,998."),
+                          say="Now the SELL, an exact mirror, with example numbers. The zone colours are flipped, and "
+                              "that doesn't matter. R is still 25,014, and S is 24,998."),
                      dict(upto=3, tags=["2:body", "2:close"],
                           say="A red candle opens at 25,002 and closes at 24,988. Its body is 14 points, and 10 of "
                               "them are below S. About 71 percent."),
@@ -427,8 +427,8 @@ LESSONS = {
                  page=6, segs=[
                      dict(say="Now gold futures, with example numbers, not real prices. Gold moves in ticks of ten "
                               "cents.", show=None),
-                     dict(say="The pair gives R at 3,002.8 and S at 2,999.6.",
-                          show="Pair: R = 3,002.8   S = 2,999.6"),
+                     dict(say="The zone gives R at 3,002.8 and S at 2,999.6.",
+                          show="Zone: R = 3,002.8   S = 2,999.6"),
                      dict(say="A green candle opens at 3,002.0, closes at 3,004.8, and its high is 3,005.2. Its "
                               "body is 2.8, and 2.0 of it is above R, about 71 percent. The upper wick, 0.4, is "
                               "small. A strong breakout.", show="Strong breakout: 71% above R, 0.4 wick"),
@@ -485,8 +485,8 @@ LESSONS = {
                  path=_FB, noise=0.02, dir="bear", marks=_FB_MARKS, fixed=True,
                  segs=_agg([
                      dict(upto=15, phase=1,
-                          say="And a failed SELL, again an illustrative chart. Here the red candle comes first, "
-                              "then the green one. R and S are drawn from their wicks."),
+                          say="And a failed SELL, again an illustrative chart. Here the zone has three candles: red, "
+                              "green, red. R and S come from the highest and lowest wicks."),
                      dict(upto=18, phase=2,
                           say="A red candle closes below S with most of its body outside the range. A valid SELL "
                               "breakout. Its wick tip is the low."),
@@ -537,12 +537,12 @@ LESSONS = {
                               "money once fees are paid.", show="5. Forgetting fees and slippage"),
                  ]),
             dict(id="practice", chapter="Practice routine", kind="flow", heading="Practise the 1:1 maths",
-                 nodes=[("Find pair", "Mark R and S"), ("Breakout", "25%+ body? Strong?"),
+                 nodes=[("Find zone", "Mark R and S"), ("Breakout", "25%+ body? Strong?"),
                         ("Pick A or B", "Before the trade"), ("Write prices", "Entry, stop, target"),
                         ("Log result", "Win or loss, in R")],
                  segs=[
-                     dict(upto=0, say="A practice routine for past charts. Find a green and red pair on a "
-                                      "fifteen-minute chart, and mark R and S."),
+                     dict(upto=0, say="A practice routine for past charts. Find a zone of two or three side-by-side "
+                                      "candles on a fifteen-minute chart, and mark R and S."),
                      dict(upto=1, say="Find the breakout candle. Check that at least a quarter of its body is "
                                       "outside, and whether it's strong or weaker. That decides the entry price."),
                      dict(upto=2, say="Decide Stop A or Stop B before you look further right. Cover the future "
@@ -627,12 +627,12 @@ LESSONS = {
         summary=("Lesson 6 of the ShinobiMaster Two-Candle Method, updated for the new rules. You learn what 'late' "
                  "means for a close entry (strong breakout) and for a wick-tip stop order (weaker breakout and Stop "
                  "B), with example numbers that show why chasing breaks the 1:1 plan. Then the no-trade examples: "
-                 "no green and red pair, a doji, a wick-only break, a body under 25% outside, no retest on a Stop B "
+                 "a zone of four or more candles, a doji, a wick-only break, a body under 25% outside, no retest on a Stop B "
                  "trade, a wick tip that never breaks, and news release minutes. Education only, not financial advice."),
         objectives=["What a missed entry is, and why chasing breaks the plan",
                     "Chasing in numbers: what happens to risk and reward",
                     "Late with a wick-tip stop order: what really counts",
-                    "No pair, doji, wick-only and under-25% examples",
+                    "4+ candle zone, doji, wick-only, under-25% examples",
                     "No retest, a tip that never breaks, and news minutes",
                     "A no-trade checklist to use before every trade"],
         scenes=[
@@ -641,7 +641,7 @@ LESSONS = {
                  segs=[
                      dict(upto=12, phase=1,
                           say="You step away for a coffee. While you're gone, your setup appears. Here's an "
-                              "illustrative chart, made-up prices: a green and red pair, with R and S drawn in."),
+                              "illustrative chart, made-up prices: a small range zone, with R and S drawn in."),
                      dict(upto=15, phase=2,
                           say="A strong green candle breaks out above R, with most of its body outside and a small "
                               "wick. So the Stop A plan was to buy at its close, with the stop under its low and a "
@@ -709,7 +709,7 @@ LESSONS = {
                  heading="Late on a Stop B SELL", path=_LB, noise=0.02, dir="bear", marks=_LB_MARKS,
                  segs=_agg([
                      dict(upto=15, phase=1,
-                          say="Now a SELL on an illustrative chart, made-up prices. A red and green pair, with R "
+                          say="Now a SELL on an illustrative chart, made-up prices. A three-candle zone, with R "
                               "and S."),
                      dict(upto=18, phase=2,
                           say="A red candle closes below S, with most of its body outside. A Stop B trader marks "
@@ -743,16 +743,16 @@ LESSONS = {
                 dict(say="A stop order can fill a little worse than its price in a fast market. That's slippage, "
                          "and it's normal. Arriving a candle or two late is not slippage. It's a different trade.",
                      show="Slippage is normal. Late is not."),
-                dict(say="And remember, there's always another pair, another range and another breakout. Missing one "
+                dict(say="And remember, there's always another zone, another range and another breakout. Missing one "
                          "trade costs you nothing.", show="Another setup will come"),
             ]),
             dict(id="list", chapter="No-trade examples", kind="cards", heading="Seven no-trade examples", page=7,
                  segs=[
                      dict(say="Now the no-trade examples. If any of these is true, there's no trade.", show=None),
-                     dict(say="One. There's no back-to-back green and red candle pair, so there's no range.",
-                          show="1. No green + red pair"),
-                     dict(say="Two. One of the two candles is a doji, with no body. Zero-body candles don't count.",
-                          show="2. A doji in the pair"),
+                     dict(say="One. Your zone uses four or more candles. The method uses two or three side-by-side "
+                              "candles, so that's not a valid range.", show="1. A zone of 4+ candles"),
+                     dict(say="Two. One of the zone candles is a doji, with no body. Zero-body candles don't count.",
+                          show="2. A doji in the zone"),
                      dict(say="Three. Only a wick pokes through R or S, but the candle closes back inside.",
                           show="3. A wick-only break"),
                      dict(say="Four. The breakout candle closes outside, but less than 25 percent of its body is "
@@ -765,7 +765,7 @@ LESSONS = {
                      dict(say="And seven, a safety habit rather than a written rule: the minutes around a big "
                               "scheduled news release.", show="7. News release minutes"),
                  ]),
-            dict(id="nopair", chapter="No pair, no range", kind="anatomy", heading="No pair, no range",
+            dict(id="nopair", chapter="A doji doesn't count", kind="anatomy", heading="A doji doesn't count",
                  candles=[dict(o=0.20, h=0.45, l=0.15, c=0.40, name="GREEN"),
                           dict(o=0.40, h=0.62, l=0.36, c=0.58, name="GREEN"),
                           dict(o=0.58, h=0.80, l=0.55, c=0.74, name="GREEN"),
@@ -775,19 +775,19 @@ LESSONS = {
                           say="Here are big candles, an illustrative example. Two green candles in a row. Both "
                               "closed higher than they opened."),
                      dict(upto=2, tags=["0:body", "1:body"],
-                          say="A range needs one green and one red candle, back to back, in either order. Two "
-                              "greens are not a pair, so there's no R and no S yet."),
+                          say="Under the updated rule, that's fine. A zone is two or three side-by-side candles in any "
+                              "colours, so two greens can make a range."),
                      dict(upto=4, tags=["3:open", "3:close"],
                           say="Next, a green candle and then a doji. The doji opened and closed at the same price, "
                               "so it has no body. It's not red, and it's not green."),
                      dict(upto=4, tags=["3:high", "3:low"],
                           say="It has a high and a low, but zero-body candles don't count in this method. So "
-                              "still no pair. You simply wait for a real green and red pair."),
+                              "the doji can't be part of a zone. Only candles with real bodies count."),
                  ]),
             dict(id="weak", chapter="Wick-only, weak bodies", kind="anatomy", fixed=True,
                  heading="Wick-only and too-weak breaks",
-                 candles=[dict(o=0.25, h=0.55, l=0.20, c=0.50, name="GREEN"),
-                          dict(o=0.50, h=0.60, l=0.25, c=0.30, name="RED"),
+                 candles=[dict(o=0.25, h=0.55, l=0.20, c=0.50, name="ZONE 1"),
+                          dict(o=0.50, h=0.60, l=0.25, c=0.30, name="ZONE 2"),
                           dict(o=0.30, h=0.775, l=0.25, c=0.40, name="WICK ONLY"),
                           dict(o=0.40, h=0.675, l=0.375, c=0.65, name="UNDER 25%"), _HIDDEN],
                  segs=[
@@ -811,7 +811,7 @@ LESSONS = {
                  segs=_agg([
                      dict(upto=15, phase=1,
                           say="Now a new no-trade case, on an illustrative chart with the example numbers. The same "
-                              "pair, with R at 25,014 and S at 24,998."),
+                              "zone, with R at 25,014 and S at 24,998."),
                      dict(upto=18, phase=2,
                           say="A green candle opens at 25,006 and closes at 25,018, with a high of 25,020. Only 4 of "
                               "its 12 points are above R, 33 percent. A weaker breakout."),
@@ -831,7 +831,7 @@ LESSONS = {
                  marks=_NO_RETEST_MARKS,
                  segs=[
                      dict(upto=12, phase=1,
-                          say="Here's an illustrative SELL chart, made-up prices. A red and green pair, with R and "
+                          say="Here's an illustrative SELL chart, made-up prices. A small range zone, with R and "
                               "S."),
                      dict(upto=15, phase=2,
                           say="A strong red candle closes below S with most of its body outside. A valid SELL "
@@ -888,12 +888,12 @@ LESSONS = {
                                       "A body under 25 percent, or big news coming, means no trade for anyone."),
                  ]),
             dict(id="checklist", chapter="Before you click", kind="flow", heading="Before you click",
-                 nodes=[("Pair?", "Green + red, no doji"), ("Breakout?", "25%+ body outside"),
+                 nodes=[("Zone?", "Any colours, no doji"), ("Breakout?", "25%+ body outside"),
                         ("Entry?", "Close or wick tip"), ("On time?", "Tip not yet broken"),
                         ("News?", "Calendar checked")],
                  segs=[
-                     dict(upto=0, say="Here's a checklist to run before every trade. Is there a real pair, one green "
-                                      "and one red, with no doji?"),
+                     dict(upto=0, say="Here's a checklist to run before every trade. Is there a real zone, 2 or 3 "
+                                      "side-by-side candles in any colours, with no doji?"),
                      dict(upto=1, say="Is the breakout valid, with at least 25 percent of the body outside, not just "
                                       "a wick? And is it strong or weaker?"),
                      dict(upto=2, say="Did you choose Stop A or Stop B before the trade, and do you know the entry? "
@@ -907,8 +907,8 @@ LESSONS = {
                 dict(say="Here's how to practise this on past charts.", show=None),
                 dict(say="Scroll back on a fifteen-minute chart of NQ, MNQ, GC or MGC, and hide the candles to the "
                          "right.", show="Hide the future candles"),
-                dict(say="Step forward one candle at a time. Each time a green and red pair forms, ask: is this a "
-                         "real pair?", show="Step forward one candle at a time"),
+                dict(say="Step forward one candle at a time. Each time you spot a possible zone of two or three candles, "
+                         "ask: is this a real zone?", show="Step forward one candle at a time"),
                 dict(say="When a candle closes outside, work out the body percentage and the wick before you look "
                          "further. Under 25, strong, or weaker?", show="Body %: under 25, strong, or weaker?"),
                 dict(say="Write trade or skip, with one word for the reason. For a wick-tip order, also note whether "
@@ -963,8 +963,8 @@ LESSONS = {
                      show="Stop order: late only if the tip already broke"),
                 dict(say="Don't chase. A late entry makes the risk bigger and the reward smaller.",
                      show="Don't chase: bigger risk, smaller reward"),
-                dict(say="No pair, a doji, a wick-only break, a body under 25 percent, no retest, or a tip that "
-                         "never breaks: no trade.", show="No pair, doji, wick, under 25%, no retest, no break"),
+                dict(say="A zone of four or more candles, a doji, a wick-only break, a body under 25 percent, no retest, or a tip that "
+                         "never breaks: no trade.", show="4+ candles, doji, wick, under 25%, no retest, no break"),
                 dict(say="And check the news calendar. Skipping a trade costs nothing.",
                      show="Check the calendar. Skipping is free."),
             ]),
@@ -1038,14 +1038,14 @@ LESSONS = {
             dict(id="core", chapter="Core rules vs add-ons", kind="compare", heading="Core rules vs add-ons",
                  fixed=True,
                  cols=["", "Core rules", "Optional filters"],
-                 rows=[["What", "Pair, R and S, 25% breakout, Stop A or B", "EMA, VWAP, 1-hour trend"],
+                 rows=[["What", "Zone, R and S, 25% breakout, Stop A or B", "EMA, VWAP, 1-hour trend"],
                        ["Who decided", "The channel owner", "You, after your own testing"],
                        ["Required?", "Yes, every trade", "No, an add-on to test"],
                        ["Target", "1:1", "Still 1:1, filters don't change it"],
                        ["Effect", "Defines the trade", "Removes some trades"]],
                  segs=[
                      dict(rows=0, say="Let's draw a clear line first."),
-                     dict(rows=1, say="The core rules are what you've learned in this series: the pair, R and S, the "
+                     dict(rows=1, say="The core rules are what you've learned in this series: the zone, R and S, the "
                                       "breakout with at least 25 percent of the body outside, strong or weaker, and "
                                       "Stop A or Stop B."),
                      dict(rows=2, say="Those come from the channel owner. EMA, VWAP and higher-timeframe filters do "
@@ -1080,7 +1080,7 @@ LESSONS = {
                           say="Here's an example filter rule some traders test: only take BUYs when price is above "
                               "a rising EMA. The chart is illustrative, with a drawn EMA-style line."),
                      dict(upto=15, phase=2,
-                          say="A green and red pair forms, and a green candle breaks out above R with most of its "
+                          say="A small zone forms, and a green candle breaks out above R with most of its "
                               "body outside and a small wick. The core rules say this is a valid, strong BUY."),
                      dict(upto=15, phase=3,
                           say="Now the filter check, at the breakout close. Price is above the line, and the line "
@@ -1247,7 +1247,7 @@ LESSONS = {
                            "rules? A, yes, every trade needs them. B, no, they are optional add-ons to test. Or C, "
                            "only for SELL trades.",
                         "The answer is B.",
-                        "The core rules are the pair, R and S, the 25 percent breakout, Stop A or Stop B, and the "
+                        "The core rules are the zone, R and S, the 25 percent breakout, Stop A or Stop B, and the "
                         "one to one target. Filters are optional extras you would test yourself.")
                      + _q(1, "Question two. Your fifteen-minute breakout closes at 10:30. Which one-hour candle should "
                              "a closed-bar filter use? A, 10:00 to 11:00. B, 9:00 to 10:00. Or C, 11:00 to 12:00.",
@@ -1279,9 +1279,9 @@ LESSONS = {
                  segs=[
                      dict(say="And since this is the last lesson of the series, here's the whole ShinobiMaster "
                               "Two-Candle Method in one minute.", show=None),
-                     dict(say="Find two back-to-back candles on the fifteen-minute chart: one green and one red, in "
-                              "either order.", show="1. A green + red pair, back to back"),
-                     dict(say="R is the highest wick of the two, and S is the lowest wick. The levels are frozen.",
+                     dict(say="Find two or three side-by-side candles on the fifteen-minute chart, in any colours. "
+                              "That's your zone.", show="1. A 2-3 candle zone, any colours"),
+                     dict(say="R is the highest wick of the zone, and S is the lowest wick. The levels are frozen.",
                           show="2. R = highest wick, S = lowest wick"),
                      dict(say="A breakout candle must close outside with at least 25 percent of its body beyond R "
                               "or S. A wick alone doesn't count.", show="3. Breakout: 25%+ of the body outside"),

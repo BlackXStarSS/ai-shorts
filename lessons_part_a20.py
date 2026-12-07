@@ -141,8 +141,8 @@ LESSONS = {
                      show="Rate cuts can reduce demand"),
                 dict(say="Notice the word can. Rates are a big driver, but not the only one. Growth, inflation, risk "
                          "mood and trade all pull on a currency too.", show="A big driver, not the only one"),
-                dict(say="We touched on earning the rate gap in lesson A-92 on carry trading. Today the focus is the "
-                         "central banks that set those rates.", show="Carry trading: see lesson A-92"),
+                dict(say="Earning the rate gap is called carry trading, and it has its own lesson. Today the focus is the "
+                         "central banks that set those rates.", show="Carry trading: its own lesson"),
             ]),
             dict(id="gap", chapter="The interest rate gap", kind="cards", fixed=True,
                  heading="The rate gap (made-up example rates)", segs=[
@@ -560,7 +560,7 @@ LESSONS = {
                  ]),
             dict(id="spreads", chapter="Spreads widen", kind="cards", fixed=True,
                  heading="Spreads widen (example numbers)", segs=[
-                     dict(say="We covered the spread in lesson A-05. It's the gap between the bid and the ask, and "
+                     dict(say="We covered the spread in our Start Here lessons. It's the gap between the bid and the ask, and "
                               "it's a cost you pay on every trade.", show="The spread: a cost on every trade"),
                      dict(say="Around big news, many market makers step back, and spreads can widen sharply for a few "
                               "seconds or minutes.", show="News: spreads can widen sharply"),
@@ -1139,7 +1139,7 @@ LESSONS = {
                          "lines.", show="Draw zones a few pips wide"),
                 dict(say="Price rarely turns at the exact same pip twice. In our example, the highs were within a few "
                          "pips of one point one zero zero zero, not exactly on it.", show="Turns are rarely to the pip"),
-                dict(say="Remember the spread from lesson A-05. Many charts show the bid price, but you buy at the ask. "
+                dict(say="Remember the spread from our Start Here lessons. Many charts show the bid price, but you buy at the ask. "
                          "So a buy order can fill, or a sell stop can trigger, before the chart seems to touch your "
                          "level.", show="Many charts show bid; you buy at ask"),
                 dict(say="And use higher timeframes, like the four hour or daily chart, to find the most important "

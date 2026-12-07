@@ -2321,9 +2321,14 @@ from lessons_part_a18 import LESSONS as _A18  # noqa: E402  A-96 .. A-100  Forex
 from lessons_part_a19 import LESSONS as _A19  # noqa: E402  A-101 .. A-104  Forex series
 from lessons_part_a20 import LESSONS as _A20  # noqa: E402  A-105 .. A-109  Forex series
 from lessons_part_a21 import LESSONS as _A21  # noqa: E402  A-110 .. A-115  Forex series
+from lessons_part_a22 import LESSONS as _A22  # noqa: E402  A-116 .. A-121  commodities series (button)
+from lessons_part_a23 import LESSONS as _A23  # noqa: E402  A-122 .. A-127  commodities series (button)
+from lessons_part_a24 import LESSONS as _A24  # noqa: E402  A-128 .. A-133  indices series (button)
+from lessons_part_a25 import LESSONS as _A25  # noqa: E402  A-134 .. A-139  indices series (button)
+from lessons_part_a26 import LESSONS as _A26  # noqa: E402  A-140 .. A-145  futures series (button)
 
 for _part in (_A1, _A2, _B1, _B2, _C1, _A3, _A4, _B3, _B4, _C2, _A5, _A6, _A7, _X1, _B5, _B6,
-              _A8, _A10, _A9, _B7, _B8, _C3, _B9, _B10, _A11, _A12, _A13, _A14, _A15, _A16, _C4, _C5, _A17, _A18, _A19, _A20, _A21):
+              _A8, _A10, _A9, _B7, _B8, _C3, _B9, _B10, _A11, _A12, _A13, _A14, _A15, _A16, _C4, _C5, _A17, _A18, _A19, _A20, _A21, _A22, _A23, _A24, _A25, _A26):
     for _k in _part:
         if _k in COURSE_LESSONS:
             raise ValueError("Lesson id used twice: " + _k)

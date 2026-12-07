@@ -135,8 +135,8 @@ LESSONS = {
                 dict(say="Unlike shares, there's no single central exchange. Forex trades over the counter, which "
                          "means directly between banks, dealers and their customers.",
                      show="OVER THE COUNTER: no single central exchange"),
-                dict(say="We touched on forex in lesson A-03, next to commodities and crypto. This series goes much "
-                         "deeper.", show="First met in lesson A-03"),
+                dict(say="We touched on forex in our Start Here lessons, next to commodities and crypto. This series goes much "
+                         "deeper.", show="First met in Start Here"),
             ]),
             dict(id="pairs", chapter="Always in pairs", kind="cards", fixed=True,
                  heading="Currencies always come in pairs", segs=[
@@ -231,8 +231,8 @@ LESSONS = {
                      dict(say="Together, those top four centres handle about three quarters of all forex trading.",
                           show="Top 4 centres: about 75%"),
                      dict(say="And because these centres sit in different time zones, the market runs around the clock "
-                              "on weekdays. We covered trading sessions in lesson A-07.",
-                          show="Around the clock on weekdays (lesson A-07)"),
+                              "on weekdays. We covered trading sessions in our Start Here lessons.",
+                          show="Around the clock on weekdays (see Start Here)"),
                  ]),
             dict(id="who", chapter="Who trades forex", kind="compare",
                  heading="Who trades forex, and why",
@@ -275,8 +275,7 @@ LESSONS = {
                  ]),
             dict(id="retail", chapter="How retail traders trade", kind="cards", fixed=True,
                  heading="How retail traders get access", segs=[
-                     dict(say="So how does an ordinary person trade forex? Through a broker, as we covered in lesson "
-                              "A-05.", show="Through a broker (lesson A-05)"),
+                     dict(say="So how does an ordinary person trade forex? Through a broker, as we covered in our Start Here lessons.", show="Through a broker (see Start Here)"),
                      dict(say="Retail traders usually don't take delivery of any currency. Positions are rolled from day "
                               "to day, and you simply gain or lose the difference in price.",
                           show="No delivery: you gain or lose the difference"),
@@ -484,8 +483,8 @@ LESSONS = {
                  ]),
             dict(id="bidask", chapter="Bid and ask", kind="cards", fixed=True,
                  heading="Bid and ask (example numbers)", segs=[
-                     dict(say="Your broker always shows two prices for a pair. We met them in lesson A-05: the bid and "
-                              "the ask.", show="Two prices: bid and ask (lesson A-05)"),
+                     dict(say="Your broker always shows two prices for a pair. We met them in our Start Here lessons: the bid and "
+                              "the ask.", show="Two prices: bid and ask (see Start Here)"),
                      dict(say="The bid is the price you can sell at. The ask is the price you can buy at. The ask is "
                               "always a little higher.", show="BID = you sell.  ASK = you buy."),
                      dict(say="Say E U R U S D shows a bid of one point one zero zero zero zero, and an ask of one point "
@@ -1085,7 +1084,7 @@ LESSONS = {
                                       "of U S D J P Y."),
                      dict(rows=3, say="And a micro lot controls about one thousand one hundred dollars, or one thousand."),
                      dict(rows=3, say="Your broker only asks for a small deposit, called margin, to open these. That's "
-                                      "leverage, and it's the topic of the next lesson. We first met it in lesson A-08."),
+                                      "leverage, and it's the topic of the next lesson. We first met it in our Start Here lessons."),
                  ]),
             dict(id="samemove", chapter="Same move, three sizes", kind="compare", fixed=True,
                  heading="A 30-pip move on EUR/USD",
@@ -1336,8 +1335,8 @@ LESSONS = {
             ]),
             dict(id="refresh", chapter="Margin and leverage", kind="cards", fixed=True,
                  heading="Margin and leverage, refreshed", segs=[
-                     dict(say="We met leverage and margin in lesson A-08. Here's the forex version in one minute.",
-                          show="First covered in lesson A-08"),
+                     dict(say="We met leverage and margin in our Start Here lessons. Here's the forex version in one minute.",
+                          show="First covered in Start Here"),
                      dict(say="Margin is the deposit your broker holds while a trade is open. It's not a fee, but it's "
                               "locked up.", show="MARGIN: a deposit held while you trade"),
                      dict(say="The notional value is the full size of the position: units times price. One standard "

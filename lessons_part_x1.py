@@ -1331,8 +1331,8 @@ LESSONS = {
                          "and never removes all risk.", show="Delta neutral: balanced, still risky"),
             ]),
             dict(id="next", chapter="What's next", kind="cards", heading="What's next", segs=[
-                dict(say="Next, we go back to the Advanced Methods playlist for the Wolfe Wave, and after that the "
-                         "theory track continues with a full forex series.", show="Next: The Wolfe Wave"),
+                dict(say="One more theory lesson to go. Next, we go back to the Advanced Methods playlist for the "
+                         "Wolfe Wave, the last lesson of the theory track.", show="Next: The Wolfe Wave"),
                 dict(say="Keep going with the Risk and Trading Psychology playlist, and the Price Action Masterclass "
                          "playlist. Risk comes first, always.",
                      show="Next: Risk & Psychology + Price Action"),
