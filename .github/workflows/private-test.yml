@@ -1,0 +1,192 @@
+name: "Private Test - Short + Lesson (never public)"
+run-name: "Private test - ${{ inputs.what }}"
+
+# TEST BUTTON: makes a Short and/or a lesson and uploads them as PRIVATE so you can watch them first.
+#   Actions tab -> "Private Test - Short + Lesson (never public)" -> Run workflow.
+# Always PRIVATE. Not saved in content/registry.json, so the daily schedule is NOT changed and the
+# same lesson still posts normally later. Delete the private test videos in YouTube Studio afterwards.
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "What to test"
+        type: choice
+        default: both
+        options: [both, short, lesson]
+      setup:
+        description: "Short setup (two_candle_a = your method Stop A)"
+        type: choice
+        default: two_candle_b
+        options: [two_candle_a, two_candle_b, breakout_retest, sr_bounce]
+      lesson:
+        description: "Lesson to test (B-52 = your Two-Candle lesson)"
+        type: choice
+        default: b52_two_candle_range
+        options: [b52_two_candle_range, b53_fifty_pct_body_rule_entry, a01_trading_vs_investing]
+
+permissions:
+  contents: read            # read-only: nothing is saved to the repo
+
+concurrency:
+  group: private-test
+  cancel-in-progress: false
+
+jobs:
+  test-short:
+    if: inputs.what != 'lesson'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SETUP: ${{ inputs.setup }}
+      DIRECTION: auto
+      FORMAT: lesson
+      ALLOW_REPEAT: "1"
+      SLOT: "1"
+      SLOTS_PER_DAY: "2"
+      CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+      TTS_VOICE: ${{ vars.TTS_VOICE }}
+      PIPER_VOICE: ${{ vars.PIPER_VOICE }}
+      ALLOW_ROBOT_VOICE: ${{ vars.ALLOW_ROBOT_VOICE }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+      AI_MODEL: ${{ vars.AI_MODEL }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      YT_PRIVACY: private
+      AUTO_PLAYLISTS: "0"
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg + backup voice
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+
+      - name: Install Python packages
+        run: pip install -U -r requirements.txt
+
+      - name: Download the backup natural voice
+        continue-on-error: true
+        run: python -m piper.download_voices "${PIPER_VOICE:-en_US-ryan-high}" --data-dir voices
+
+      - name: Make the short
+        run: python make_short.py
+
+      - name: Save the video (download it from the run page)
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-short-${{ github.run_number }}
+          path: output/
+          retention-days: 14
+
+      - name: Show title and settings
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          m = json.load(open("output/metadata.json"))
+          if m.get("duplicate"):
+              print("### Not posted: " + m.get("message", ""))
+              raise SystemExit(0)
+          print("### " + m["title"])
+          print("")
+          print("Setup: " + m["setup"] + " | " + m["direction"] + " | voice: " + m.get("voice", "?") + " | PRIVATE TEST")
+          EOF
+
+      - name: Upload to YouTube
+        if: env.YT_REFRESH_TOKEN != ''
+        continue-on-error: true
+        run: python upload_youtube.py
+
+  test-lesson:
+    if: inputs.what != 'short'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LESSON: ${{ inputs.lesson }}
+      LONG_PRIVACY: private
+      LONG_AI: "1"
+      LONG_OUT: output_long
+      AUTO_PLAYLISTS: "0"
+      CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+      TTS_VOICE: ${{ vars.TTS_VOICE }}
+      PIPER_VOICE: ${{ vars.PIPER_VOICE }}
+      ALLOW_ROBOT_VOICE: ${{ vars.ALLOW_ROBOT_VOICE }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+      AI_MODEL: ${{ vars.AI_MODEL }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg + backup voice
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+
+      - name: Install Python packages
+        run: pip install -U -r requirements.txt
+
+      - name: Download the backup natural voice
+        continue-on-error: true
+        run: python -m piper.download_voices "${PIPER_VOICE:-en_US-ryan-high}" --data-dir voices
+
+      - name: Make the lesson (takes 20-40 minutes)
+        run: python make_long.py
+
+      - name: Save the lesson, thumbnail and subtitles (download them from the run page)
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-lesson-${{ github.run_number }}
+          path: |
+            output_long/
+            !output_long/_work/
+          retention-days: 14
+
+      - name: Show title, length, chapters and script source
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          m = json.load(open("output_long/metadata.json"))
+          if m.get("skipped"):
+              print("### ⏭️ Skipped: " + m.get("message", "nothing to do"))
+              raise SystemExit(0)
+          def box(label, text):
+              print("**" + label + "**")
+              print("```")
+              print(text)
+              print("```")
+              print("")
+          mins, secs = divmod(int(m["seconds"]), 60)
+          print("### " + m["title"])
+          print("")
+          print("Length: **" + str(mins) + ":" + str(secs).zfill(2) + "** (" + str(m["words"]) + " spoken words)"
+                + " | lesson: " + m["lesson"])
+          print("")
+          if m.get("too_short"):
+              print("> ⚠️ Shorter than 10 minutes. Add teaching content to the lesson - never pad it.")
+              print("")
+          print("Script: " + m.get("script", "?") + " | voice: " + m.get("voice", "?"))
+          print("")
+          print("**Chapters**")
+          print("")
+          for c in m["chapters"]:
+              print("- " + c["time"] + " " + c["title"])
+          print("")
+          print("YouTube settings: Category **Education** · **Not made for kids** · AI use **No** (charts are drawings; the description says the script and voice are AI-made)")
+          print("")
+          box("Title (copy)", m["title"])
+          box("Description with chapters (copy)", m["description"])
+          box("Tags (copy into YouTube's Tags box)", m["tags_text"])
+          EOF
+
+      - name: Upload to YouTube (PRIVATE test)
+        if: env.YT_REFRESH_TOKEN != ''
+        continue-on-error: true
+        run: python upload_long.py
