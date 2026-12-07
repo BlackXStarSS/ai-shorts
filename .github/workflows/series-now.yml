@@ -1,0 +1,189 @@
+name: "Post Series Lesson Now"
+run-name: "Series Lesson Now - ${{ inputs.series }} - ${{ inputs.lesson }}"
+
+# ONE-CLICK BUTTON for the button-only lesson series (owner, Dec 6 2026): forex, commodities, stock indices
+# and the advanced futures add-on. None of them is in the daily 3 PM lesson.
+#   Actions tab -> "Post Series Lesson Now" -> Run workflow -> green Run workflow button.
+# lesson = auto: the next lesson of the chosen series that is not on YouTube yet, in course order.
+# lesson = a name from the list: that lesson (it must belong to the chosen series).
+# A lesson already on YouTube is never posted twice. It does NOT change the daily schedule.
+# Each click = one lesson (10-14 minutes). It takes about 20-40 minutes to make.
+on:
+  workflow_dispatch:
+    inputs:
+      series:
+        description: "Which series"
+        type: choice
+        default: forex
+        options: [forex, commodities, indices, futures]
+      lesson:
+        description: "Which lesson (auto = the next one in order)"
+        type: choice
+        default: auto
+        options:
+          - auto
+          - a96_what_forex_is
+          - a97_reading_forex_quote
+          - a98_pips_pipettes_pip_value
+          - a99_lots_position_size
+          - a100_forex_leverage_margin_rules
+          - a101_majors_minors_exotics
+          - a102_forex_sessions_best_hours
+          - a103_choosing_forex_broker
+          - a104_swaps_rollover_overnight
+          - a105_rates_central_banks
+          - a106_news_days_event_risk
+          - a107_correlations_dollar_index
+          - a108_forex_price_action
+          - a109_forex_pip_risk_sizing
+          - a110_cross_pairs_currency_strength
+          - a111_session_breakouts_asian_london
+          - a112_forex_futures_vs_spot
+          - a113_intermarket_forex
+          - a114_forex_trading_plan
+          - a115_forex_mistakes_scams_routine
+          - a116_what_commodities_are
+          - a117_how_commodities_traded
+          - a118_gold_what_moves_it
+          - a119_silver_copper_platinum
+          - a120_crude_oil_opec_eia
+          - a121_natural_gas_weather_storage
+          - a122_grains_usda_reports
+          - a123_softs_livestock
+          - a124_contango_backwardation_roll
+          - a125_cot_report
+          - a126_seasonality_weather
+          - a127_commodity_trading_plan
+          - a128_what_stock_index_is
+          - a129_index_weighting_cap_price
+          - a130_sp500_how_it_works
+          - a131_nasdaq100_tech_concentration
+          - a132_dow_russell2000
+          - a133_index_etfs_futures
+          - a134_index_open_close
+          - a135_earnings_season_index
+          - a136_vix_market_fear
+          - a137_market_breadth
+          - a138_sector_rotation
+          - a139_index_trading_plan
+          - a140_calendar_intercommodity_spreads
+          - a141_basis_fair_value
+          - a142_price_limits_circuit_breakers
+          - a143_advanced_futures_orders
+          - a144_volume_open_interest_settlement
+          - a145_interest_rate_futures_zn_zb_sofr
+      privacy:
+        description: "Visibility on YouTube"
+        type: choice
+        default: public
+        options: [public, unlisted, private]
+
+permissions:
+  contents: write           # saves the lesson in content/registry.json
+
+concurrency:                # one button-press at a time (never blocks the daily 3 PM lesson)
+  group: series-now
+  cancel-in-progress: false
+
+jobs:
+  make-long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SERIES: ${{ inputs.series }}
+      LESSON: ${{ inputs.lesson }}
+      LONG_PRIVACY: ${{ inputs.privacy }}
+      LONG_AI: "1"
+      LONG_OUT: output_long
+      CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+      TTS_VOICE: ${{ vars.TTS_VOICE }}
+      PIPER_VOICE: ${{ vars.PIPER_VOICE }}
+      ALLOW_ROBOT_VOICE: ${{ vars.ALLOW_ROBOT_VOICE }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+      AI_MODEL: ${{ vars.AI_MODEL }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg + backup voice
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+
+      - name: Install Python packages
+        run: pip install -U -r requirements.txt
+
+      - name: Download the backup natural voice
+        continue-on-error: true
+        run: python -m piper.download_voices "${PIPER_VOICE:-en_US-ryan-high}" --data-dir voices
+
+      - name: Make the lesson (takes 20-40 minutes)
+        run: python make_long.py
+
+      - name: Save the lesson, thumbnail and subtitles (download them from the run page)
+        uses: actions/upload-artifact@v6
+        with:
+          name: long-${{ github.run_number }}-${{ env.LESSON }}
+          path: |
+            output_long/
+            !output_long/_work/
+          retention-days: 14
+
+      - name: Show title, length, chapters and script source
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          m = json.load(open("output_long/metadata.json"))
+          if m.get("skipped"):
+              print("### ⏭️ Skipped: " + m.get("message", "nothing to do"))
+              raise SystemExit(0)
+          def box(label, text):
+              print("**" + label + "**")
+              print("```")
+              print(text)
+              print("```")
+              print("")
+          mins, secs = divmod(int(m["seconds"]), 60)
+          print("### " + m["title"])
+          print("")
+          print("Length: **" + str(mins) + ":" + str(secs).zfill(2) + "** (" + str(m["words"]) + " spoken words)"
+                + " | lesson: " + m["lesson"])
+          print("")
+          if m.get("too_short"):
+              print("> ⚠️ Shorter than 10 minutes. Add teaching content to the lesson - never pad it.")
+              print("")
+          print("Script: " + m.get("script", "?") + " | voice: " + m.get("voice", "?"))
+          print("")
+          print("**Chapters**")
+          print("")
+          for c in m["chapters"]:
+              print("- " + c["time"] + " " + c["title"])
+          print("")
+          print("YouTube settings: Category **Education** · **Not made for kids** · AI use **No** (charts are drawings; the description says the script and voice are AI-made)")
+          print("")
+          box("Title (copy)", m["title"])
+          box("Description with chapters (copy)", m["description"])
+          box("Tags (copy into YouTube's Tags box)", m["tags_text"])
+          EOF
+
+      - name: Upload to YouTube (private unless you chose otherwise)
+        if: env.YT_REFRESH_TOKEN != ''
+        continue-on-error: true
+        run: python upload_long.py
+
+      - name: Remember this lesson (prevents duplicates)
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python make_long.py save
+
+      - name: Final check (red = not uploaded, or not remembered)
+        if: always()
+        run: python check_run.py long
