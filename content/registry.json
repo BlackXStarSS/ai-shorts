@@ -497,5 +497,19 @@
   "youtube_id": "b8nEp92_uSQ",
   "privacy": "public",
   "run": "64"
+ },
+ {
+  "date": "2026-12-08T20:10:27Z",
+  "key": "2026-12-08-long",
+  "kind": "long",
+  "lesson": "b02_supply_demand",
+  "title": "Supply and Demand Trading for Beginners: Fresh vs Tested Zones",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 12 of 16 chapters, built-in for the rest",
+  "script_hash": "10e5f8bfe3ddf35f",
+  "seed": 539359238,
+  "seconds": 668.4,
+  "youtube_id": "me-6YGduXwU",
+  "privacy": "public",
+  "run": "21"
  }
 ]
