@@ -479,5 +479,23 @@
   "youtube_id": "vPYEhyBN9Kg",
   "privacy": "public",
   "run": "63"
+ },
+ {
+  "date": "2026-12-08T17:01:52Z",
+  "key": "2026-12-08-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "two_candle_b",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Wait for the Retest, Then Take the Break #shorts",
+  "script": "built-in lines",
+  "script_hash": "658e766eabb18397",
+  "seed": 113556521,
+  "seconds": 51.1,
+  "chart_fp": "v21e1e35322e5b6f89a1a393869ca4a68580858f9793c3bad0d6dce3eae8f2fb",
+  "youtube_id": "b8nEp92_uSQ",
+  "privacy": "public",
+  "run": "64"
  }
 ]
