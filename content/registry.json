@@ -447,5 +447,19 @@
   "youtube_id": "Jg7DEzXP1O0",
   "privacy": "public",
   "run": "56"
+ },
+ {
+  "date": "2026-12-08T09:32:26Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a97_reading_forex_quote",
+  "title": "Base vs Quote Currency, Bid vs Ask, and What the Spread Costs You in Forex",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 6 of 8 chapters, built-in for the rest",
+  "script_hash": "f96871f8e53cd390",
+  "seed": 115410105,
+  "seconds": 671.8,
+  "youtube_id": "TLKjCHJEMR4",
+  "privacy": "public",
+  "run": "2"
  }
 ]
