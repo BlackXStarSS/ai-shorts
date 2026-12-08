@@ -511,5 +511,23 @@
   "youtube_id": "me-6YGduXwU",
   "privacy": "public",
   "run": "21"
+ },
+ {
+  "date": "2026-12-08T23:01:32Z",
+  "key": "2026-12-08-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "impulse",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Impulse Breakout: When Not to Wait for a Retest #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "1af0e4e7ae14ed05",
+  "seed": 6941934,
+  "seconds": 41.3,
+  "chart_fp": "v213b1a29ea8b4b9cad3ddf6d7c847201a15101207",
+  "youtube_id": "Z-NnJOjx26I",
+  "privacy": "public",
+  "run": "65"
  }
 ]
