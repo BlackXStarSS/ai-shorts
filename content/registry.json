@@ -461,5 +461,23 @@
   "youtube_id": "TLKjCHJEMR4",
   "privacy": "public",
   "run": "2"
+ },
+ {
+  "date": "2026-12-08T14:01:47Z",
+  "key": "2026-12-08-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_four_price_doji",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "What the Four-Price Doji Really Means #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, outro)",
+  "script_hash": "a2dffde3005e9b66",
+  "seed": 476421680,
+  "seconds": 51.6,
+  "chart_fp": "v2102b2d2e2c342f30281611143c2e8a80e2",
+  "youtube_id": "vPYEhyBN9Kg",
+  "privacy": "public",
+  "run": "63"
  }
 ]
