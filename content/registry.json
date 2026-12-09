@@ -579,5 +579,19 @@
   "youtube_id": "XanLDeCgQuM",
   "privacy": "public",
   "run": "73"
+ },
+ {
+  "date": "2026-12-09T20:42:58Z",
+  "key": "2026-12-09-long",
+  "kind": "long",
+  "lesson": "a04_futures_options",
+  "title": "Start Here: Futures vs Options, Simply Explained",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 12 of 15 chapters, built-in for the rest",
+  "script_hash": "081f05e12e80a3ed",
+  "seed": 881072528,
+  "seconds": 665.4,
+  "youtube_id": "EclJz2OAPzw",
+  "privacy": "public",
+  "run": "25"
  }
 ]
