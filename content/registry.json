@@ -529,5 +529,19 @@
   "youtube_id": "Z-NnJOjx26I",
   "privacy": "public",
   "run": "65"
+ },
+ {
+  "date": "2026-12-09T07:19:27Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a98_pips_pipettes_pip_value",
+  "title": "Pips, Pipettes and Pip Value Explained: How to Count Forex Profit and Loss (Forex Lesson 3)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 2 of 5 chapters, built-in for the rest",
+  "script_hash": "49515ee07fa581d7",
+  "seed": 872752164,
+  "seconds": 683.3,
+  "youtube_id": "f8dCL2DefTU",
+  "privacy": "public",
+  "run": "3"
  }
 ]
