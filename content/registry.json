@@ -593,5 +593,23 @@
   "youtube_id": "EclJz2OAPzw",
   "privacy": "public",
   "run": "25"
+ },
+ {
+  "date": "2026-12-09T23:02:20Z",
+  "key": "2026-12-09-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "chop_filter",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Choppy Market? Here's How to Tell #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "5ffda742abdac84d",
+  "seed": 99914583,
+  "seconds": 36.3,
+  "chart_fp": "v217c1af9fabb39badc3a7ccbfaaa8bac7cc9d6d38531d210a",
+  "youtube_id": "FEziJXPZqzk",
+  "privacy": "public",
+  "run": "74"
  }
 ]
