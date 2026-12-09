@@ -561,5 +561,23 @@
   "youtube_id": "SyMSaV4u0WY",
   "privacy": "public",
   "run": "72"
+ },
+ {
+  "date": "2026-12-09T17:02:18Z",
+  "key": "2026-12-09-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "sweep",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Equal Lows Are a Magnet for Stop Losses #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "1fa140911179276d",
+  "seed": 493908275,
+  "seconds": 36.8,
+  "chart_fp": "v218aa99837a624b2f3f48536c4b2f4d65563b2f50746da297f9",
+  "youtube_id": "XanLDeCgQuM",
+  "privacy": "public",
+  "run": "73"
  }
 ]
