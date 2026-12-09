@@ -543,5 +543,23 @@
   "youtube_id": "f8dCL2DefTU",
   "privacy": "public",
   "run": "3"
+ },
+ {
+  "date": "2026-12-09T14:01:46Z",
+  "key": "2026-12-09-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_spinning_top",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "What the Spinning Top Really Means #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3)",
+  "script_hash": "6d8c92b2695682f6",
+  "seed": 124927456,
+  "seconds": 46.6,
+  "chart_fp": "v2111c4a586153404d687a899da5a2bcd2ccf8",
+  "youtube_id": "SyMSaV4u0WY",
+  "privacy": "public",
+  "run": "72"
  }
 ]
