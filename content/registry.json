@@ -711,5 +711,23 @@
   "youtube_id": "zfNhyJ1Y0XI",
   "privacy": "public",
   "run": "29"
+ },
+ {
+  "date": "2026-12-10T23:02:02Z",
+  "key": "2026-12-10-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "two_candle_a",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Strong vs Weak Breakout Candle: How to Tell #shorts",
+  "script": "built-in lines",
+  "script_hash": "178b3ccfcdb5cc64",
+  "seed": 395743510,
+  "seconds": 50.5,
+  "chart_fp": "v21ae6e2d3bdc4977f7d889aa292817d8b90918f906960493a3f2303",
+  "youtube_id": "eadt1hBOFtQ",
+  "privacy": "public",
+  "run": "83"
  }
 ]
