@@ -44,6 +44,7 @@ import numpy as np
 import registry
 import candle_patterns  # noqa: E402  (candlestick pattern Shorts data)
 import strategy_patterns  # noqa: E402  (chart-pattern strategy Shorts data, posted with a button)
+import psych_patterns  # noqa: E402  (psychology & risk Shorts data, Mon/Wed/Fri 6 PM)
 import matplotlib
 
 matplotlib.use("Agg")
@@ -2723,7 +2724,7 @@ def slot_number():
 def pick_setup(rng):
     want = (os.environ.get("SETUP") or "").strip().lower()
     rotated = want == "rotate"
-    n = slot_number()
+    n = slot_number() - PSYCH_SHIFT[0]      # owner Dec 9: psychology Shorts pause the rotation, no setup loses its turn
     if rotated:
         want, rot_dir = combo_for(n)
     elif want not in SETUPS:
@@ -2755,12 +2756,15 @@ def upcoming_combos(count=4):
     now = datetime.datetime.now(datetime.timezone.utc)
     per_day = max(1, int(os.environ.get("SLOTS_PER_DAY") or 2))
     hours = [17, 23][:per_day]
-    out, day = [], now.date()
+    out, day, shift = [], now.date(), PSYCH_SHIFT[0]
     while len(out) < count:
         for slot, hr in enumerate(hours):
             t = datetime.datetime(day.year, day.month, day.day, hr, tzinfo=datetime.timezone.utc)
             if t > now and len(out) < count:
-                out.append(combo_for((day - datetime.date(2026, 1, 1)).days * per_day + slot))
+                if slot == 1 and psych_today(day) and PSYCH_ORDER:     # 6 PM psychology Short, not a setup
+                    shift += 1
+                    continue
+                out.append(combo_for((day - datetime.date(2026, 1, 1)).days * per_day + slot - shift))
         day += datetime.timedelta(days=1)
     return out
 
@@ -4055,6 +4059,527 @@ def make_tiktok_version(setup_id, setup, d, direction, D, subtitle, hashtags, di
 
 
 # -------------------------------------------------------------------- main
+# ===================================================== PSYCHOLOGY & RISK Shorts (owner, Dec 9 2026)
+# 6 PM on Mon / Wed / Fri (repo Variable PSYCH_DAYS, default "Mon,Wed,Fri"; "off" = never) the evening
+# setup Short is replaced by one psychology / risk topic from psych_part_*.py, strictly in order, never twice.
+# Text cards + one simple picture + the normal AI voice; playlist "Risk & Trading Psychology".
+PSYCH = psych_patterns.TOPICS
+PSYCH_ORDER = psych_patterns.ORDER
+PSYCH_PLAYLIST = "Risk & Trading Psychology"
+PSYCH_TAGS = ["trading psychology", "risk management", "trading discipline", "trading mindset",
+              "day trading psychology", "futures day trading", "position sizing", "trading mistakes",
+              "day trading for beginners", "trading tips", "trading education", "learn to trade"]
+PSYCH_HASHTAGS = ["#tradingpsychology", "#riskmanagement", "#daytrading", "#tradingmindset", "#futurestrading",
+                  "#tradingtips", "#learntotrade"]
+
+
+PSYCH_SHIFT = [0]          # scheduled psychology Shorts so far (set in main) - the setup rotation skips them
+
+
+def psych_today(day=None):
+    raw = (os.environ.get("PSYCH_DAYS") or "Mon,Wed,Fri").strip().lower()
+    if raw in ("off", "0", "no", "none", "never"):
+        return False
+    days = [x.strip()[:3] for x in raw.split(",") if x.strip()]
+    return (day or registry.service_day()).strftime("%a").lower() in days or "dai" in days
+
+
+def psych_shift(entries):
+    """How many 6 PM slots went to psychology Shorts (they don't use up a setup's turn)."""
+    return sum(1 for e in entries if str(e.get("setup") or "").startswith("ps_") and e.get("key")
+               and e.get("youtube_id"))
+
+
+def next_psych(entries):
+    """Next topic in order that hasn't been posted (None when the series is finished)."""
+    posted = {e.get("setup") for e in entries if e.get("youtube_id")}
+    for pid in PSYCH_ORDER:
+        if pid not in posted and not psych_patterns.PROBLEMS.get(pid):
+            return pid
+    return None
+
+
+def _nm(s):
+    """Text exactly as written: a $ sign would otherwise switch matplotlib into maths mode."""
+    return str(s).replace("$", "\\$")
+
+
+def _ax_blank(ax):
+    ax.cla()
+    ax.set_facecolor(BG)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.tick_params(left=False, bottom=False, labelleft=False, labelbottom=False)
+
+
+def draw_psych_picture(ax, pic, prog):
+    """One simple picture, drawn in as prog goes 0 -> 1."""
+    _ax_blank(ax)
+    prog = max(0.0, min(1.0, prog))
+    kind = pic[0]
+    if kind == "equity":
+        r = np.array(pic[1], float)
+        eq = np.concatenate([[0.0], np.cumsum(r)])
+        x = np.arange(len(eq))
+        n = max(2, int(round(1 + prog * (len(eq) - 1))))
+        lo, hi = float(eq.min()), float(eq.max())
+        pad = max(1.0, (hi - lo) * 0.18)
+        ax.set_xlim(-0.6, len(eq) - 0.4)
+        ax.set_ylim(lo - pad, hi + pad)
+        ax.grid(True, color=GRID, lw=1.2)
+        ax.axhline(0, color=MUTED, lw=2.5, ls="--", zorder=1)
+        col = UP if eq[-1] >= 0 else DN
+        ax.fill_between(x[:n], 0, eq[:n], color=col, alpha=0.14, zorder=2)
+        ax.plot(x[:n], eq[:n], color=col, lw=6, solid_capstyle="round", zorder=3)
+        ax.scatter(x[1:n], eq[1:n], s=110, zorder=4,
+                   c=[UP if v > 0 else (DN if v < 0 else MUTED) for v in r[:n - 1]])
+        ax.text(0.02, 0.95, "ACCOUNT, IN R", transform=ax.transAxes, ha="left", va="top", color=MUTED,
+                fontsize=26, fontweight="bold")
+        v = eq[n - 1]
+        ax.text(0.98, 0.95, ("%+g" % round(v, 1)) + "R", transform=ax.transAxes, ha="right", va="top",
+                color=UP if v >= 0 else DN, fontsize=44, fontweight="bold")
+    elif kind == "streak":
+        s = pic[1]
+        per = min(10, len(s))
+        rows = int(math.ceil(len(s) / per))
+        n = int(round(prog * len(s)))
+        ax.set_xlim(0, per)
+        ax.set_ylim(-rows, 0.6)
+        for i, ch in enumerate(s[:n]):
+            cx, cy = i % per, -(i // per)
+            col = UP if ch == "W" else (DN if ch == "L" else MUTED)
+            ax.add_patch(Rectangle((cx + 0.08, cy - 0.85), 0.84, 0.84, fc=col, ec="none", zorder=2))
+            ax.text(cx + 0.5, cy - 0.43, "BE" if ch == "B" else ch, ha="center", va="center", color="white",
+                    fontsize=34 if ch != "B" else 26, fontweight="bold", zorder=3)
+        w, l = s.count("W"), s.count("L")
+        ax.text(per / 2, 0.3, "%d WINS   %d LOSSES" % (w, l), ha="center", va="center", color=MUTED,
+                fontsize=30, fontweight="bold")
+    elif kind == "bars":
+        items, unit = pic[1], pic[2]
+        vals = [float(v) for _, v in items]
+        lo_v, hi_v = min(0.0, min(vals)), max(0.0, max(vals))
+        span = max(hi_v - lo_v, 1e-9)
+        ax.set_xlim(lo_v - span * (0.42 if lo_v < 0 else 0.02), hi_v + span * (0.42 if hi_v > 0 else 0.02))
+        ax.set_ylim(-0.6, len(items) - 0.1)
+        if lo_v < 0:
+            ax.axvline(0, color=MUTED, lw=2, zorder=1)
+        x_lab = ax.get_xlim()[0] + span * 0.02
+        for i, ((lab, v), fv) in enumerate(zip(items, vals)):
+            y = len(items) - 1 - i
+            col = DN if fv < 0 else (ACCENT if i == len(items) - 1 else TARGET_C)
+            ax.barh(y, fv * prog, height=0.62, color=col, zorder=2)
+            ax.text(x_lab, y + 0.43, _nm(lab), ha="left", va="bottom", color=TEXT, fontsize=28, fontweight="bold")
+            if prog > 0.05:
+                end = fv * prog
+                ax.text(end + (span * 0.03 if fv >= 0 else -span * 0.03), y, _nm(("%g" % fv) + unit),
+                        ha="left" if fv >= 0 else "right", va="center", color=TEXT, fontsize=34, fontweight="bold")
+    elif kind == "compare":
+        dos, donts = pic[1], pic[2]
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        ax.text(0.25, 0.93, "\u2713 DO", ha="center", va="center", color=UP, fontsize=44, fontweight="bold")
+        ax.text(0.75, 0.93, "\u2717 DON'T", ha="center", va="center", color=DN, fontsize=44, fontweight="bold")
+        ax.plot([0.5, 0.5], [0.05, 0.85], color=GRID, lw=3)
+        k = int(round(prog * (len(dos) + len(donts))))
+        shown = 0
+        for col_x, items, col in ((0.25, dos, UP), (0.75, donts, DN)):
+            for j, it in enumerate(items):
+                if shown >= k:
+                    break
+                shown += 1
+                ax.text(col_x, 0.74 - j * 0.2, _nm("\n".join(textwrap.wrap(it, 12))), ha="center", va="center",
+                        color=TEXT, fontsize=30, fontweight="bold", linespacing=1.05,
+                        bbox=dict(boxstyle="round,pad=0.35", fc="#161b22", ec=col, lw=2.5))
+    elif kind == "checklist":
+        items = pic[1]
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        n = int(round(prog * len(items)))
+        step = 0.9 / max(len(items), 1)
+        for j, it in enumerate(items):
+            y = 0.92 - step * (j + 0.5)
+            done = j < n
+            ax.add_patch(Rectangle((0.04, y - 0.045), 0.08, 0.09, fc=UP if done else BG, ec=UP, lw=3, zorder=2))
+            if done:
+                ax.text(0.08, y, "\u2713", ha="center", va="center", color="white", fontsize=36,
+                        fontweight="bold", zorder=3)
+            ax.text(0.17, y, _nm(it), ha="left", va="center", color=TEXT if done else MUTED, fontsize=34,
+                    fontweight="bold")
+    elif kind == "number":
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        size = 60 + 170 * prog
+        ax.text(0.5, 0.6, _nm(pic[1]), ha="center", va="center", color=ACCENT, fontsize=size, fontweight="bold",
+                path_effects=[pe.withStroke(linewidth=10, foreground="black")])
+        if prog > 0.5:
+            ax.text(0.5, 0.15, _nm(pic[2].upper()), ha="center", va="center", color=TEXT, fontsize=40,
+                    fontweight="bold")
+    _fit_inside(ax)
+
+
+def _fit_inside(ax):
+    """Shrink any picture text that would run past the picture's left or right edge."""
+    try:
+        r = ax.figure.canvas.get_renderer()
+        box = ax.get_window_extent(r)
+        for txt in ax.texts:
+            for _ in range(40):
+                bb = txt.get_window_extent(r)
+                if (bb.x0 >= box.x0 - 4 and bb.x1 <= box.x1 + 4) or txt.get_fontsize() <= 14:
+                    break
+                txt.set_fontsize(txt.get_fontsize() * 0.92)
+    except Exception:
+        pass
+
+
+class PsychCanvas:
+    """1080x1920 frame for psychology & risk Shorts: topic, key-point card, picture, captions."""
+
+    def __init__(self, tp, title):
+        self.tp, self.title = tp, _nm(title)
+        self.fig = fig = plt.figure(figsize=(W / 100, H / 100), dpi=100, facecolor=BG)
+        self.ax = fig.add_axes([0.08, 0.29, 0.84, 0.36])
+        self._hook_fit = None
+        fig.text(0.5, 0.905, tp["kind"], ha="center", va="center", color=ACCENT, fontsize=30, fontweight="bold")
+        nm = textwrap.wrap(tp["name"].upper(), 16)
+        fig.text(0.5, 0.845, _nm("\n".join(nm)), ha="center", va="center", color=TEXT,
+                 fontsize=58 if len(nm) == 1 else 48, fontweight="bold", linespacing=1.05)
+        self.card = fig.text(0.5, 0.725, "", ha="center", va="center", color=TEXT, fontsize=46,
+                             fontweight="bold", linespacing=1.1,
+                             bbox=dict(boxstyle="round,pad=0.5", fc="#161b22", ec=ACCENT, lw=4))
+        stroke = [pe.withStroke(linewidth=9, foreground="black")]
+        self.cap = fig.text(0.5, 0.19, "", ha="center", va="center", color=ACCENT, fontsize=50,
+                            fontweight="bold", linespacing=1.15, path_effects=stroke)
+        if CHANNEL:
+            fig.text(0.5, 0.075, CHANNEL, ha="center", color=TEXT, fontsize=28, fontweight="bold")
+        fig.text(0.5, 0.04, "Education only - not financial advice", ha="center", color=MUTED, fontsize=22)
+        add_watermark(fig, 22 / W, 1 - (14 + 118) / H, 118)
+        self.hook = fig.text(0.5, 0.47, "", ha="center", va="center", color=TEXT, fontsize=110,
+                             fontweight="bold", linespacing=1.05, zorder=20,
+                             path_effects=[pe.withStroke(linewidth=12, foreground="black")],
+                             bbox=dict(boxstyle="round,pad=0.45", fc=BG, ec=ACCENT, lw=6, alpha=0.94))
+
+    _fit_hook = Canvas._fit_hook
+
+    def paint(self, D, st, caption):
+        draw_psych_picture(self.ax, D["picture"], st["k"] / 12.0)
+        if st.get("hook"):
+            txt, size = self._fit_hook()
+            self.hook.set_text(txt)
+            self.hook.set_fontsize(size)
+            self.hook.set_visible(True)
+        else:
+            self.hook.set_text("")
+            self.hook.set_visible(False)
+        card = st.get("label") or ""
+        self.card.set_text(_nm("\n".join(textwrap.wrap(card.upper(), 18))))
+        self.card.set_visible(bool(card))
+        self.cap.set_text(_nm("\n".join(textwrap.wrap(caption.upper(), 18))))
+
+    def rgba(self):
+        self.fig.canvas.draw()
+        return bytes(self.fig.canvas.buffer_rgba())
+
+    def close(self):
+        plt.close(self.fig)
+
+
+def psych_phases(tp):
+    return ["hook"] + ["b%d" % (i + 1) for i in range(len(tp["beats"]))] + ["outro"]
+
+
+def psych_state(tp):
+    cards = [""] + [c for _, c in tp["beats"]] + [tp["beats"][-1][1]]
+
+    def fn(pi, tin, dur):
+        prog = min(1.0, tin / max(dur * 0.85, 0.01)) if pi == 0 else 1.0     # picture draws in during the hook
+        return dict(k=int(round(prog * 12)), ops=pi, label=cards[min(pi, len(cards) - 1)], big="", choices=False)
+
+    return fn
+
+
+def make_psych_short(pid, entries, key, seed, avoid, work):
+    tp = PSYCH[pid]
+    rng = random.Random(seed)
+    seen = {a.lower().replace(" #shorts", "").strip() for a in avoid}
+    title = rng.choice([x for x in tp["titles"] if x.lower() not in seen] or tp["titles"])
+    phases = psych_phases(tp)
+    seg = {"hook": tp["hook"], "outro": tp["outro"]}
+    for i, (say, _) in enumerate(tp["beats"]):
+        seg["b%d" % (i + 1)] = say
+    seg = add_sign_off(seg, seed)
+    print("Psychology Short:", pid, "|", title)
+    durs, audio = make_voice(seg, work, phases=phases)
+    out_mp4 = os.path.join(OUT_DIR, "short.mp4")
+    render(PsychCanvas(tp, title), seg, durs, tp, psych_state(tp), audio, out_mp4, phases=phases)
+    tags = fill_tags([title_tag(title)] if title_tag(title) else [], tp["tags"], PSYCH_TAGS, MORE_TAGS)
+    hashtags = []
+    for h in PSYCH_HASHTAGS + COMMON_HASHTAGS:
+        if h not in hashtags:
+            hashtags.append(h)
+    hashtags = hashtags[:15]
+    disclaimer = ("Educational content only - not financial advice. Trading involves risk of loss.\n"
+                  "Script and voice made with AI.")
+    body = " ".join(seg[p] for p in phases)
+    hashline = " ".join(hashtags)
+    meta = {
+        "title": title[:100 - len(" #shorts")].rstrip() + " #shorts",
+        "description": (title + "\n\n" + body + "\n\n" + disclaimer + "\n\n" + hashline)[:4900],
+        "caption": (title + "\n\n" + tp["hook"] + "\n\n" + disclaimer + "\n\n" + hashline)[:2200],
+        "tags": tags, "tags_text": ", ".join(tags), "hashtags": hashline,
+        "format": "psych", "setup": pid, "direction": "", "playlist_name": PSYCH_PLAYLIST,
+        "quiz_answer": None, "voice": ", ".join(sorted(VOICE_USED)) or "none", "script": "built-in lines",
+        "chart_fp": None, "slot": os.environ.get("SLOT") or "manual", "key": key,
+        "script_hash": hashlib.sha1(body.encode()).hexdigest()[:16],
+        "seed": seed, "seconds": round(sum(durs), 1), "tiktok_seconds": None,
+        "created_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
+        json.dump(meta, fh, indent=2)
+    shutil.rmtree(work, ignore_errors=True)
+    print("Done:", out_mp4, "(" + str(meta["seconds"]) + "s, psychology", pid + ")")
+
+
+# ===================================================== REAL TRADE RECAP Shorts (owner, Dec 9 2026)
+# The owner's own real trades. He sends a TradingView screenshot + the numbers in chat; the assistant checks
+# them and adds a folder  my_trades/<trade id>/  with chart.png (or .jpg) and trade.json. Then the button
+# "Post Trade Recap" (trade-recap.yml) makes the Short - PRIVATE by default, so he watches it first.
+# Wins and losses are shown honestly. The TradingView mark on the screenshot stays visible.
+TRADE_DIR = os.environ.get("TRADE_DIR") or "my_trades"
+TRADE_PLAYLIST = "ShinobiMaster Real Trades"
+TR_PHASES = ["hook", "t1", "t2", "t3", "t4", "outro"]
+TR_MARKETS = {"GC": "Gold", "MGC": "Gold", "NQ": "Nasdaq", "MNQ": "Nasdaq", "ES": "S&P 500", "MES": "S&P 500",
+              "YM": "Dow", "MYM": "Dow", "RTY": "Russell", "M2K": "Russell", "CL": "Crude Oil", "MCL": "Crude Oil",
+              "SI": "Silver", "SIL": "Silver"}
+
+
+def _decimals(*vals):
+    d = 0
+    for v in vals:
+        s = str(v)
+        if "." in s:
+            d = max(d, len(s.split(".")[1].rstrip("0")) or 0)
+    return min(d, 4)
+
+
+def load_trade(tid):
+    folder = os.path.join(TRADE_DIR, tid)
+    with open(os.path.join(folder, "trade.json")) as fh:
+        tr = json.load(fh)
+    img = next((os.path.join(folder, f) for f in sorted(os.listdir(folder))
+                if f.lower().startswith("chart") and f.lower().endswith((".png", ".jpg", ".jpeg"))), None)
+    if not img:
+        raise SystemExit("No chart.png / chart.jpg in " + folder)
+    from PIL import Image as _Image
+    tr["image"] = np.asarray(_Image.open(img).convert("RGB"))
+    tr["id"] = tid
+    buy = str(tr["direction"]).lower().startswith("b")
+    e, s, t = float(tr["entry"]), float(tr["stop"]), float(tr["target"])
+    res = str(tr.get("result", "win")).lower()
+    ex = tr.get("exit")
+    ex = float(ex) if ex not in (None, "") else (t if res.startswith("w") else s if res.startswith("l") else e)
+    risk, reward = abs(e - s), abs(t - e)
+    if risk <= 0 or reward <= 0 or (buy and not s < e < t) or (not buy and not t < e < s):
+        raise SystemExit("Trade numbers don't fit a " + ("BUY" if buy else "SELL") + ": check entry/stop/target")
+    dec = _decimals(tr["entry"], tr["stop"], tr["target"], tr.get("exit") or 0)
+    f = lambda v: format(v, ",." + str(dec) + "f")
+    tr.update(buy=buy, e=e, s=s, t=t, x=ex, risk=risk, reward=reward, rr=reward / risk,
+              R=(ex - e) / risk * (1 if buy else -1), fmt=f, res=res)
+    sym = str(tr.get("symbol", "")).upper()
+    tr["short_market"] = TR_MARKETS.get(sym, tr.get("market", sym))
+    return tr
+
+
+def _rr_words(x):
+    r = round(x * 2) / 2
+    if abs(x - r) < 0.05:
+        r_txt = {1: "one", 1.5: "one and a half", 2: "two", 2.5: "two and a half", 3: "three", 4: "four",
+                 5: "five"}.get(r)
+        if r_txt:
+            return r_txt + " to one"
+    return ("%.1f" % x) + " to one"
+
+
+def trade_script(tr):
+    side = "bought" if tr["buy"] else "sold"
+    f = tr["fmt"]
+    seg = {"hook": tr.get("hook") or ("A real " + tr["short_market"].lower() + " trade I took. Here's exactly why."),
+           "t1": tr["why"].strip(),
+           "t2": "I " + side + " at " + f(tr["e"]) + ", with my stop at " + f(tr["s"]) + ". That's " +
+                 format(tr["risk"], "g") + " points of risk.",
+           "t3": "My target was " + f(tr["t"]) + ", about " + _rr_words(tr["rr"]) + "."}
+    if tr["R"] > 0.05:
+        seg["t4"] = ("Price reached my target. Plus " + ("%.1f" % tr["R"]) + " R." if tr["res"].startswith("w") else
+                     "I closed it at " + f(tr["x"]) + " for plus " + ("%.1f" % tr["R"]) + " R.")
+    elif tr["R"] < -0.05:
+        seg["t4"] = ("Price hit my stop. Minus one R, exactly what I planned to risk." if abs(tr["R"] + 1) < 0.05
+                     else "I closed it at " + f(tr["x"]) + " for minus " + ("%.1f" % abs(tr["R"])) + " R.")
+    else:
+        seg["t4"] = "I closed it at break-even. No gain, no loss."
+    seg["outro"] = (tr.get("lesson") or "Same plan on every trade, win or lose. That's the whole job.").strip()
+    return seg
+
+
+def trade_title(tr):
+    if tr.get("title"):
+        return tr["title"][:92]
+    m = tr["short_market"]
+    if tr["R"] > 0.05:
+        return ("My Real " + m + " Trade: Entry, Stop and Target (" + ("%+.1f" % tr["R"]) + "R)")[:92]
+    if tr["R"] < -0.05:
+        return ("A Real Losing " + m + " Trade \u2014 and Why I Took It (" + ("%+.1f" % tr["R"]) + "R)")[:92]
+    return ("A Real " + m + " Trade That Ended at Break-Even")[:92]
+
+
+class TradeCanvas:
+    """1080x1920 frame: the owner's real chart (zooming in on the trade), the numbers, captions."""
+
+    def __init__(self, tr, title):
+        self.tr, self.title = tr, _nm(title)
+        self.fig = fig = plt.figure(figsize=(W / 100, H / 100), dpi=100, facecolor=BG)
+        self.ax = fig.add_axes([0.03, 0.43, 0.94, 0.33])
+        self._hook_fit = None
+        fig.text(0.5, 0.905, "REAL TRADE RECAP", ha="center", va="center", color=ACCENT, fontsize=34,
+                 fontweight="bold")
+        line2 = ("BUY " if tr["buy"] else "SELL ") + str(tr.get("symbol", "")).upper() + \
+                (" \u00b7 " + str(tr["timeframe"]).upper() if tr.get("timeframe") else "") + \
+                (" \u00b7 " + str(tr["date"]) if tr.get("date") else "")
+        fig.text(0.5, 0.85, line2, ha="center", va="center", color=UP if tr["buy"] else DN, fontsize=44,
+                 fontweight="bold")
+        fig.text(0.5, 0.805, _nm(tr.get("method") or ""), ha="center", va="center", color=MUTED, fontsize=26,
+                 fontweight="bold")
+        f = tr["fmt"]
+        rows = [("ENTRY", f(tr["e"]), ENTRY_C), ("STOP", f(tr["s"]), STOP_C),
+                ("TARGET", f(tr["t"]) + "   (" + ("%.1f" % tr["rr"]) + ":1)", TARGET_C)]
+        res_txt = ("WIN  %+.1fR" % tr["R"]) if tr["R"] > 0.05 else (("LOSS  %+.1fR" % tr["R"]) if tr["R"] < -0.05
+                                                                    else "BREAK-EVEN  0R")
+        rows.append(("RESULT", res_txt, UP if tr["R"] > 0.05 else (DN if tr["R"] < -0.05 else MUTED)))
+        self.rows = []
+        for i, (a, b, c) in enumerate(rows):
+            y = 0.385 - i * 0.042
+            ta = fig.text(0.12, y, a, ha="left", va="center", color=MUTED, fontsize=34, fontweight="bold")
+            tb = fig.text(0.88, y, b, ha="right", va="center", color=c, fontsize=40, fontweight="bold")
+            self.rows.append((ta, tb))
+        stroke = [pe.withStroke(linewidth=9, foreground="black")]
+        self.cap = fig.text(0.5, 0.15, "", ha="center", va="center", color=ACCENT, fontsize=46,
+                            fontweight="bold", linespacing=1.15, path_effects=stroke)
+        if CHANNEL:
+            fig.text(0.5, 0.075, CHANNEL, ha="center", color=TEXT, fontsize=28, fontweight="bold")
+        fig.text(0.5, 0.04, "Real trade, shown for education - not financial advice", ha="center", color=MUTED,
+                 fontsize=22)
+        add_watermark(fig, 22 / W, 1 - (14 + 118) / H, 118)
+        self.hook = fig.text(0.5, 0.6, "", ha="center", va="center", color=TEXT, fontsize=110,
+                             fontweight="bold", linespacing=1.05, zorder=20,
+                             path_effects=[pe.withStroke(linewidth=12, foreground="black")],
+                             bbox=dict(boxstyle="round,pad=0.45", fc=BG, ec=ACCENT, lw=6, alpha=0.94))
+
+    _fit_hook = Canvas._fit_hook
+
+    def _view(self, z):
+        img = self.tr["image"]
+        ih, iw = img.shape[:2]
+        fx0, fy0, fx1, fy1 = self.tr.get("focus") or (0.0, 0.0, 1.0, 1.0)
+        cx, cy = (fx0 + fx1) / 2 * iw, (fy0 + fy1) / 2 * ih
+        fw, fh = max((fx1 - fx0) * iw * 1.25, iw * 0.15), max((fy1 - fy0) * ih * 1.25, ih * 0.15)
+        a = z * z * (3 - 2 * z)                          # smooth zoom
+        w_, h_ = iw + (fw - iw) * a, ih + (fh - ih) * a
+        x_, y_ = iw / 2 + (cx - iw / 2) * a, ih / 2 + (cy - ih / 2) * a
+        return x_ - w_ / 2, x_ + w_ / 2, y_ - h_ / 2, y_ + h_ / 2
+
+    def paint(self, D, st, caption):
+        ax = self.ax
+        ax.cla()
+        ax.set_facecolor(BG)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        ax.tick_params(left=False, bottom=False, labelleft=False, labelbottom=False)
+        ax.imshow(self.tr["image"], interpolation="antialiased")
+        x0, x1, y0, y1 = self._view(st["k"] / 20.0)
+        ax.set_xlim(x0, x1)
+        ax.set_ylim(y1, y0)
+        ax.set_aspect("equal", adjustable="datalim")
+        shown = {0: 0, 1: 0, 2: 2, 3: 3, 4: 4, 5: 4}.get(st["ops"], 4)
+        for i, (ta, tb) in enumerate(self.rows):
+            ta.set_visible(i < shown)
+            tb.set_visible(i < shown)
+        if st.get("hook"):
+            txt, size = self._fit_hook()
+            self.hook.set_text(txt)
+            self.hook.set_fontsize(size)
+            self.hook.set_visible(True)
+        else:
+            self.hook.set_text("")
+            self.hook.set_visible(False)
+        self.cap.set_text(_nm("\n".join(textwrap.wrap(caption.upper(), 20))))
+
+    def rgba(self):
+        self.fig.canvas.draw()
+        return bytes(self.fig.canvas.buffer_rgba())
+
+    def close(self):
+        plt.close(self.fig)
+
+
+def trade_state():
+    def fn(pi, tin, dur):
+        if pi < 2:
+            z = 0.0
+        elif pi == 2:                                    # zoom in on the trade while the plan is read
+            z = min(1.0, tin / max(dur * 0.7, 0.01))
+        else:
+            z = 1.0
+        return dict(k=int(round(z * 20)), ops=pi, label="", big="", choices=False)
+    return fn
+
+
+def make_trade_short(tid, entries, seed, work):
+    sid = "tr_" + re.sub(r"[^a-z0-9_]+", "_", tid.lower()).strip("_")
+    if any(e.get("setup") == sid and e.get("youtube_id") for e in entries) and \
+            (os.environ.get("ALLOW_REPEAT") or "").strip() != "1":
+        msg = "This trade (" + tid + ") was already uploaded - nothing posted. Choose 'again: yes' to post it again."
+        print(msg)
+        with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
+            json.dump({"duplicate": True, "key": None, "message": msg}, fh)
+        return
+    tr = load_trade(tid)
+    seg = add_sign_off(trade_script(tr), seed)
+    title = trade_title(tr)
+    print("Trade recap:", tid, "|", title)
+    durs, audio = make_voice(seg, work, phases=TR_PHASES)
+    out_mp4 = os.path.join(OUT_DIR, "short.mp4")
+    render(TradeCanvas(tr, title), seg, durs, tr, trade_state(), audio, out_mp4, phases=TR_PHASES)
+    m = tr["short_market"]
+    tags = fill_tags([title_tag(title)] if title_tag(title) else [],
+                     ["real trade recap", m.lower() + " futures trade", str(tr.get("symbol", "")).lower() + " futures",
+                      "trade recap", "real trades", "futures day trading", "15 minute chart",
+                      str(tr.get("method") or "").lower(), "breakout and retest", "day trading"],
+                     PSYCH_TAGS[:4], MORE_TAGS)
+    hashtags = ["#traderecap", "#daytrading", "#" + re.sub(r"[^a-z0-9]", "", m.lower()) + "futures",
+                "#futurestrading", "#realtrades", "#priceaction", "#learntotrade"]
+    disclaimer = ("This is a real trade taken by ShinobiMaster" + (" on " + str(tr["date"]) if tr.get("date") else "") +
+                  ", shown for education. One trade proves nothing - results vary and losses happen.\n"
+                  "Not financial advice. Trading involves risk of loss. Chart: TradingView. Voice made with AI.")
+    body = " ".join(seg[p] for p in TR_PHASES)
+    hashline = " ".join(hashtags)
+    meta = {
+        "title": title[:100 - len(" #shorts")].rstrip() + " #shorts",
+        "description": (title + "\n\n" + body + "\n\n" + disclaimer + "\n\n" + hashline)[:4900],
+        "caption": (title + "\n\n" + seg["hook"] + "\n\n" + disclaimer + "\n\n" + hashline)[:2200],
+        "tags": tags, "tags_text": ", ".join(tags), "hashtags": hashline,
+        "format": "trade", "setup": sid, "direction": "bull" if tr["buy"] else "bear",
+        "playlist_name": TRADE_PLAYLIST, "quiz_answer": None,
+        "voice": ", ".join(sorted(VOICE_USED)) or "none", "script": "owner's own words + built-in lines",
+        "chart_fp": None, "slot": "manual", "key": None,
+        "script_hash": hashlib.sha1(body.encode()).hexdigest()[:16],
+        "seed": seed, "seconds": round(sum(durs), 1), "tiktok_seconds": None, "trade_r": round(tr["R"], 2),
+        "created_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
+        json.dump(meta, fh, indent=2)
+    shutil.rmtree(work, ignore_errors=True)
+    print("Done:", out_mp4, "(" + str(meta["seconds"]) + "s, trade recap", tid + ")")
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     work = os.path.join(OUT_DIR, "_work")
@@ -4077,6 +4602,7 @@ def main():
             json.dump({"duplicate": True, "key": key, "message": msg}, fh)
         return
     avoid = registry.recent_titles(entries)
+    PSYCH_SHIFT[0] = psych_shift(entries)
     seed = int(os.environ.get("SEED") or random.SystemRandom().randrange(10**9))
     rng, nrng = random.Random(seed), np.random.default_rng(seed)
     fmt = (os.environ.get("FORMAT") or "auto").strip().lower()
@@ -4089,6 +4615,19 @@ def main():
                    and (os.environ.get("SLOT") or "").strip() == quiz_slot)
         fmt = "quiz" if evening and (today in days or "dai" in days or "all" in days) else "lesson"
     quiz = fmt == "quiz"
+    tid = (os.environ.get("TRADE") or "").strip()
+    if tid:                                           # "Post Trade Recap" button: the owner's real trade
+        return make_trade_short(tid, entries, seed, work)
+    want = (os.environ.get("SETUP") or "").strip().lower()
+    evening_psych = (key is not None and want == "rotate" and not quiz and
+                     (os.environ.get("SLOT") or "").strip() == "2" and psych_today())
+    if evening_psych or want == "psych":              # Mon/Wed/Fri 6 PM (or the private test button)
+        pid = next_psych(entries) or (PSYCH_ORDER[0] if want == "psych" and PSYCH_ORDER else None)
+        if pid:
+            return make_psych_short(pid, entries, key, seed, avoid, work)
+        print("No psychology Short left to post - making the normal setup Short instead.")
+        if want == "psych":
+            os.environ["SETUP"] = "rotate"
     if key is not None and (os.environ.get("SLOT") or "").strip() == CANDLE_SLOT:
         setup_id, why = next_candle(entries)          # 9 AM: the candlestick pattern series
         if why:

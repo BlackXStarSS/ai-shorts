@@ -43,6 +43,9 @@ PLAYLISTS = {
     "Risk & Trading Psychology": "Position sizing, R multiples, loss limits, drawdowns and the trading "
                                  "mindset." + DISCLAIMER,
     "Markets Beyond the Chart": "Intermarket analysis, sentiment, seasonality, macro and fundamentals." + DISCLAIMER,
+    "ShinobiMaster Real Trades": "Real trades taken by ShinobiMaster on the 15-minute chart: the chart, the entry, stop "
+                                 "and target, and the result - wins and losses. One trade proves nothing; these show "
+                                 "how the plan is followed." + DISCLAIMER,
     "Pro Lab: Backtesting & Algo": "Backtesting, statistics, biases, Pine Script and automated trading "
                                    "systems." + DISCLAIMER,
     "Advanced Methods: Harmonics, Elliott & Wyckoff": "Harmonic patterns, Elliott Wave, Wyckoff and "

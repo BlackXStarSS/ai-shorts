@@ -179,10 +179,16 @@ def _api(method, url, token, body=None):
         return json.load(r)
 
 
+SERIES_PREFIXES = ("cp_", "ps_", "sp_", "tr_")     # series Shorts that must never repeat (candle, psychology, strategy, trades)
+
+
 def trim(entries):
-    """Keeps every long-lesson entry (the lesson schedule depends on them) and the newest KEEP others."""
-    longs = [e for e in entries if e.get("kind") == "long"]
-    others = [e for e in entries if e.get("kind") != "long"][-KEEP:]
+    """Keeps every long-lesson entry and every series-Short entry (the schedules depend on them, so nothing
+    is ever posted twice) and the newest KEEP others."""
+    def kept(e):
+        return e.get("kind") == "long" or str(e.get("setup") or "").startswith(SERIES_PREFIXES)
+    longs = [e for e in entries if kept(e)]
+    others = [e for e in entries if not kept(e)][-KEEP:]
     keep = {id(e) for e in longs + others}
     return [e for e in entries if id(e) in keep]
 
