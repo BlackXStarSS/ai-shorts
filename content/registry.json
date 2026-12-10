@@ -661,5 +661,23 @@
   "youtube_id": "_rGOuZn0ADU",
   "privacy": "public",
   "run": "4"
+ },
+ {
+  "date": "2026-12-10T14:02:06Z",
+  "key": "2026-12-10-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_high_wave",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "High-Wave Candle: Don't Guess \u2014 Let Price Decide #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, outro)",
+  "script_hash": "dea274b393d419a4",
+  "seed": 601083010,
+  "seconds": 48.4,
+  "chart_fp": "v213213a52625c506d7693a1b8c7c3a7b06e727736",
+  "youtube_id": "Osxv6H7aAV0",
+  "privacy": "public",
+  "run": "80"
  }
 ]
