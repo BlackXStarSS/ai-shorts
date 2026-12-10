@@ -697,5 +697,19 @@
   "youtube_id": "n5OjBXFYqak",
   "privacy": "public",
   "run": "82"
+ },
+ {
+  "date": "2026-12-10T20:21:05Z",
+  "key": "2026-12-10-long",
+  "kind": "long",
+  "lesson": "b03_trendlines_channels",
+  "title": "Trendlines and Channels Explained: How to Draw Them the Right Way",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 13 of 16 chapters, built-in for the rest",
+  "script_hash": "cd7cbf6bff2a92a6",
+  "seed": 302046893,
+  "seconds": 656.4,
+  "youtube_id": "zfNhyJ1Y0XI",
+  "privacy": "public",
+  "run": "29"
  }
 ]
