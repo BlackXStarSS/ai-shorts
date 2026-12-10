@@ -1,0 +1,19 @@
+{
+  "market": "Gold futures",
+  "symbol": "GC",
+  "timeframe": "15m",
+  "date": "Dec 9, 2026",
+  "direction": "sell",
+  "entry": 3839.1,
+  "stop": 3855.2,
+  "target": 3793.8,
+  "result": "win",
+  "why": "Gold was rejected at the 4-hour resistance at 3,875 and dropped back. When it broke below the 3,841 level, I sold, with my stop above the last high.",
+  "method": "ShinobiMaster Breakout Method",
+  "focus": [
+    0.48,
+    0.22,
+    0.66,
+    0.62
+  ]
+}

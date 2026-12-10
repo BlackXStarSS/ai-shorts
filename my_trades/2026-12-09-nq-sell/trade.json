@@ -1,0 +1,19 @@
+{
+  "market": "Nasdaq 100 E-mini futures",
+  "symbol": "NQ",
+  "timeframe": "15m",
+  "date": "Dec 9, 2026",
+  "direction": "sell",
+  "entry": 26800.75,
+  "stop": 26858.0,
+  "target": 26631.75,
+  "result": "win",
+  "why": "NQ got rejected at the 4-hour resistance near 27,000 and started falling. When it broke below the 26,836 level, I sold, with my stop above the retest high.",
+  "method": "ShinobiMaster Breakout Method",
+  "focus": [
+    0.38,
+    0.24,
+    0.56,
+    0.68
+  ]
+}
