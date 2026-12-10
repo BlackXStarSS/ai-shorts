@@ -629,5 +629,23 @@
   "youtube_id": "slnv-L6tP2Q",
   "privacy": "private",
   "run": "1"
+ },
+ {
+  "date": "2026-12-10T02:49:13Z",
+  "key": null,
+  "slot": "manual",
+  "kind": "short",
+  "setup": "tr_2026_12_09_gold_sell",
+  "direction": "bear",
+  "format": "trade",
+  "title": "My Real Gold Trade: Entry, Stop and Target (+2.8R) #shorts",
+  "script": "owner's own words + built-in lines",
+  "script_hash": "47867927588eb45d",
+  "seed": 547560116,
+  "seconds": 42.6,
+  "chart_fp": null,
+  "youtube_id": "UGhYex1vg84",
+  "privacy": "private",
+  "run": "3"
  }
 ]
