@@ -647,5 +647,19 @@
   "youtube_id": "UGhYex1vg84",
   "privacy": "private",
   "run": "3"
+ },
+ {
+  "date": "2026-12-10T09:18:37Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a99_lots_position_size",
+  "title": "Forex Lot Sizes Explained: Standard, Mini and Micro Lots, and How to Size a Trade (Forex Lesson 4)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 3 of 5 chapters, built-in for the rest",
+  "script_hash": "af6681e7c75e9068",
+  "seed": 336090559,
+  "seconds": 672.5,
+  "youtube_id": "_rGOuZn0ADU",
+  "privacy": "public",
+  "run": "4"
  }
 ]
