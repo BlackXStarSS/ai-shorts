@@ -14,10 +14,10 @@ on:
         default: both
         options: [both, short, lesson]
       setup:
-        description: "Short setup (two_candle_a = your method Stop A)"
+        description: "Short setup (two_candle_a = your method Stop A, psych = next psychology Short)"
         type: choice
         default: two_candle_b
-        options: [two_candle_a, two_candle_b, breakout_retest, sr_bounce]
+        options: [two_candle_a, two_candle_b, breakout_retest, sr_bounce, psych]
       clone:
         description: "Short in your CLONED voice? (1 = yes)"
         type: choice

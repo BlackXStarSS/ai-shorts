@@ -67,6 +67,7 @@ jobs:
       FORMAT: ${{ (github.event_name == 'workflow_dispatch' && !inputs.timer_key) && inputs.format || 'auto' }}
       QUIZ_DAYS: ${{ vars.QUIZ_DAYS }}
       QUIZ_WIN_RATE: ${{ vars.QUIZ_WIN_RATE }}
+      PSYCH_DAYS: ${{ vars.PSYCH_DAYS }}       # psychology Shorts at 6 PM (default Mon,Wed,Fri; off = never)
       CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
       TTS_VOICE: ${{ vars.TTS_VOICE }}
       PIPER_VOICE: ${{ vars.PIPER_VOICE }}

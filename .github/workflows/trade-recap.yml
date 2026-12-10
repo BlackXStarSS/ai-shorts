@@ -1,0 +1,109 @@
+name: "Post Trade Recap (my real trade)"
+run-name: "Trade recap - ${{ inputs.trade }} - ${{ inputs.privacy }}"
+
+# ONE-CLICK BUTTON: turns one of YOUR real trades into a Short.
+#   1. The trade folder must be on GitHub first:  my_trades/<trade name>/chart.png + trade.json
+#      (the assistant makes that folder for you from your screenshot + numbers).
+#   2. Actions tab -> "Post Trade Recap (my real trade)" -> Run workflow -> type the trade name -> Run.
+# PRIVATE by default: watch it in YouTube Studio, then make it Public there.
+# It does NOT change the daily schedule. The same trade is never posted twice unless "again" = yes.
+on:
+  workflow_dispatch:
+    inputs:
+      trade:
+        description: "Trade folder name in my_trades (e.g. 2026-12-02-gold-buy)"
+        type: string
+        required: true
+      privacy:
+        description: "Visibility on YouTube"
+        type: choice
+        default: private
+        options: [private, unlisted, public]
+      again:
+        description: "Post this trade again even if it was already uploaded?"
+        type: choice
+        default: "no"
+        options: ["no", "yes"]
+
+permissions:
+  contents: write           # saves the video in content/registry.json
+
+concurrency:
+  group: trade-recap
+  cancel-in-progress: false
+
+jobs:
+  make-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TRADE: ${{ inputs.trade }}
+      SETUP: trade_recap
+      ALLOW_REPEAT: ${{ inputs.again == 'yes' && '1' || '' }}
+      SLOT: "1"
+      SLOTS_PER_DAY: "2"
+      CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+      TTS_VOICE: ${{ vars.TTS_VOICE }}
+      PIPER_VOICE: ${{ vars.PIPER_VOICE }}
+      ALLOW_ROBOT_VOICE: ${{ vars.ALLOW_ROBOT_VOICE }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+      AI_MODEL: ${{ vars.AI_MODEL }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      YT_PRIVACY: ${{ inputs.privacy }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg + backup voice
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+
+      - name: Install Python packages
+        run: pip install -U -r requirements.txt
+
+      - name: Download the backup natural voice
+        continue-on-error: true
+        run: python -m piper.download_voices "${PIPER_VOICE:-en_US-ryan-high}" --data-dir voices
+
+      - name: Make the short
+        run: python make_short.py
+
+      - name: Save the video (download it from the run page)
+        uses: actions/upload-artifact@v6
+        with:
+          name: trade-recap-${{ github.run_number }}
+          path: output/
+          retention-days: 14
+
+      - name: Show title and settings
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          m = json.load(open("output/metadata.json"))
+          if m.get("duplicate"):
+              print("### Not posted: " + m.get("message", ""))
+              raise SystemExit(0)
+          print("### " + m["title"])
+          print("")
+          print("Trade recap: " + m["setup"] + " | result " + str(m.get("trade_r")) + "R | voice: " + m.get("voice", "?"))
+          EOF
+
+      - name: Upload to YouTube
+        if: env.YT_REFRESH_TOKEN != ''
+        continue-on-error: true
+        run: python upload_youtube.py
+
+      - name: Remember this video
+        if: always()
+        continue-on-error: true
+        run: python registry.py save
+
+      - name: Final check (red = not uploaded, or not remembered)
+        if: always()
+        run: python check_run.py short
