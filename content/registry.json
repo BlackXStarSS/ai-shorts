@@ -679,5 +679,23 @@
   "youtube_id": "Osxv6H7aAV0",
   "privacy": "public",
   "run": "80"
+ },
+ {
+  "date": "2026-12-10T17:02:36Z",
+  "key": "2026-12-10-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "scaling_8080",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "When to Take Profit: The 80/80 Rule #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "977eca1a4f8ccd3d",
+  "seed": 678829537,
+  "seconds": 37.2,
+  "chart_fp": "v21213394828163c5892b6b0e0c7b5c0cdc9f6f1",
+  "youtube_id": "n5OjBXFYqak",
+  "privacy": "public",
+  "run": "82"
  }
 ]
