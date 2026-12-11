@@ -873,5 +873,19 @@
   "youtube_id": null,
   "privacy": null,
   "run": "95"
+ },
+ {
+  "date": "2026-12-11T20:13:39Z",
+  "key": "2026-12-11-long",
+  "kind": "long",
+  "lesson": "a05_brokers_bid_ask_spread",
+  "title": "Start Here: Exchanges, Brokers and the Bid-Ask Spread, Simply Explained",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 11 of 13 chapters, built-in for the rest",
+  "script_hash": "1148b997afedfcc0",
+  "seed": 651115082,
+  "seconds": 734.7,
+  "youtube_id": null,
+  "privacy": null,
+  "run": "33"
  }
 ]
