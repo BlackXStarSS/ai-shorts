@@ -775,5 +775,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "89"
+ },
+ {
+  "date": "2026-12-11T14:18:08Z",
+  "key": "2026-12-11-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_marubozu",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Bullish Marubozu: Wait for Confirmation Before You Buy #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p3, outro)",
+  "script_hash": "5b516185909f3d28",
+  "seed": 192385946,
+  "seconds": 47.9,
+  "chart_fp": "v2141418252d34382f202f3c4655648d95aba4c8e6fa",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "90"
  }
 ]
