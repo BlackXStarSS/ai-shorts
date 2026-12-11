@@ -915,5 +915,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "35"
+ },
+ {
+  "date": "2026-12-11T23:01:50Z",
+  "key": "2026-12-11-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_revenge_trading",
+  "direction": "",
+  "format": "psych",
+  "title": "Lost a Trade and Want It Back Right Now? Read This First #shorts",
+  "script": "built-in lines",
+  "script_hash": "38ffd273fd3b56b7",
+  "seed": 725515537,
+  "seconds": 39.4,
+  "chart_fp": null,
+  "youtube_id": null,
+  "privacy": null,
+  "run": "96"
  }
 ]
