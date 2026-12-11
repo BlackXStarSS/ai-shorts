@@ -757,5 +757,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "6"
+ },
+ {
+  "date": "2026-12-11T14:02:32Z",
+  "key": "2026-12-11-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_marubozu",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Bullish Marubozu Explained for Beginners #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3)",
+  "script_hash": "74df1820a93e7744",
+  "seed": 700598204,
+  "seconds": 45.2,
+  "chart_fp": "v21615171d22283842392d30354856626b9099aba4c2bafa",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "89"
  }
 ]
