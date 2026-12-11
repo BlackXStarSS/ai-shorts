@@ -887,5 +887,19 @@
   "youtube_id": null,
   "privacy": null,
   "run": "33"
+ },
+ {
+  "date": "2026-12-11T20:28:33Z",
+  "key": "2026-12-11-long",
+  "kind": "long",
+  "lesson": "a05_brokers_bid_ask_spread",
+  "title": "What Happens When You Click Buy? Bid, Ask and Spread (Beginner Lesson 5)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 11 of 13 chapters, built-in for the rest",
+  "script_hash": "5fc5179a96226217",
+  "seed": 204406659,
+  "seconds": 740.2,
+  "youtube_id": null,
+  "privacy": null,
+  "run": "34"
  }
 ]
