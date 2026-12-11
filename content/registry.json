@@ -819,5 +819,23 @@
   "skipped": true,
   "message": "9 AM candlestick Short (2026-12-11-slot3) not posted after 3 tries",
   "run": "616"
+ },
+ {
+  "date": "2026-12-11T17:02:18Z",
+  "key": "2026-12-11-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "breakout_retest",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Stock Trading for Beginners: Wait for the Retest #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "d83eba2171899fea",
+  "seed": 991120656,
+  "seconds": 43.2,
+  "chart_fp": "v220c3b6a391a39ed8c1b9b596b3aba4d5bd978f5c4d45525a63776f5e4a3a282f06",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "93"
  }
 ]
