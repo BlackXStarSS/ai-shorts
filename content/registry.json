@@ -901,5 +901,19 @@
   "youtube_id": null,
   "privacy": null,
   "run": "34"
+ },
+ {
+  "date": "2026-12-11T20:43:25Z",
+  "key": "2026-12-11-long",
+  "kind": "long",
+  "lesson": "a05_brokers_bid_ask_spread",
+  "title": "Brokers, Bid and Ask, and the Spread Explained for Complete Beginners",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 13 chapters, built-in for the rest",
+  "script_hash": "c3f261cf4f7b9e63",
+  "seed": 677303210,
+  "seconds": 733.3,
+  "youtube_id": null,
+  "privacy": null,
+  "run": "35"
  }
 ]
