@@ -933,5 +933,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "96"
+ },
+ {
+  "date": "2026-12-11T23:18:12Z",
+  "key": "2026-12-11-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_revenge_trading",
+  "direction": "",
+  "format": "psych",
+  "title": "Why You Revenge Trade After a Loss (and How to Stop) #shorts",
+  "script": "built-in lines",
+  "script_hash": "7dc8462102fa7d17",
+  "seed": 582347525,
+  "seconds": 39.8,
+  "chart_fp": null,
+  "youtube_id": null,
+  "privacy": null,
+  "run": "97"
  }
 ]
