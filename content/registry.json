@@ -729,5 +729,19 @@
   "youtube_id": "eadt1hBOFtQ",
   "privacy": "public",
   "run": "83"
+ },
+ {
+  "date": "2026-12-11T08:07:54Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a100_forex_leverage_margin_rules",
+  "title": "Forex Margin, Margin Close-Out and Negative Balance Protection Explained for Beginners",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 4 of 5 chapters, built-in for the rest",
+  "script_hash": "b18592b54ba77404",
+  "seed": 538364499,
+  "seconds": 696.1,
+  "youtube_id": null,
+  "privacy": null,
+  "run": "5"
  }
 ]
