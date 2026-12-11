@@ -793,5 +793,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "90"
+ },
+ {
+  "date": "2026-12-11T14:33:14Z",
+  "key": "2026-12-11-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_marubozu",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Stop Buying Every Bullish Marubozu \u2014 Do This First #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3)",
+  "script_hash": "513ffde9784f9c23",
+  "seed": 654519165,
+  "seconds": 44.1,
+  "chart_fp": "v211112935423c33404b5e6a9099ada7c5e8fa",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "91"
  }
 ]
