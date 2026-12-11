@@ -837,5 +837,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "93"
+ },
+ {
+  "date": "2026-12-11T17:30:12Z",
+  "key": "2026-12-11-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "breakout_retest",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Stop Chasing Breakouts \u2014 Wait for the Retest #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "cb410702d6869457",
+  "seed": 95174757,
+  "seconds": 38.6,
+  "chart_fp": "v21fa6b8ab8d969c9bc3aa8ebab9e4cd91b497955c4c455263776f5e4b3b252b06",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "94"
  }
 ]
