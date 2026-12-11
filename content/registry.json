@@ -855,5 +855,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "94"
+ },
+ {
+  "date": "2026-12-11T17:33:33Z",
+  "key": "2026-12-11-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "breakout_retest",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Why Patient Traders Wait for the Retest #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "bcf59494a9374d26",
+  "seed": 166800862,
+  "seconds": 41.9,
+  "chart_fp": "v21cc4bfbeb0f0e0b899b7b6b6dcc2a39d5c4c455263776f5e4a50343d06",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "95"
  }
 ]
