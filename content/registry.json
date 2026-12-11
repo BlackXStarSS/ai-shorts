@@ -951,5 +951,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "97"
+ },
+ {
+  "date": "2026-12-11T23:33:04Z",
+  "key": "2026-12-11-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_revenge_trading",
+  "direction": "",
+  "format": "psych",
+  "title": "Revenge Trading Is Destroying Your Account - Here's the Fix #shorts",
+  "script": "built-in lines",
+  "script_hash": "38ffd273fd3b56b7",
+  "seed": 44053320,
+  "seconds": 39.4,
+  "chart_fp": null,
+  "youtube_id": null,
+  "privacy": null,
+  "run": "98"
  }
 ]
