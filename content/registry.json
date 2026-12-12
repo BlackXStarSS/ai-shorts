@@ -1023,5 +1023,23 @@
   "youtube_id": "XFCzUrd_Olo",
   "privacy": "public",
   "run": "94"
+ },
+ {
+  "date": "2026-12-12T00:44:53Z",
+  "key": "2026-12-11-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_marubozu",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Bullish Marubozu: Is the Uptrend Still On? #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3, outro)",
+  "script_hash": "da27bb367aa1463c",
+  "seed": 963788207,
+  "seconds": 46.9,
+  "chart_fp": "v213111a202a372d253043485a678d96aec3bddcfa",
+  "youtube_id": "of_YNL7YnWQ",
+  "privacy": "public",
+  "run": "89"
  }
 ]
