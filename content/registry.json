@@ -1005,5 +1005,23 @@
   "youtube_id": "SUOYkojxfPw",
   "privacy": "public",
   "run": "98"
+ },
+ {
+  "date": "2026-12-12T00:43:32Z",
+  "key": "2026-12-11-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "two_candle_a",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Stop Guessing Breakout Entries \u2014 The ShinobiMaster Rule #shorts",
+  "script": "built-in lines",
+  "script_hash": "8ffae13bbdc946d3",
+  "seed": 317258074,
+  "seconds": 47.7,
+  "chart_fp": "v214e7f0b59a818a878e84828a685d4e523e432e1603",
+  "youtube_id": "XFCzUrd_Olo",
+  "privacy": "public",
+  "run": "94"
  }
 ]
