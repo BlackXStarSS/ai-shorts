@@ -1041,5 +1041,19 @@
   "youtube_id": "of_YNL7YnWQ",
   "privacy": "public",
   "run": "89"
+ },
+ {
+  "date": "2026-12-12T00:59:02Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a100_forex_leverage_margin_rules",
+  "title": "Why Maximum Forex Leverage Is a Ceiling, Not a Target: The Real Rules and the Real Maths",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 4 of 5 chapters, built-in for the rest",
+  "script_hash": "c6761eac5f509574",
+  "seed": 406243970,
+  "seconds": 699.0,
+  "youtube_id": "FUUU2S_-H-Q",
+  "privacy": "public",
+  "run": "6"
  }
 ]
