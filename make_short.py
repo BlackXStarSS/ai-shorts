@@ -4084,10 +4084,11 @@ def psych_today(day=None):
     return (day or registry.service_day()).strftime("%a").lower() in days or "dai" in days
 
 
-def psych_shift(entries):
-    """How many 6 PM slots went to psychology Shorts (they don't use up a setup's turn)."""
+def psych_shift(entries, key=None):
+    """How many EARLIER 6 PM slots went to psychology Shorts (they don't use up a setup's turn).
+    Only slots before this one count, so a late re-run of an earlier slot still gets its own setup."""
     return sum(1 for e in entries if str(e.get("setup") or "").startswith("ps_") and e.get("key")
-               and e.get("youtube_id"))
+               and e.get("youtube_id") and (key is None or str(e["key"]) < str(key)))
 
 
 def next_psych(entries):
@@ -4602,7 +4603,7 @@ def main():
             json.dump({"duplicate": True, "key": key, "message": msg}, fh)
         return
     avoid = registry.recent_titles(entries)
-    PSYCH_SHIFT[0] = psych_shift(entries)
+    PSYCH_SHIFT[0] = psych_shift(entries, key)
     seed = int(os.environ.get("SEED") or random.SystemRandom().randrange(10**9))
     rng, nrng = random.Random(seed), np.random.default_rng(seed)
     fmt = (os.environ.get("FORMAT") or "auto").strip().lower()
