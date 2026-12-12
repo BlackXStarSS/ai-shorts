@@ -77,14 +77,14 @@ STEPS = PHASES[1:6]
 
 DIRS = {
     "bull": dict(beyond="above", edge="high", body_edge="top", side="long", anti="short", move="higher", opp="below",
-                 wick="low", wick_t="Lows", label="BULLISH", trend="uptrend", counter_trend="downtrend",
+                 wick="low", wick_t="Lows", label="BULLISH", trend="uptrend", trend_a="an uptrend", counter_trend="downtrend",
                  swing="lower high", dir="up", trapped="sellers", old_lvl="resistance",
                  base_lvl="support", stops="sell stops", flag="bull flag", flag_t="Bull Flag",
                  flip="Old resistance becomes new support.", tl_dir="rising", tl_pts="higher lows",
                  struct_old="lower highs and lower lows", struct_new="Higher highs and higher lows", struct_new_l="higher highs and higher lows",
                  hl_new="higher low", hh_new="higher high"),
     "bear": dict(beyond="below", edge="low", body_edge="bottom", side="short", anti="long", move="lower", opp="above",
-                 wick="high", wick_t="Highs", label="BEARISH", trend="downtrend", counter_trend="uptrend",
+                 wick="high", wick_t="Highs", label="BEARISH", trend="downtrend", trend_a="a downtrend", counter_trend="uptrend",
                  swing="higher low", dir="down", trapped="buyers", old_lvl="support",
                  base_lvl="resistance", stops="buy stops", flag="bear flag", flag_t="Bear Flag",
                  flip="Old support becomes new resistance.", tl_dir="falling", tl_pts="lower highs",
@@ -1478,7 +1478,7 @@ SETUPS.update({
                 }),
         },
         lines={
-            "p1": ["First, the four hour, one hour, thirty minute and fifteen minute charts all show an {trend}. Then find your level: a {old_lvl} price already touched, or the {edge} of the range.", "Step one: all four timeframes agree, four hour down to fifteen minute, {struct_new_l}. Then mark the {old_lvl}, or the range {edge}.", "Only trade it when the four hour, one hour, thirty and fifteen minute trends line up. Then mark a touched {old_lvl} or the range {edge}."],
+            "p1": ["First, the four hour, one hour, thirty minute and fifteen minute charts all show {trend_a}. Then find your level: a {old_lvl} price already touched, or the {edge} of the range.", "Step one: all four timeframes agree, four hour down to fifteen minute, {struct_new_l}. Then mark the {old_lvl}, or the range {edge}.", "Only trade it when the four hour, one hour, thirty and fifteen minute trends line up. Then mark a touched {old_lvl} or the range {edge}."],
             "p2": ["Then a candle closes {beyond} the {old_lvl} with more than half of its body {beyond} it, and only a small wick."],
             "p3": ["Strong breakout, so this stop A trade goes {side} right at the close. No waiting."],
             "p4": ["Stop A goes three to five ticks {opp} the breakout candle's {wick}. The target is two to one."],
@@ -1523,7 +1523,7 @@ SETUPS.update({
              "First the breakout, then the retest, then the break of the wick tip. Here's stop B."),
         ],
         lines={
-            "p1": ["First, the four hour, one hour, thirty minute and fifteen minute charts all show an {trend}. Then find your level: a {old_lvl} price already touched, or the {edge} of the range.", "Step one: all four timeframes agree, four hour down to fifteen minute, {struct_new_l}. Then mark the {old_lvl}, or the range {edge}.", "Only trade it when the four hour, one hour, thirty and fifteen minute trends line up. Then mark a touched {old_lvl} or the range {edge}."],
+            "p1": ["First, the four hour, one hour, thirty minute and fifteen minute charts all show {trend_a}. Then find your level: a {old_lvl} price already touched, or the {edge} of the range.", "Step one: all four timeframes agree, four hour down to fifteen minute, {struct_new_l}. Then mark the {old_lvl}, or the range {edge}.", "Only trade it when the four hour, one hour, thirty and fifteen minute trends line up. Then mark a touched {old_lvl} or the range {edge}."],
             "p2": ["Then a candle closes {beyond} the {old_lvl} with at least a quarter of its body {beyond} it. Wicks don't count.",
                    "Now the breakout. At least twenty five percent of the candle body has to close {beyond} the {old_lvl}.",
                    "Here's the breakout candle. At least a quarter of its body is {beyond} the level, so it counts."],
