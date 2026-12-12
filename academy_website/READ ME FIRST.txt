@@ -1,0 +1,5 @@
+SHINOBIMASTER | TRADING ACADEMY - full course website (Dec 12, 2026) - free on GitHub Pages
+1. UPLOAD: GitHub MAIN page -> Add file -> Upload files -> drag the whole "docs" FOLDER (from inside "STEP 1") -> Commit changes. (89 files)
+2. TURN IT ON (first time only): Settings -> Pages -> Deploy from a branch, main, /docs -> Save
+3. Your site:  https://blackxstarss.github.io/ai-shorts/
+Do NOT upload this READ ME FIRST.txt.
