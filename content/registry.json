@@ -1101,5 +1101,23 @@
   "youtube_id": "s9YUkXpcAK0",
   "privacy": "public",
   "run": "104"
+ },
+ {
+  "date": "2026-12-12T17:02:07Z",
+  "key": "2026-12-12-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "fakeout",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Fake Breakout? Trade the Trap Instead #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "c6656b0752859d27",
+  "seed": 248053600,
+  "seconds": 41.1,
+  "chart_fp": "v218c08fd0848e62889cd49d8149af835a511923466791bbb0f3",
+  "youtube_id": "ZMLz5VK56q4",
+  "privacy": "public",
+  "run": "106"
  }
 ]
