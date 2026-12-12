@@ -1083,5 +1083,23 @@
   "youtube_id": "OvF_4j5GaEk",
   "privacy": "public",
   "run": "7"
+ },
+ {
+  "date": "2026-12-12T14:01:58Z",
+  "key": "2026-12-12-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bearish_marubozu",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Bearish Marubozu: Wait for Confirmation Before You Sell #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3)",
+  "script_hash": "38a79ab95104e4f3",
+  "seed": 226243249,
+  "seconds": 45.8,
+  "chart_fp": "v212ede4ddd3c8ccd1c0b4ab9a756a5259391d05",
+  "youtube_id": "s9YUkXpcAK0",
+  "privacy": "public",
+  "run": "104"
  }
 ]
