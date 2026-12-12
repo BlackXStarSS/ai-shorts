@@ -71,8 +71,8 @@ table.sched{width:100%;border-collapse:separate;border-spacing:0;background:var(
 input.search{width:100%;padding:13px 16px;border-radius:14px;border:3px solid var(--gold);background:var(--bg);color:var(--text);font-size:16px;font-weight:600}
 input.search::placeholder{color:var(--muted)}
 /* method: the six chart steps, like the Short's frames */
-.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.strip figure{margin:0}.strip img{width:100%;display:block;border-radius:16px;border:3px solid var(--gold)}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.strip figure{margin:0}.strip img{width:100%;height:auto;display:block;border-radius:16px;border:3px solid var(--gold)}
 .strip figcaption{margin-top:6px;font-family:var(--head);font-size:12px;text-transform:uppercase;color:var(--gold);text-align:center;letter-spacing:.3px}
 .rules{display:grid;gap:12px}
 .rule{background:var(--bg);border:3px solid var(--gold);border-radius:18px;padding:15px 18px}
@@ -87,7 +87,7 @@ input.search::placeholder{color:var(--muted)}
 footer.bot{border-top:2px solid var(--gold);margin-top:40px;padding:26px 0 40px;color:var(--muted);font-size:14px;text-align:center;background:rgba(11,15,23,.9)}
 footer.bot a{color:var(--muted);text-decoration:underline}
 .muted{color:var(--muted)}.empty{color:var(--muted);padding:16px}
-@media(max-width:900px){.hero.split{grid-template-columns:1fr}.phone{max-width:300px}.strip{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.hero.split{grid-template-columns:1fr}.phone{max-width:300px}.strip{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){nav{gap:12px}nav a{font-size:12px}header.top .wrap{height:auto;padding:10px 20px;flex-wrap:wrap}
 .lesson{flex-wrap:wrap}.lesson .go,.soon{margin-left:76px}.strip{grid-template-columns:repeat(2,1fr)}}
 
