@@ -1119,5 +1119,19 @@
   "youtube_id": "ZMLz5VK56q4",
   "privacy": "public",
   "run": "106"
+ },
+ {
+  "date": "2026-12-12T20:32:40Z",
+  "key": "2026-12-12-long",
+  "kind": "long",
+  "lesson": "b04_market_structure",
+  "title": "Market Structure Explained: Higher Highs, Higher Lows, Lower Highs, Lower Lows",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 13 of 15 chapters, built-in for the rest",
+  "script_hash": "548cd522dd8412d7",
+  "seed": 851672885,
+  "seconds": 763.7,
+  "youtube_id": "nJcWasoIsf8",
+  "privacy": "public",
+  "run": "39"
  }
 ]
