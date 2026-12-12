@@ -1069,5 +1069,19 @@
   "youtube_id": "PVcR0pnCpqM",
   "privacy": "public",
   "run": "35"
+ },
+ {
+  "date": "2026-12-12T07:46:03Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a101_majors_minors_exotics",
+  "title": "Forex Majors, Minors and Exotics Explained: Which Currency Pairs to Learn First",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 9 chapters, built-in for the rest",
+  "script_hash": "a7aa0858b445fabc",
+  "seed": 792470221,
+  "seconds": 746.1,
+  "youtube_id": "OvF_4j5GaEk",
+  "privacy": "public",
+  "run": "7"
  }
 ]
