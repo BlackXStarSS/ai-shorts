@@ -1133,5 +1133,23 @@
   "youtube_id": "nJcWasoIsf8",
   "privacy": "public",
   "run": "39"
+ },
+ {
+  "date": "2026-12-12T23:02:02Z",
+  "key": "2026-12-12-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "structure",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "How to Spot a Trend Reversal Early #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "5d703b16c93c4002",
+  "seed": 923705557,
+  "seconds": 40.1,
+  "chart_fp": "v2223560897e6659748393a6c3ad9588a7bfd7efc098655a4c79af8b68522b66453d2b07",
+  "youtube_id": "NDvRWtde86w",
+  "privacy": "public",
+  "run": "107"
  }
 ]
