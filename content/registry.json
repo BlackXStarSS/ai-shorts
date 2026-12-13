@@ -1201,5 +1201,19 @@
   "youtube_id": "kkFa3LBr-54",
   "privacy": "public",
   "run": "115"
+ },
+ {
+  "date": "2026-12-13T20:34:47Z",
+  "key": "2026-12-13-long",
+  "kind": "long",
+  "lesson": "c03_breakeven_winrate_slippage",
+  "title": "Break-Even Win Rate and Position Sizing with Slippage and Fees (Beginner Lesson)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 8 of 11 chapters, built-in for the rest",
+  "script_hash": "0a2972d33b35d0b6",
+  "seed": 115465793,
+  "seconds": 693.9,
+  "youtube_id": "vXqsPSL3KKE",
+  "privacy": "public",
+  "run": "43"
  }
 ]
