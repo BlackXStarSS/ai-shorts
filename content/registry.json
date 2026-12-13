@@ -1165,5 +1165,23 @@
   "youtube_id": "ECRaMztgxNs",
   "privacy": "public",
   "run": "8"
+ },
+ {
+  "date": "2026-12-13T14:02:23Z",
+  "key": "2026-12-13-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_opening_marubozu",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Stop Buying Every Opening Marubozu \u2014 Do This First #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1, p3, outro)",
+  "script_hash": "b8dfd72168b3f935",
+  "seed": 816096347,
+  "seconds": 42.8,
+  "chart_fp": "v2120e1f2c35312d29364355628593adc5c0e0fa",
+  "youtube_id": "nzAhCzH93Xw",
+  "privacy": "public",
+  "run": "114"
  }
 ]
