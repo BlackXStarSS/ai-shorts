@@ -1183,5 +1183,23 @@
   "youtube_id": "nzAhCzH93Xw",
   "privacy": "public",
   "run": "114"
+ },
+ {
+  "date": "2026-12-13T17:04:01Z",
+  "key": "2026-12-13-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "sr_flip",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Stop Ignoring Broken Levels \u2014 They Flip #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "fada8dca8815ec82",
+  "seed": 437783273,
+  "seconds": 38.2,
+  "chart_fp": "v2211a26394b596a806a524441495b6d7d755e516975a9b7beb2a18f97a6b6b0cfc7f9",
+  "youtube_id": "kkFa3LBr-54",
+  "privacy": "public",
+  "run": "115"
  }
 ]
