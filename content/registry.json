@@ -1151,5 +1151,19 @@
   "youtube_id": "NDvRWtde86w",
   "privacy": "public",
   "run": "107"
+ },
+ {
+  "date": "2026-12-13T09:39:46Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a102_forex_sessions_best_hours",
+  "title": "Best Hours to Trade Forex? Sessions, Daylight Saving Weeks and the 4 pm London Fix",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 7 of 9 chapters, built-in for the rest",
+  "script_hash": "137ccddb5b008604",
+  "seed": 831108602,
+  "seconds": 655.8,
+  "youtube_id": "ECRaMztgxNs",
+  "privacy": "public",
+  "run": "8"
  }
 ]
