@@ -1215,5 +1215,23 @@
   "youtube_id": "vXqsPSL3KKE",
   "privacy": "public",
   "run": "43"
+ },
+ {
+  "date": "2026-12-13T23:02:50Z",
+  "key": "2026-12-13-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "sr_bounce",
+  "direction": "bear",
+  "format": "quiz",
+  "title": "Can You Call This Trade? #shorts",
+  "script": "built-in quiz lines + fresh AI commentary (hook, outro)",
+  "script_hash": "4f39d7cf1cbff66f",
+  "seed": 706446851,
+  "seconds": 32.7,
+  "chart_fp": "v214466ea4d3ecc9946d879fbbe1aac08780827a7d70",
+  "youtube_id": "g8-zOaIypRA",
+  "privacy": "public",
+  "run": "116"
  }
 ]
