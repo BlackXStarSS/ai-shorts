@@ -1297,5 +1297,23 @@
   "youtube_id": "j7izAW7By9M",
   "privacy": "public",
   "run": "47"
+ },
+ {
+  "date": "2026-12-14T23:02:40Z",
+  "key": "2026-12-14-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_one_percent_rule",
+  "direction": "",
+  "format": "psych",
+  "title": "Position Sizing: Why Risking 1% Per Trade Keeps You in the Game #shorts",
+  "script": "built-in lines",
+  "script_hash": "d243ff17ab97f3eb",
+  "seed": 621686370,
+  "seconds": 37.6,
+  "chart_fp": null,
+  "youtube_id": "VBxoJyLhktU",
+  "privacy": "public",
+  "run": "125"
  }
 ]
