@@ -1247,5 +1247,23 @@
   "youtube_id": "cSv44sEDdFM",
   "privacy": "public",
   "run": "9"
+ },
+ {
+  "date": "2026-12-14T14:01:53Z",
+  "key": "2026-12-14-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_closing_marubozu",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Candlestick Patterns: Stop Selling Every Closing Marubozu \u2014 Do This First #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1, p3, outro)",
+  "script_hash": "73f19e5ec4b8d902",
+  "seed": 246822901,
+  "seconds": 46.7,
+  "chart_fp": "v211f2dfd4dee0e4d2c1b5a17c735b63414605",
+  "youtube_id": "yQTCiVwmB7g",
+  "privacy": "public",
+  "run": "122"
  }
 ]
