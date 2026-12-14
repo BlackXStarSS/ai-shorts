@@ -1265,5 +1265,23 @@
   "youtube_id": "yQTCiVwmB7g",
   "privacy": "public",
   "run": "122"
+ },
+ {
+  "date": "2026-12-14T17:02:31Z",
+  "key": "2026-12-14-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "trendline",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Price Action Trading: How to Trade the Trendline Break and Retest #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "cdb1c5ee25d61ed4",
+  "seed": 659492390,
+  "seconds": 39.1,
+  "chart_fp": "v225eeeef4d8c6a48d96a2a9b2947a5e414c5e656f563b1e04173557614e3924212f3e4b465e76",
+  "youtube_id": "051eJgh0vBU",
+  "privacy": "public",
+  "run": "124"
  }
 ]
