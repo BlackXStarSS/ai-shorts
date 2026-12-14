@@ -1233,5 +1233,19 @@
   "youtube_id": "g8-zOaIypRA",
   "privacy": "public",
   "run": "116"
+ },
+ {
+  "date": "2026-12-14T09:30:45Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a103_choosing_forex_broker",
+  "title": "Is Your Forex Broker Regulated? NFA BASIC, the CFTC RED List and the FCA Warning List",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 5 of 5 chapters, built-in for the rest",
+  "script_hash": "08c78278439c503c",
+  "seed": 325497293,
+  "seconds": 687.5,
+  "youtube_id": "cSv44sEDdFM",
+  "privacy": "public",
+  "run": "9"
  }
 ]
