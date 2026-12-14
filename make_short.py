@@ -3349,6 +3349,108 @@ MORE_TAGS = ["shinobimaster", "trading academy", "learn trading", "trading cours
              "trading shorts", "futures trading for beginners", "trading explained", "risk management"]
 
 
+TRENDING_DEFAULT = ["day trading for beginners", "trading for beginners", "gold trading", "nasdaq futures",
+                    "price action trading", "prop firm trading", "trading strategy {year}", "how to trade"]
+
+
+def trending_tags():
+    """Trending, on-topic tags put right after the title tag on every Short and lesson.
+    Edit trending_tags.txt in the repo (one tag per line, {year} = this year, from Dec 15 next year) to change them."""
+    lines = None
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "trending_tags.txt"), encoding="utf-8") as fh:
+            lines = [x.strip() for x in fh if x.strip() and not x.strip().startswith("#")]
+    except Exception:                                  # noqa: BLE001  (no file -> built-in list)
+        lines = None
+    try:
+        now = registry.local_now()
+    except Exception:                                  # noqa: BLE001
+        import datetime as _dt
+        now = _dt.datetime.utcnow()
+    year = now.year + (1 if (now.month == 12 and now.day >= 15) else 0)
+    return [t.replace("{year}", str(year)) for t in (lines or TRENDING_DEFAULT)][:12]
+
+
+# ---- search-first YouTube titles (owner, Dec 14 2026): a searched phrase goes FIRST in the YouTube title.
+# Only the YouTube title changes - the hook card on the video, the description and the tags keep the plain title.
+SEARCH_FIRST = {
+    "setup": ["Day Trading Strategy", "Price Action Trading", "Day Trading for Beginners"],
+    "two_candle": ["Breakout Trading Strategy", "Futures Day Trading", "Nasdaq Futures Strategy"],
+    "candle": ["Candlestick Patterns", "Candlestick Trading"],
+    "strategy": ["Chart Patterns", "Chart Pattern Trading"],
+    "quiz": ["Day Trading Quiz", "Price Action Quiz"],
+    "psych": ["Trading Psychology"],
+    "risk": ["Risk Management", "Position Sizing"],
+    "gold": ["Gold Trading", "Gold Futures"],
+    "nasdaq": ["Nasdaq Futures", "NQ Futures"],
+    "futures": ["Futures Trading"],
+    "Start Here: Trading From Zero": ["Trading for Beginners", "Stock Market Basics", "How to Trade"],
+    "Price Action Masterclass": ["Price Action Trading", "Day Trading Strategy"],
+    "Risk & Trading Psychology": ["Risk Management", "Trading Psychology"],
+    "Indicators & Tools": ["Trading Indicators", "Technical Analysis"],
+    "ShinobiMaster Breakout Method": ["Breakout Trading Strategy", "Futures Day Trading"],
+    "Smart Money & Order Flow": ["Smart Money Concepts", "Order Flow Trading"],
+    "Futures Trading": ["Futures Trading"],
+    "Markets Beyond the Chart": ["Market Analysis", "Trading Explained"],
+    "Pro Lab: Backtesting & Algo": ["Backtesting", "Algo Trading"],
+    "Advanced Methods: Harmonics, Elliott & Wyckoff": ["Technical Analysis", "Advanced Trading"],
+    "Options & Pro Strategies": ["Trading Strategies", "Quant Trading"],
+    "Forex Trading: Beginner to Advanced": ["Forex Trading"],
+    "Commodities Trading": ["Commodities Trading"],
+    "Stock Indices Trading": ["Stock Index Trading", "Index Futures"],
+}
+_SF_PLAIN = {"trading", "for", "the", "how", "to", "a", "and", "&"}
+_SF_ALL = sorted({p for v in SEARCH_FIRST.values() for p in v}, key=len, reverse=True)
+
+
+def _stems(text):
+    return [w[:6] for w in re.findall(r"[a-z0-9]+", text.lower())]
+
+
+def search_title(title, group, limit=100 - len(" #shorts")):
+    """The title with a searched phrase first ("Gold Trading: ..."). Keeps the plain title when it already starts with
+    a short topic phrase ("Double Bottom: ..."), when the phrase would repeat the title's first words, or when nothing
+    fits YouTube's length limit."""
+    import zlib
+    if not title:
+        return title
+    if group == "Risk & Trading Psychology":
+        psy = re.search(r"psycholog|emotion|bias|fear|greed|discipline|mindset|tilt|revenge|fomo|journal|confiden|stress|habit",
+                        title.lower())
+        phrases = ["Trading Psychology"] if psy else ["Risk Management", "Position Sizing"]
+    else:
+        phrases = SEARCH_FIRST.get(group) or []
+    if not phrases:
+        return title
+    head = title.split(":")[0] if ":" in title else ""
+    if head and len(head) <= 32 and len(head.split()) <= 4:
+        return title                                    # already search-first ("Double Bottom: ...")
+    first = set(_stems(" ".join(title.split()[:4])))
+    allw = set(_stems(title))
+    start = zlib.crc32(title.encode("utf-8")) % len(phrases)
+    for k in range(len(phrases)):
+        ph = phrases[(start + k) % len(phrases)]
+        keys = [w for w in _stems(ph) if w not in _SF_PLAIN]
+        if ph.lower() in title.lower() or any(w in first for w in keys) or ("beginn" in keys and "beginn" in allw):
+            continue
+        sep = " | " if ":" in title else ": "
+        for t in (title, re.sub(r"\s*\([^()]*\)\s*$", "", title)):
+            new = ph + sep + t
+            if len(new) <= limit:
+                return new
+    return title
+
+
+def strip_search(title):
+    """The plain title again (used so the repeat-title check still works on search-first titles)."""
+    for ph in _SF_ALL:
+        for sep in (": ", " | "):
+            if title.startswith(ph + sep):
+                return title[len(ph) + len(sep):]
+    return title
+
+
 def title_tag(title):
     """The video's own title as a tag (an exact-match first tag), cleaned of #shorts and punctuation."""
     t = re.sub(r"#\w+", " ", str(title or ""))
@@ -3360,6 +3462,7 @@ def title_tag(title):
 def fill_tags(*groups, budget=TAG_BUDGET):
     """Tags from the groups, in order, no repeats, until YouTube's 500-character box is (almost) full."""
     out, seen, total = [], set(), 0
+    groups = groups[:1] + (trending_tags(),) + groups[1:]      # trending tags right after the title tag
     for g in groups:
         for t in g or []:
             t = re.sub(r"[<>,]", " ", str(t)).strip()
@@ -4324,7 +4427,7 @@ def make_psych_short(pid, entries, key, seed, avoid, work):
     body = " ".join(seg[p] for p in phases)
     hashline = " ".join(hashtags)
     meta = {
-        "title": title[:100 - len(" #shorts")].rstrip() + " #shorts",
+        "title": search_title(title, "risk" if tp.get("kind", "").upper().startswith("RISK") else "psych")[:100 - len(" #shorts")].rstrip() + " #shorts",
         "description": (title + "\n\n" + body + "\n\n" + disclaimer + "\n\n" + hashline)[:4900],
         "caption": (title + "\n\n" + tp["hook"] + "\n\n" + disclaimer + "\n\n" + hashline)[:2200],
         "tags": tags, "tags_text": ", ".join(tags), "hashtags": hashline,
@@ -4563,7 +4666,7 @@ def make_trade_short(tid, entries, seed, work):
     body = " ".join(seg[p] for p in TR_PHASES)
     hashline = " ".join(hashtags)
     meta = {
-        "title": title[:100 - len(" #shorts")].rstrip() + " #shorts",
+        "title": search_title(title, "gold" if "gold" in m.lower() or str(tr.get("symbol", "")).upper().startswith(("GC", "MGC")) else ("nasdaq" if "nasdaq" in m.lower() or str(tr.get("symbol", "")).upper().startswith(("NQ", "MNQ")) else "futures"))[:100 - len(" #shorts")].rstrip() + " #shorts",
         "description": (title + "\n\n" + body + "\n\n" + disclaimer + "\n\n" + hashline)[:4900],
         "caption": (title + "\n\n" + seg["hook"] + "\n\n" + disclaimer + "\n\n" + hashline)[:2200],
         "tags": tags, "tags_text": ", ".join(tags), "hashtags": hashline,
@@ -4602,7 +4705,7 @@ def main():
         with open(os.path.join(OUT_DIR, "metadata.json"), "w") as fh:
             json.dump({"duplicate": True, "key": key, "message": msg}, fh)
         return
-    avoid = registry.recent_titles(entries)
+    avoid = [strip_search(t.replace(" #shorts", "")) + " #shorts" for t in registry.recent_titles(entries)]
     PSYCH_SHIFT[0] = psych_shift(entries, key)
     seed = int(os.environ.get("SEED") or random.SystemRandom().randrange(10**9))
     rng, nrng = random.Random(seed), np.random.default_rng(seed)
@@ -4690,7 +4793,7 @@ def main():
         body = " ".join(seg[p] for p in PHASES)
     hashline = " ".join(hashtags)
     meta = {
-        "title": title[:100 - len(" #shorts")].rstrip() + " #shorts",
+        "title": search_title(title, "quiz" if quiz else _series(setup_id))[:100 - len(" #shorts")].rstrip() + " #shorts",
         "description": (title + "\n\n" + body + "\n\n" + disclaimer + "\n\n" + hashline)[:4900],
         "caption": (title + "\n\n" + blurb + "\n\n" + disclaimer + "\n\n" + hashline)[:2200],
         "tags": tags,

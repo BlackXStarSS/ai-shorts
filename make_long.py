@@ -1668,7 +1668,7 @@ def main():
     make_thumbnail(lesson, seed, os.path.join(LONG_OUT, "thumbnail.jpg"))
 
     chapters = [(fmt_ts(st), sc["chapter"]) for st, sc in zip(starts, scenes)]
-    title = pick_title(lesson, registry.recent_titles(entries))
+    title = pick_title(lesson, [ms.strip_search(t) for t in registry.recent_titles(entries)])
     disclaimer = ("Educational content only - not financial advice. Trading involves risk of loss.\n"
                   "The charts are illustrative examples, not real trades. Example account numbers are for "
                   "teaching only.\n" + ("Narrated by ShinobiMaster. Script written with AI help." if mine else
@@ -1684,7 +1684,8 @@ def main():
     tags = build_tags(lesson, title)
     text_all = " ".join(sg["say"] for sc in scenes for sg in sc["segs"])
     meta = {
-        "kind": "long", "lesson": lesson_id, "title": title, "description": desc[:4900],
+        "kind": "long", "lesson": lesson_id, "title": ms.search_title(title, lesson.get("playlist"), 100),
+        "description": desc[:4900],
         "tags": tags, "tags_text": ", ".join(tags), "hashtags": " ".join(build_hashtags(lesson)),
         "chapters": [{"time": a, "title": b} for a, b in chapters],
         "seconds": round(total, 1), "minutes": round(total / 60, 1), "words": words(text_all),

@@ -1,0 +1,11 @@
+# Trending tags - added right after the title tag on EVERY Short and lesson (max 12 lines).
+# One tag per line. Keep them ON-TOPIC (YouTube treats unrelated or excessive tags as spam).
+# {year} becomes the current year (from Dec 15 it becomes next year).
+day trading for beginners
+trading for beginners
+gold trading
+nasdaq futures
+price action trading
+prop firm trading
+trading strategy {year}
+how to trade
