@@ -1283,5 +1283,19 @@
   "youtube_id": "051eJgh0vBU",
   "privacy": "public",
   "run": "124"
+ },
+ {
+  "date": "2026-12-14T20:24:42Z",
+  "key": "2026-12-14-long",
+  "kind": "long",
+  "lesson": "a06_supply_demand_liquidity_volatility",
+  "title": "How to Trade: What Really Moves Prices? Supply, Demand, Liquidity, Volatility (Beginner Lesson 6)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 12 of 15 chapters, built-in for the rest",
+  "script_hash": "2da994b6ce49f61a",
+  "seed": 236348009,
+  "seconds": 685.3,
+  "youtube_id": "j7izAW7By9M",
+  "privacy": "public",
+  "run": "47"
  }
 ]
