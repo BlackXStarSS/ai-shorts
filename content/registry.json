@@ -1347,5 +1347,23 @@
   "youtube_id": "UAL1LQhzoOM",
   "privacy": "public",
   "run": "129"
+ },
+ {
+  "date": "2026-12-15T17:01:47Z",
+  "key": "2026-12-15-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "trendline_bounce",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Trend Trading for Beginners: The Trendline Bounce #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "af8c56f783fe643b",
+  "seed": 101406884,
+  "seconds": 43.7,
+  "chart_fp": "v217e0bea08e6c567faf7e643b0a242d455b2d3a130e100c07",
+  "youtube_id": "Y-9oTZ0pj5Q",
+  "privacy": "public",
+  "run": "132"
  }
 ]
