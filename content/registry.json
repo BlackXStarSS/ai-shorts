@@ -1315,5 +1315,19 @@
   "youtube_id": "VBxoJyLhktU",
   "privacy": "public",
   "run": "125"
+ },
+ {
+  "date": "2026-12-15T11:34:44Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a104_swaps_rollover_overnight",
+  "title": "Holding Forex Trades Overnight: Swap Charges, Credits and Costs, With Example Numbers",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 6 of 8 chapters, built-in for the rest",
+  "script_hash": "4dd3d9d176e10340",
+  "seed": 221695110,
+  "seconds": 687.2,
+  "youtube_id": "4Y3xqyc6zCk",
+  "privacy": "public",
+  "run": "10"
  }
 ]
