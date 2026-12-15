@@ -1329,5 +1329,23 @@
   "youtube_id": "4Y3xqyc6zCk",
   "privacy": "public",
   "run": "10"
+ },
+ {
+  "date": "2026-12-15T14:02:01Z",
+  "key": "2026-12-15-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_hammer",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Candlestick Patterns: Stop Buying Every Hammer \u2014 Do This First #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3)",
+  "script_hash": "3b582b2f93c490ab",
+  "seed": 798295904,
+  "seconds": 43.0,
+  "chart_fp": "v212c2b2a2808c937c6e6042324150789a92ccf8",
+  "youtube_id": "UAL1LQhzoOM",
+  "privacy": "public",
+  "run": "129"
  }
 ]
