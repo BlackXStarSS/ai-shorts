@@ -1365,5 +1365,19 @@
   "youtube_id": "Y-9oTZ0pj5Q",
   "privacy": "public",
   "run": "132"
+ },
+ {
+  "date": "2026-12-15T20:13:22Z",
+  "key": "2026-12-15-long",
+  "kind": "long",
+  "lesson": "b05_consolidation_compression",
+  "title": "Consolidation, Compression and Expansion Explained: How Markets Coil Before They Move",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 13 of 15 chapters, built-in for the rest",
+  "script_hash": "09944ce5241cb35d",
+  "seed": 558904888,
+  "seconds": 742.2,
+  "youtube_id": "eUjNNUjf-t0",
+  "privacy": "public",
+  "run": "51"
  }
 ]
