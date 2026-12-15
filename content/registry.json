@@ -1379,5 +1379,23 @@
   "youtube_id": "eUjNNUjf-t0",
   "privacy": "public",
   "run": "51"
+ },
+ {
+  "date": "2026-12-15T23:02:04Z",
+  "key": "2026-12-15-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "flag",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Bull Flag for Beginners: Pole, Flag, Breakout #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "faa5cc378c1c84a4",
+  "seed": 173935431,
+  "seconds": 39.4,
+  "chart_fp": "v217040e0e1623334250606e5064485e3b5535708ea99fcafa",
+  "youtube_id": "Q-nLcj9Z9Tg",
+  "privacy": "public",
+  "run": "134"
  }
 ]
