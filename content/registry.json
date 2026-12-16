@@ -1429,5 +1429,23 @@
   "youtube_id": "tOy88yWcPoM",
   "privacy": "public",
   "run": "141"
+ },
+ {
+  "date": "2026-12-16T17:04:46Z",
+  "key": "2026-12-16-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "body_close",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Price Action Trading: Stop Getting Trapped by Wicks \u2014 Wait for the Close #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "33429462861f5200",
+  "seed": 452974937,
+  "seconds": 44.4,
+  "chart_fp": "v21ccbbaae9fc4d8cabebbb89f93b9cff5dfd0bba7546865392d20241107",
+  "youtube_id": "pr3Pr7oNQKM",
+  "privacy": "public",
+  "run": "142"
  }
 ]
