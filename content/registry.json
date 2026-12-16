@@ -1461,5 +1461,23 @@
   "youtube_id": "9m1pnXGZ9RA",
   "privacy": "public",
   "run": "55"
+ },
+ {
+  "date": "2026-12-16T23:02:28Z",
+  "key": "2026-12-16-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_fomo_chasing",
+  "direction": "",
+  "format": "psych",
+  "title": "Trading Psychology: Missed the Move? Don't Chase It - Do This Instead #shorts",
+  "script": "built-in lines",
+  "script_hash": "94ad731b4463acc0",
+  "seed": 350842432,
+  "seconds": 38.5,
+  "chart_fp": null,
+  "youtube_id": "Cx4Lp2UHuzE",
+  "privacy": "public",
+  "run": "145"
  }
 ]
