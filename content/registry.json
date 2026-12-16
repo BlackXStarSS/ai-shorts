@@ -1397,5 +1397,19 @@
   "youtube_id": "Q-nLcj9Z9Tg",
   "privacy": "public",
   "run": "134"
+ },
+ {
+  "date": "2026-12-16T12:12:09Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a105_rates_central_banks",
+  "title": "Forex Fundamentals: How Central Banks and Interest Rate Gaps Move Currency Pairs",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 12 of 13 chapters, built-in for the rest",
+  "script_hash": "2e16a14ab7783e5e",
+  "seed": 426879705,
+  "seconds": 688.5,
+  "youtube_id": "wDpimnbIl5Q",
+  "privacy": "public",
+  "run": "11"
  }
 ]
