@@ -1411,5 +1411,23 @@
   "youtube_id": "wDpimnbIl5Q",
   "privacy": "public",
   "run": "11"
+ },
+ {
+  "date": "2026-12-16T14:02:25Z",
+  "key": "2026-12-16-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_hanging_man",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Candlestick Trading: How to Trade the Hanging Man Candlestick #shorts",
+  "script": "built-in lines + fresh AI commentary (p1)",
+  "script_hash": "7f8896f6cb3a991f",
+  "seed": 206231059,
+  "seconds": 43.1,
+  "chart_fp": "v213577992a0948997a6b8c8ebf6ecb086636e3309",
+  "youtube_id": "tOy88yWcPoM",
+  "privacy": "public",
+  "run": "141"
  }
 ]
