@@ -1447,5 +1447,19 @@
   "youtube_id": "pr3Pr7oNQKM",
   "privacy": "public",
   "run": "142"
+ },
+ {
+  "date": "2026-12-16T20:19:58Z",
+  "key": "2026-12-16-long",
+  "kind": "long",
+  "lesson": "a07_trading_sessions",
+  "title": "Stock Market Basics | Trading Sessions Explained for Beginners: Asia, London and New York",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 7 of 10 chapters, built-in for the rest",
+  "script_hash": "fa3b19a5beaff30d",
+  "seed": 581577528,
+  "seconds": 703.3,
+  "youtube_id": "9m1pnXGZ9RA",
+  "privacy": "public",
+  "run": "55"
  }
 ]
