@@ -1511,5 +1511,23 @@
   "youtube_id": "AttlJc7XgHk",
   "privacy": "public",
   "run": "150"
+ },
+ {
+  "date": "2026-12-17T17:02:10Z",
+  "key": "2026-12-17-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "orb",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Opening Range Breakout: Wait 30 Minutes First #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "0983ae44aa16661a",
+  "seed": 608072882,
+  "seconds": 35.7,
+  "chart_fp": "v218451e205e5652172a4354699eaeb7a996828a9cada6c0b6f8",
+  "youtube_id": "0mVEiauiZHk",
+  "privacy": "public",
+  "run": "151"
  }
 ]
