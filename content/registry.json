@@ -1529,5 +1529,19 @@
   "youtube_id": "0mVEiauiZHk",
   "privacy": "public",
   "run": "151"
+ },
+ {
+  "date": "2026-12-17T20:16:07Z",
+  "key": "2026-12-17-long",
+  "kind": "long",
+  "lesson": "b06_breakouts_retests_flip",
+  "title": "Day Trading Strategy: What Is a Breakout and a Retest? Old Resistance Becomes New Support",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 12 of 15 chapters, built-in for the rest",
+  "script_hash": "3c1db16e03cb7a04",
+  "seed": 644241837,
+  "seconds": 710.5,
+  "youtube_id": "Q1eaDi0Jcc4",
+  "privacy": "public",
+  "run": "59"
  }
 ]
