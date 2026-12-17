@@ -1493,5 +1493,23 @@
   "youtube_id": "e03vi9PD7l4",
   "privacy": "public",
   "run": "12"
+ },
+ {
+  "date": "2026-12-17T14:02:34Z",
+  "key": "2026-12-17-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_inverted_hammer",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Candlestick Patterns: Inverted Hammer Explained for Beginners #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1, outro)",
+  "script_hash": "51d3f27ab94e435d",
+  "seed": 403917259,
+  "seconds": 45.8,
+  "chart_fp": "v2129a7a5c4b64735747341909134f7196b6aaf6",
+  "youtube_id": "AttlJc7XgHk",
+  "privacy": "public",
+  "run": "150"
  }
 ]
