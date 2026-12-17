@@ -1543,5 +1543,23 @@
   "youtube_id": "Q1eaDi0Jcc4",
   "privacy": "public",
   "run": "59"
+ },
+ {
+  "date": "2026-12-17T23:02:04Z",
+  "key": "2026-12-17-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "two_candle_b",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Futures Day Trading: The Patient Breakout Entry #shorts",
+  "script": "built-in lines",
+  "script_hash": "2ed291c4d2344bd3",
+  "seed": 68133848,
+  "seconds": 49.8,
+  "chart_fp": "v21bede4d7ddb4b98979758290817879828787735151483d42311e0f03",
+  "youtube_id": "cesFA7X6I7E",
+  "privacy": "public",
+  "run": "156"
  }
 ]
