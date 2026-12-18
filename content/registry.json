@@ -1561,5 +1561,19 @@
   "youtube_id": "cesFA7X6I7E",
   "privacy": "public",
   "run": "156"
+ },
+ {
+  "date": "2026-12-18T10:00:13Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a107_correlations_dollar_index",
+  "title": "Forex Trading: Currency Correlations and the US Dollar Index (DXY) Explained - Forex Lesson 12",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 7 of 9 chapters, built-in for the rest",
+  "script_hash": "b5deeeb26e0b6acb",
+  "seed": 296201791,
+  "seconds": 692.7,
+  "youtube_id": "xBmaklEs4WY",
+  "privacy": "public",
+  "run": "13"
  }
 ]
