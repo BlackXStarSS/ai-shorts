@@ -1611,5 +1611,19 @@
   "youtube_id": "beq_ucom5Pg",
   "privacy": "public",
   "run": "160"
+ },
+ {
+  "date": "2026-12-18T20:17:54Z",
+  "key": "2026-12-18-long",
+  "kind": "long",
+  "lesson": "a08_leverage_margin",
+  "title": "Start Here: Why Leverage Wipes Out New Traders, and How to Stay Safe",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 10 chapters, built-in for the rest",
+  "script_hash": "773961c861709310",
+  "seed": 70312181,
+  "seconds": 684.5,
+  "youtube_id": "nS3KOhQqYMo",
+  "privacy": "public",
+  "run": "63"
  }
 ]
