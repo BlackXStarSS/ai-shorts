@@ -1593,5 +1593,23 @@
   "youtube_id": "h7fpMwd0-uc",
   "privacy": "public",
   "run": "159"
+ },
+ {
+  "date": "2026-12-18T17:01:44Z",
+  "key": "2026-12-18-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "impulse",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Day Trading for Beginners: How to Trade a Momentum Breakout as It Happens #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "642a86b36d369077",
+  "seed": 657611608,
+  "seconds": 42.4,
+  "chart_fp": "v21270746760533e2d09214960c0e3e8edf3f1f9",
+  "youtube_id": "beq_ucom5Pg",
+  "privacy": "public",
+  "run": "160"
  }
 ]
