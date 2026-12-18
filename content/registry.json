@@ -1625,5 +1625,23 @@
   "youtube_id": "nS3KOhQqYMo",
   "privacy": "public",
   "run": "63"
+ },
+ {
+  "date": "2026-12-18T23:01:40Z",
+  "key": "2026-12-18-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_loss_recovery_math",
+  "direction": "",
+  "format": "psych",
+  "title": "Position Sizing: Drawdown Recovery Math Every Trader Must Know #shorts",
+  "script": "built-in lines",
+  "script_hash": "7fb844555fa9b241",
+  "seed": 927904429,
+  "seconds": 37.1,
+  "chart_fp": null,
+  "youtube_id": "dCLoxge46kA",
+  "privacy": "public",
+  "run": "165"
  }
 ]
