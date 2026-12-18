@@ -1575,5 +1575,23 @@
   "youtube_id": "xBmaklEs4WY",
   "privacy": "public",
   "run": "13"
+ },
+ {
+  "date": "2026-12-18T14:02:23Z",
+  "key": "2026-12-18-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_shooting_star",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Candlestick Trading: How to Trade the Shooting Star #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3, outro)",
+  "script_hash": "a1fff4b595bf45f3",
+  "seed": 412650153,
+  "seconds": 43.3,
+  "chart_fp": "v212495367758478718ba2baccc0af8c636d2c07",
+  "youtube_id": "h7fpMwd0-uc",
+  "privacy": "public",
+  "run": "159"
  }
 ]
