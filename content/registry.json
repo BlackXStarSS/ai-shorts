@@ -1643,5 +1643,23 @@
   "youtube_id": "dCLoxge46kA",
   "privacy": "public",
   "run": "165"
+ },
+ {
+  "date": "2026-12-19T14:01:43Z",
+  "key": "2026-12-19-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_takuri_line",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Candlestick Trading: How to Trade the Takuri Line #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1)",
+  "script_hash": "eaeb24123122d78d",
+  "seed": 129683857,
+  "seconds": 45.9,
+  "chart_fp": "v213be9e998e7e85937a726348384051729488c4f8",
+  "youtube_id": "HckygcYjy3c",
+  "privacy": "public",
+  "run": "168"
  }
 ]
