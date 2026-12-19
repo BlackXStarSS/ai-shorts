@@ -1679,5 +1679,19 @@
   "youtube_id": "6PbabDavI4k",
   "privacy": "public",
   "run": "169"
+ },
+ {
+  "date": "2026-12-19T20:14:07Z",
+  "key": "2026-12-19-long",
+  "kind": "long",
+  "lesson": "b07_pullbacks_continuation",
+  "title": "Price Action Trading | Pullbacks and Trend Continuation Explained: Healthy Dips vs Real Reversals",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 12 of 14 chapters, built-in for the rest",
+  "script_hash": "94a99a8f61e56c7a",
+  "seed": 664220279,
+  "seconds": 692.9,
+  "youtube_id": "cX3urVnLr3c",
+  "privacy": "public",
+  "run": "67"
  }
 ]
