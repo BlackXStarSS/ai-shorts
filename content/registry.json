@@ -1661,5 +1661,23 @@
   "youtube_id": "HckygcYjy3c",
   "privacy": "public",
   "run": "168"
+ },
+ {
+  "date": "2026-12-19T17:01:47Z",
+  "key": "2026-12-19-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "sweep",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Day Trading Strategy: Why Your Stop Keeps Getting Hunted #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "32d95953adafe76d",
+  "seed": 897967872,
+  "seconds": 43.9,
+  "chart_fp": "v217587e98afd0c9b0a69dbcd0c1b4abb1c4d0af8e636e3006",
+  "youtube_id": "6PbabDavI4k",
+  "privacy": "public",
+  "run": "169"
  }
 ]
