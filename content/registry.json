@@ -1775,5 +1775,23 @@
   "youtube_id": "bVgxXmYwY3w",
   "privacy": "public",
   "run": "71"
+ },
+ {
+  "date": "2026-12-20T23:02:26Z",
+  "key": "2026-12-20-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "two_candle_a",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Breakout Trading Strategy: How to Trade a Strong Breakout of a Key Level #shorts",
+  "script": "built-in lines",
+  "script_hash": "8e6407d1a337544d",
+  "seed": 242719456,
+  "seconds": 50.3,
+  "chart_fp": "v21511221e455954776b6e716b79a292a5b3c3bed4d0fc",
+  "youtube_id": "z86QnNYWWm0",
+  "privacy": "public",
+  "run": "183"
  }
 ]
