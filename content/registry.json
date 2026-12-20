@@ -1761,5 +1761,19 @@
   "youtube_id": "mgQdj5NYDas",
   "privacy": "public",
   "run": "178"
+ },
+ {
+  "date": "2026-12-20T20:15:45Z",
+  "key": "2026-12-20-long",
+  "kind": "long",
+  "lesson": "c04_daily_weekly_loss_limits",
+  "title": "Trading Psychology | Daily and Weekly Loss Limits: The Trading Rule That Stops Tilt",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 11 chapters, built-in for the rest",
+  "script_hash": "887321878592d815",
+  "seed": 360458445,
+  "seconds": 650.8,
+  "youtube_id": "bVgxXmYwY3w",
+  "privacy": "public",
+  "run": "71"
  }
 ]
