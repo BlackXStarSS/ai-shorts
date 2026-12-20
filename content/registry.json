@@ -1711,5 +1711,19 @@
   "youtube_id": "0kJxvMwzhI4",
   "privacy": "public",
   "run": "174"
+ },
+ {
+  "date": "2026-12-20T08:52:10Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a108_forex_price_action",
+  "title": "Price Action on Forex Charts: Support, Resistance, Trends and Breakouts in Pips (Forex Lesson 13)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 11 of 13 chapters, built-in for the rest",
+  "script_hash": "83daf44aacefe68b",
+  "seed": 559897463,
+  "seconds": 683.3,
+  "youtube_id": "4fnhs_o-B_s",
+  "privacy": "public",
+  "run": "14"
  }
 ]
