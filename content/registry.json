@@ -1857,5 +1857,23 @@
   "youtube_id": "5PbicU3GWsg",
   "privacy": "public",
   "run": "75"
+ },
+ {
+  "date": "2026-12-21T23:03:21Z",
+  "key": "2026-12-21-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_fear_of_trigger",
+  "direction": "",
+  "format": "psych",
+  "title": "Trading Psychology: Your Setup Was Perfect and You Froze. Here's Why #shorts",
+  "script": "built-in lines",
+  "script_hash": "4035c88d274bdc01",
+  "seed": 392945583,
+  "seconds": 37.8,
+  "chart_fp": null,
+  "youtube_id": "ROALC9Pltto",
+  "privacy": "public",
+  "run": "190"
  }
 ]
