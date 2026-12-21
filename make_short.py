@@ -3998,7 +3998,7 @@ MISTAKES = {
     "sweep": "A common mistake is entering while price is still sweeping. Wait for the reclaim candle to close back {beyond} the level.",
     "chop_filter": "The biggest mistake is forcing trades just because you're bored. No clean traffic means no trade.",
     "structure": "A common mistake is calling a reversal on the first big candle. Wait for a close {beyond} the last {swing}, then a {hl_new}.",
-    "two_candle_a": "The mistake is taking every breakout at the close. If less than half the body broke out, or the wick is long, wait for the break of the wick tip.",
+    "two_candle_a": "The mistake is taking every breakout at the close. If less than half the body broke out, wait for the break of the wick tip. If the wick is long, enter at the body top instead, or the body bottom on a sell.",
     "two_candle_b": "The mistake is entering during the retest. On a stop B trade, wait for the break of the breakout candle's wick tip. No retest means no trade.",
     "scaling_8080": "The mistake is moving the stop to breakeven too early. Wait until price has covered eighty percent of the way first.",
 }
