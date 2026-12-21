@@ -1793,5 +1793,19 @@
   "youtube_id": "z86QnNYWWm0",
   "privacy": "public",
   "run": "183"
+ },
+ {
+  "date": "2026-12-21T12:41:47Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a109_forex_pip_risk_sizing",
+  "title": "Forex Risk Management: The Lot Size Formula, Rounding Down, Costs and Leverage Checks",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 7 of 8 chapters, built-in for the rest",
+  "script_hash": "92bfea62849116ac",
+  "seed": 959139845,
+  "seconds": 688.1,
+  "youtube_id": "IH-WMDwF5Lk",
+  "privacy": "public",
+  "run": "15"
  }
 ]
