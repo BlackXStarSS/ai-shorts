@@ -1825,5 +1825,23 @@
   "youtube_id": "qzigaeN8WOk",
   "privacy": "public",
   "run": "186"
+ },
+ {
+  "date": "2026-12-21T17:02:43Z",
+  "key": "2026-12-21-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "breakout_retest",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Price Action Trading: How to Trade a Breakout and Retest (Step by Step) #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "3b30d1b8325007d7",
+  "seed": 108531383,
+  "seconds": 38.2,
+  "chart_fp": "v21f5147694f31152e69423a194c446e50626ca3b2baada69c8890a1b7c7ddd7f9",
+  "youtube_id": "enZnRLrzwo4",
+  "privacy": "public",
+  "run": "187"
  }
 ]
