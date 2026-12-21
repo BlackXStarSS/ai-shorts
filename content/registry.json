@@ -1807,5 +1807,23 @@
   "youtube_id": "IH-WMDwF5Lk",
   "privacy": "public",
   "run": "15"
+ },
+ {
+  "date": "2026-12-21T14:02:37Z",
+  "key": "2026-12-21-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bearish_long_line",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Candlestick Trading: Stop Selling Every Bearish Long-Line Candle \u2014 Do This First #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1, p3, outro)",
+  "script_hash": "c1c13bef9f5b9544",
+  "seed": 435844498,
+  "seconds": 51.1,
+  "chart_fp": "v216ebe2dcd6d4cfc3c9d1cdc5b9b1a49a756b585f3d1d04",
+  "youtube_id": "qzigaeN8WOk",
+  "privacy": "public",
+  "run": "186"
  }
 ]
