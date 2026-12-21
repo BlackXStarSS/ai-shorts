@@ -1843,5 +1843,19 @@
   "youtube_id": "enZnRLrzwo4",
   "privacy": "public",
   "run": "187"
+ },
+ {
+  "date": "2026-12-21T20:26:35Z",
+  "key": "2026-12-21-long",
+  "kind": "long",
+  "lesson": "a09_costs_slippage_paper_trading",
+  "title": "Start Here: How to Paper Trade Properly, and What Trading Really Costs",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 12 of 13 chapters, built-in for the rest",
+  "script_hash": "8c23741e10947473",
+  "seed": 413599463,
+  "seconds": 683.8,
+  "youtube_id": "5PbicU3GWsg",
+  "privacy": "public",
+  "run": "75"
  }
 ]
