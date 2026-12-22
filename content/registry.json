@@ -1889,5 +1889,23 @@
   "youtube_id": "uxTBa-j_rc0",
   "privacy": "public",
   "run": "16"
+ },
+ {
+  "date": "2026-12-22T14:02:09Z",
+  "key": "2026-12-22-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_short_line",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Candlestick Trading: How to Trade the Bullish Short-Line Candle #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1, p3)",
+  "script_hash": "da9477880ab0bffd",
+  "seed": 993479241,
+  "seconds": 47.3,
+  "chart_fp": "v212c98a697d8d79684e371c0b18355270688aaa",
+  "youtube_id": "Plu15J_UCa0",
+  "privacy": "public",
+  "run": "195"
  }
 ]
