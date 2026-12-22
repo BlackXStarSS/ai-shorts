@@ -1939,5 +1939,23 @@
   "youtube_id": "ZerTthZDwqk",
   "privacy": "public",
   "run": "79"
+ },
+ {
+  "date": "2026-12-22T23:03:05Z",
+  "key": "2026-12-22-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "structure",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Day Trading Strategy: Break of Structure Explained in 40 Seconds #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "34c6dc961509af57",
+  "seed": 382313803,
+  "seconds": 39.0,
+  "chart_fp": "v21bc8c0b7968d71a580643b5c743a07699ca8b68c654776afd8bba0fc",
+  "youtube_id": "TtMIjKS5m1Y",
+  "privacy": "public",
+  "run": "200"
  }
 ]
