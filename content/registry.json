@@ -1907,5 +1907,23 @@
   "youtube_id": "Plu15J_UCa0",
   "privacy": "public",
   "run": "195"
+ },
+ {
+  "date": "2026-12-22T17:02:58Z",
+  "key": "2026-12-22-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "fakeout",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Price Action Trading: How to Spot a Fake Breakout Before It Traps You #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "0fa195c0ff8a2134",
+  "seed": 411628141,
+  "seconds": 41.6,
+  "chart_fp": "v215792f46818caa8f893462b2b4b4e6dcb998a4768a0c",
+  "youtube_id": "T1Me-HSSmBc",
+  "privacy": "public",
+  "run": "196"
  }
 ]
