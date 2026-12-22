@@ -1875,5 +1875,19 @@
   "youtube_id": "ROALC9Pltto",
   "privacy": "public",
   "run": "190"
+ },
+ {
+  "date": "2026-12-22T12:16:20Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a110_cross_pairs_currency_strength",
+  "title": "Cross Pairs and Currency Strength: The Math, the Pip Values and the Hidden Double Bets",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 7 of 8 chapters, built-in for the rest",
+  "script_hash": "87f6924ed40c8a1a",
+  "seed": 49890079,
+  "seconds": 685.2,
+  "youtube_id": "uxTBa-j_rc0",
+  "privacy": "public",
+  "run": "16"
  }
 ]
