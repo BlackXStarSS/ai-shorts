@@ -1925,5 +1925,19 @@
   "youtube_id": "T1Me-HSSmBc",
   "privacy": "public",
   "run": "196"
+ },
+ {
+  "date": "2026-12-22T20:31:36Z",
+  "key": "2026-12-22-long",
+  "kind": "long",
+  "lesson": "b08_failed_breakouts_traps",
+  "title": "Day Trading Strategy: What Is a Bull Trap and a Bear Trap? How Fake Breakouts Catch Traders",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 13 of 14 chapters, built-in for the rest",
+  "script_hash": "8ae6ba33dfa3f12c",
+  "seed": 203611132,
+  "seconds": 663.5,
+  "youtube_id": "ZerTthZDwqk",
+  "privacy": "public",
+  "run": "79"
  }
 ]
