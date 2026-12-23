@@ -1975,5 +1975,19 @@
   "youtube_id": "NXjdFlap15o",
   "privacy": "private",
   "run": "4"
+ },
+ {
+  "date": "2026-12-23T06:32:58Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a111_session_breakouts_asian_london",
+  "title": "Forex Trading | Asian Range Breakout at the London Open: A Forex Session Breakout Plan, Step by Step",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 10 chapters, built-in for the rest",
+  "script_hash": "e522409b35b0bbf9",
+  "seed": 69551369,
+  "seconds": 671.8,
+  "youtube_id": "htvBkLDgFO0",
+  "privacy": "public",
+  "run": "17"
  }
 ]
