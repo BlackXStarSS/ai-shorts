@@ -2039,5 +2039,23 @@
   "youtube_id": "0crG41CryNc",
   "privacy": "public",
   "run": "83"
+ },
+ {
+  "date": "2026-12-23T23:02:28Z",
+  "key": "2026-12-23-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_overtrading",
+  "direction": "",
+  "format": "psych",
+  "title": "Trading Psychology: Why Taking More Trades Makes You Worse (Overtrading Fix) #shorts",
+  "script": "built-in lines",
+  "script_hash": "a9422646516785f5",
+  "seed": 944261164,
+  "seconds": 35.1,
+  "chart_fp": null,
+  "youtube_id": "h1bHU6dTT5k",
+  "privacy": "public",
+  "run": "209"
  }
 ]
