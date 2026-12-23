@@ -2007,5 +2007,23 @@
   "youtube_id": "-a4w74wwBxg",
   "privacy": "public",
   "run": "204"
+ },
+ {
+  "date": "2026-12-23T17:04:15Z",
+  "key": "2026-12-23-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "sr_flip",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Support and Resistance Flip: The Level That Changes Sides #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "f5eaf4ea69342809",
+  "seed": 159493405,
+  "seconds": 37.6,
+  "chart_fp": "v222ecd0c9b29c8b7e8fc2d0c4b7b3ae968090a4ac94895647404c5d6f675843492c3306",
+  "youtube_id": "VCIsAHIgZ5U",
+  "privacy": "public",
+  "run": "205"
  }
 ]
