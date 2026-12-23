@@ -1989,5 +1989,23 @@
   "youtube_id": "htvBkLDgFO0",
   "privacy": "public",
   "run": "17"
+ },
+ {
+  "date": "2026-12-23T14:03:04Z",
+  "key": "2026-12-23-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bearish_short_line",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Bearish Short-Line Candle Explained for Beginners #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3)",
+  "script_hash": "e5a610c8f98ab0ff",
+  "seed": 417780493,
+  "seconds": 46.0,
+  "chart_fp": "v212224864837b677b95c1e6f3e5cdb8c19fac5d",
+  "youtube_id": "-a4w74wwBxg",
+  "privacy": "public",
+  "run": "204"
  }
 ]
