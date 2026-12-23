@@ -1957,5 +1957,23 @@
   "youtube_id": "TtMIjKS5m1Y",
   "privacy": "public",
   "run": "200"
+ },
+ {
+  "date": "2026-12-23T06:29:48Z",
+  "key": null,
+  "slot": "manual",
+  "kind": "short",
+  "setup": "tr_2026_12_22_nq_sell",
+  "direction": "bear",
+  "format": "trade",
+  "title": "My Real Nasdaq Trade: Entry, Stop and Target (+3.2R) #shorts",
+  "script": "owner's own words + built-in lines",
+  "script_hash": "cc0bf265b6fd680c",
+  "seed": 505340328,
+  "seconds": 59.7,
+  "chart_fp": null,
+  "youtube_id": "NXjdFlap15o",
+  "privacy": "private",
+  "run": "4"
  }
 ]
