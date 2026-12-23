@@ -2025,5 +2025,19 @@
   "youtube_id": "VCIsAHIgZ5U",
   "privacy": "public",
   "run": "205"
+ },
+ {
+  "date": "2026-12-23T20:39:47Z",
+  "key": "2026-12-23-long",
+  "kind": "long",
+  "lesson": "a10_chart_types",
+  "title": "Start Here: How to Read OHLC Bars and Candlesticks, Simply Explained",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 10 of 14 chapters, built-in for the rest",
+  "script_hash": "2c7f6e9bb4ddc448",
+  "seed": 267938027,
+  "seconds": 640.0,
+  "youtube_id": "0crG41CryNc",
+  "privacy": "public",
+  "run": "83"
  }
 ]
