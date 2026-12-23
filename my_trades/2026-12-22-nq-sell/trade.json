@@ -1,0 +1,19 @@
+{
+  "market": "Nasdaq 100 E-mini futures",
+  "symbol": "NQ",
+  "timeframe": "15m",
+  "date": "Dec 22, 2026",
+  "direction": "sell",
+  "entry": 27840.5,
+  "stop": 27885.0,
+  "target": 27699.75,
+  "result": "win",
+  "why": "NQ was stuck in a range between 27,909.50 and 27,849.75. A red candle closed below the range low at 27,849.75, so I sold at 27,840.50 with my stop above at 27,885 and my target at 27,699.75.",
+  "method": "ShinobiMaster Breakout Method",
+  "focus": [
+    0.37,
+    0.14,
+    0.65,
+    0.87
+  ]
+}
