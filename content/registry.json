@@ -2107,5 +2107,19 @@
   "youtube_id": "Ke-6pWJiHQw",
   "privacy": "public",
   "run": "214"
+ },
+ {
+  "date": "2026-12-24T20:28:40Z",
+  "key": "2026-12-24-long",
+  "kind": "long",
+  "lesson": "b09_reversal_bos_choch",
+  "title": "How Trends Reverse: Break of Structure and Change of Character (Full Lesson)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 13 of 14 chapters, built-in for the rest",
+  "script_hash": "300e24b251225852",
+  "seed": 64015678,
+  "seconds": 699.4,
+  "youtube_id": "qjJVsmYQhro",
+  "privacy": "public",
+  "run": "87"
  }
 ]
