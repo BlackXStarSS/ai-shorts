@@ -2057,5 +2057,19 @@
   "youtube_id": "h1bHU6dTT5k",
   "privacy": "public",
   "run": "209"
+ },
+ {
+  "date": "2026-12-24T06:24:31Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a112_forex_futures_vs_spot",
+  "title": "Forex Trading | Euro FX Futures (6E) and Micro EUR/USD (M6E) vs Spot EUR/USD: What's Different?",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 5 of 9 chapters, built-in for the rest",
+  "script_hash": "3cdfc8c5b3c1d108",
+  "seed": 753889151,
+  "seconds": 695.8,
+  "youtube_id": "NCEs9QDGEng",
+  "privacy": "public",
+  "run": "18"
  }
 ]
