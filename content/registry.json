@@ -2089,5 +2089,23 @@
   "youtube_id": "kBD8QObd6j4",
   "privacy": "public",
   "run": "213"
+ },
+ {
+  "date": "2026-12-24T17:02:43Z",
+  "key": "2026-12-24-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "sr_bounce",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Price Action Trading: Support and Resistance Strategy for Beginners #shorts",
+  "script": "built-in lines",
+  "script_hash": "aef11281f8a15c9e",
+  "seed": 527532405,
+  "seconds": 35.9,
+  "chart_fp": "v215bea1955b3513484f5e937352441e553f79817f868f",
+  "youtube_id": "Ke-6pWJiHQw",
+  "privacy": "public",
+  "run": "214"
  }
 ]
