@@ -2071,5 +2071,23 @@
   "youtube_id": "NCEs9QDGEng",
   "privacy": "public",
   "run": "18"
+ },
+ {
+  "date": "2026-12-24T14:02:52Z",
+  "key": "2026-12-24-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_belt_hold",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Candlestick Patterns: Bullish Belt Hold Explained for Beginners #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1, p3)",
+  "script_hash": "f04a40164b7cc780",
+  "seed": 259658662,
+  "seconds": 44.9,
+  "chart_fp": "v2129b836b51626c4f422f11083c506d6296caf7",
+  "youtube_id": "kBD8QObd6j4",
+  "privacy": "public",
+  "run": "213"
  }
 ]
