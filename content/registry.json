@@ -2121,5 +2121,23 @@
   "youtube_id": "qjJVsmYQhro",
   "privacy": "public",
   "run": "87"
+ },
+ {
+  "date": "2026-12-24T23:01:32Z",
+  "key": "2026-12-24-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "trendline",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Trendline Trading for Beginners: Break and Retest #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "57a7724484387d5f",
+  "seed": 246666446,
+  "seconds": 38.3,
+  "chart_fp": "v21e1a16124c8e5b3469ac9c967c7297c5f7ddc9b9877790adc8cab69f818a51",
+  "youtube_id": "aR77Oari2JY",
+  "privacy": "public",
+  "run": "218"
  }
 ]
