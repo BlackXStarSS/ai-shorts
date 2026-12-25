@@ -2189,5 +2189,19 @@
   "youtube_id": "YWfLM8FnQ_g",
   "privacy": "public",
   "run": "223"
+ },
+ {
+  "date": "2026-12-25T20:25:32Z",
+  "key": "2026-12-25-long",
+  "kind": "long",
+  "lesson": "a11_read_a_candle",
+  "title": "How to Trade | How to Read a Candlestick: Open, High, Low, Close Explained for Beginners",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 14 chapters, built-in for the rest",
+  "script_hash": "bff759804b2cab6a",
+  "seed": 79693818,
+  "seconds": 712.6,
+  "youtube_id": "u6TeQTZjdIs",
+  "privacy": "public",
+  "run": "91"
  }
 ]
