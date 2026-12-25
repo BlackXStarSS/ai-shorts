@@ -2153,5 +2153,23 @@
   "youtube_id": "qGZpNzRyxbU",
   "privacy": "public",
   "run": "19"
+ },
+ {
+  "date": "2026-12-25T14:02:21Z",
+  "key": "2026-12-25-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bearish_belt_hold",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Candlestick Patterns: Bearish Belt Hold Explained for Beginners #shorts",
+  "script": "built-in lines + fresh AI commentary (p1)",
+  "script_hash": "cc205ce9394a6134",
+  "seed": 664865341,
+  "seconds": 44.5,
+  "chart_fp": "v213677aaab8aa989fa5c0cfebf7c1af9169444f08",
+  "youtube_id": "VKYw_BGXn3s",
+  "privacy": "public",
+  "run": "222"
  }
 ]
