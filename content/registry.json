@@ -2203,5 +2203,23 @@
   "youtube_id": "u6TeQTZjdIs",
   "privacy": "public",
   "run": "91"
+ },
+ {
+  "date": "2026-12-25T23:02:35Z",
+  "key": "2026-12-25-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_win_rate_vs_reward",
+  "direction": "",
+  "format": "psych",
+  "title": "Risk Management: You Don't Need a High Win Rate - Win Rate vs Risk Reward #shorts",
+  "script": "built-in lines",
+  "script_hash": "b197ebb73524a23d",
+  "seed": 238382574,
+  "seconds": 39.3,
+  "chart_fp": null,
+  "youtube_id": "KUwXmRAQZ4s",
+  "privacy": "public",
+  "run": "227"
  }
 ]
