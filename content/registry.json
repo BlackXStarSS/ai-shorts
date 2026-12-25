@@ -2171,5 +2171,23 @@
   "youtube_id": "VKYw_BGXn3s",
   "privacy": "public",
   "run": "222"
+ },
+ {
+  "date": "2026-12-25T17:03:11Z",
+  "key": "2026-12-25-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "trendline_bounce",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Trendline Bounce: Join the Trend Without Chasing #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "1bab77f235a99fe9",
+  "seed": 336551048,
+  "seconds": 40.6,
+  "chart_fp": "v2181b3d5b7fa29686745f7ea1c4e6d2c7c3afd9cff0f3f6f4f9",
+  "youtube_id": "YWfLM8FnQ_g",
+  "privacy": "public",
+  "run": "223"
  }
 ]
