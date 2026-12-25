@@ -2139,5 +2139,19 @@
   "youtube_id": "aR77Oari2JY",
   "privacy": "public",
   "run": "218"
+ },
+ {
+  "date": "2026-12-25T11:11:20Z",
+  "key": null,
+  "kind": "long",
+  "lesson": "a113_intermarket_forex",
+  "title": "Forex Trading | Risk-On vs Risk-Off in Forex, Honestly: Tendencies, Not Rules (Intermarket Lesson)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 10 of 13 chapters, built-in for the rest",
+  "script_hash": "c556218b50a5ba92",
+  "seed": 414722810,
+  "seconds": 702.5,
+  "youtube_id": "qGZpNzRyxbU",
+  "privacy": "public",
+  "run": "19"
  }
 ]
