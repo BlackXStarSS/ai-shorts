@@ -2239,5 +2239,23 @@
   "youtube_id": "HISZ1Q9bujM",
   "privacy": "public",
   "run": "231"
+ },
+ {
+  "date": "2026-12-26T17:04:33Z",
+  "key": "2026-12-26-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "flag",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Day Trading Strategy: How to Trade a Bear Flag (Step by Step) #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "9458a3718fab0804",
+  "seed": 992626302,
+  "seconds": 37.4,
+  "chart_fp": "v217f4f6fafcf7ebdecdbeafa194b79abfa5c98d6b714f2b05",
+  "youtube_id": "XpQbyZmirxw",
+  "privacy": "public",
+  "run": "232"
  }
 ]
