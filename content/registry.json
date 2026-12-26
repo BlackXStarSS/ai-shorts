@@ -2221,5 +2221,23 @@
   "youtube_id": "KUwXmRAQZ4s",
   "privacy": "public",
   "run": "227"
+ },
+ {
+  "date": "2026-12-26T14:05:30Z",
+  "key": "2026-12-26-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_pin_bar",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Candlestick Patterns: Stop Buying Every Bullish Pin Bar \u2014 Do This First #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3, outro)",
+  "script_hash": "83a35a28111f5428",
+  "seed": 815000052,
+  "seconds": 43.6,
+  "chart_fp": "v214b9b2afa799828f9c8f766d50433c50776ca6dcf8",
+  "youtube_id": "HISZ1Q9bujM",
+  "privacy": "public",
+  "run": "231"
  }
 ]
