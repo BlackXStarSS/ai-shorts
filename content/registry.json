@@ -2271,5 +2271,23 @@
   "youtube_id": "Ny_82cmsplk",
   "privacy": "public",
   "run": "95"
+ },
+ {
+  "date": "2026-12-26T23:01:53Z",
+  "key": "2026-12-26-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "body_close",
+  "direction": "bull",
+  "format": "quiz",
+  "title": "Day Trading Quiz: Would You Take This Trade? #shorts",
+  "script": "built-in quiz lines + fresh AI commentary (hook, outro)",
+  "script_hash": "c363c36c866b1287",
+  "seed": 175719545,
+  "seconds": 34.6,
+  "chart_fp": "v21b364e62744a2e4b547483542e0b1c546bd1b8bcf2f5e4b99e715548",
+  "youtube_id": "NjJJPfdEoew",
+  "privacy": "public",
+  "run": "237"
  }
 ]
