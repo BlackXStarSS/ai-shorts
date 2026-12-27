@@ -2325,5 +2325,19 @@
   "youtube_id": "2ClsWe-4fOY",
   "privacy": "public",
   "run": "241"
+ },
+ {
+  "date": "2026-12-27T20:40:20Z",
+  "key": "2026-12-27-long",
+  "kind": "long",
+  "lesson": "c05_max_trailing_drawdown",
+  "title": "Risk Management: What Is Drawdown in Trading? Peak to Trough, Max Drawdown and Trailing Drawdown",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 9 of 12 chapters, built-in for the rest",
+  "script_hash": "f74f82260ebfd54d",
+  "seed": 74563219,
+  "seconds": 674.0,
+  "youtube_id": "guzMj3193Cc",
+  "privacy": "public",
+  "run": "99"
  }
 ]
