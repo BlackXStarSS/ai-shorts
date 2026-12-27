@@ -2339,5 +2339,23 @@
   "youtube_id": "guzMj3193Cc",
   "privacy": "public",
   "run": "99"
+ },
+ {
+  "date": "2026-12-27T23:02:55Z",
+  "key": "2026-12-27-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "two_candle_b",
+  "direction": "bull",
+  "format": "quiz",
+  "title": "Price Action Quiz: Target or Stop? Trading Quiz #shorts",
+  "script": "built-in quiz lines",
+  "script_hash": "aaf078bbeaf2e988",
+  "seed": 68663736,
+  "seconds": 38.9,
+  "chart_fp": "v2161d2d2a272265799194837c8287b5a7e7fbedc88b7368",
+  "youtube_id": "hefZw4fODUM",
+  "privacy": "public",
+  "run": "246"
  }
 ]
