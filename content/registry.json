@@ -2307,5 +2307,23 @@
   "youtube_id": "s64qbt2pecU",
   "privacy": "public",
   "run": "240"
+ },
+ {
+  "date": "2026-12-27T17:03:56Z",
+  "key": "2026-12-27-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "orb",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Opening Range Breakout: Wait for the Retest #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "6038c9f45162025a",
+  "seed": 614869554,
+  "seconds": 37.6,
+  "chart_fp": "v219a8a6a1aea19db9acaca696615148565e697d75634f393f2007",
+  "youtube_id": "2ClsWe-4fOY",
+  "privacy": "public",
+  "run": "241"
  }
 ]
