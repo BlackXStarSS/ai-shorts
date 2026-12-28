@@ -2407,5 +2407,23 @@
   "youtube_id": "7h3Q5PFgbEg",
   "privacy": "public",
   "run": "103"
+ },
+ {
+  "date": "2026-12-28T23:03:23Z",
+  "key": "2026-12-28-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_moving_your_stop",
+  "direction": "",
+  "format": "psych",
+  "title": "Trading Psychology: Why Moving Your Stop Loss Turns Small Losses Into Big Ones #shorts",
+  "script": "built-in lines",
+  "script_hash": "025dc56db7522e6b",
+  "seed": 554298473,
+  "seconds": 36.7,
+  "chart_fp": null,
+  "youtube_id": "51pRuFmPZ9Y",
+  "privacy": "public",
+  "run": "251"
  }
 ]
