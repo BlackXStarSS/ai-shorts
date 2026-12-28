@@ -2357,5 +2357,23 @@
   "youtube_id": "hefZw4fODUM",
   "privacy": "public",
   "run": "246"
+ },
+ {
+  "date": "2026-12-28T14:02:04Z",
+  "key": "2026-12-28-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_engulfing",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Candlestick Patterns: How to Trade the Bullish Engulfing Candlestick #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3)",
+  "script_hash": "74c8ae6a5154e861",
+  "seed": 33403597,
+  "seconds": 44.0,
+  "chart_fp": "v213d3b19e9280909b8167482d093d4f796da393f6",
+  "youtube_id": "e1h8fR7qzxM",
+  "privacy": "public",
+  "run": "249"
  }
 ]
