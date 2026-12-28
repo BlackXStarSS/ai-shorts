@@ -2375,5 +2375,23 @@
   "youtube_id": "e1h8fR7qzxM",
   "privacy": "public",
   "run": "249"
+ },
+ {
+  "date": "2026-12-28T17:03:28Z",
+  "key": "2026-12-28-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "impulse",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Scalping for Beginners: The Impulse Breakout #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "51604a94a3a9a6c9",
+  "seed": 548690037,
+  "seconds": 41.5,
+  "chart_fp": "v2148d8b878ba2a7afb5cae3f6c9a33d1c1517111306",
+  "youtube_id": "XdgDBHY1mH0",
+  "privacy": "public",
+  "run": "250"
  }
 ]
