@@ -2393,5 +2393,19 @@
   "youtube_id": "XdgDBHY1mH0",
   "privacy": "public",
   "run": "250"
+ },
+ {
+  "date": "2026-12-28T20:45:50Z",
+  "key": "2026-12-28-long",
+  "kind": "long",
+  "lesson": "a12_heikin_renko_pf",
+  "title": "How to Trade | Heikin-Ashi vs Renko vs Point and Figure: How Each Chart Is Built",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 7 of 12 chapters, built-in for the rest",
+  "script_hash": "2ac2f56fbdb08b80",
+  "seed": 512948520,
+  "seconds": 703.2,
+  "youtube_id": "7h3Q5PFgbEg",
+  "privacy": "public",
+  "run": "103"
  }
 ]
