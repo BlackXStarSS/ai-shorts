@@ -2475,5 +2475,23 @@
   "youtube_id": "WXtgBkqT9fg",
   "privacy": "public",
   "run": "107"
+ },
+ {
+  "date": "2026-12-29T23:04:44Z",
+  "key": "2026-12-29-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "chop_filter",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Stop Trading the Chop \u2014 Wait for Clean Price Action #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "5cae5a80e06c570f",
+  "seed": 930151616,
+  "seconds": 37.7,
+  "chart_fp": "v211c0c6aaa3cac8c6cdb48c61324a1a121409",
+  "youtube_id": "mhpxRLthFMU",
+  "privacy": "public",
+  "run": "263"
  }
 ]
