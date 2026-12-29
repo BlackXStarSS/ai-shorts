@@ -2443,5 +2443,23 @@
   "youtube_id": "oawgVmlPCrE",
   "privacy": "public",
   "run": "258"
+ },
+ {
+  "date": "2026-12-29T17:03:34Z",
+  "key": "2026-12-29-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "sweep",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Day Trading Strategy: How to Spot a Stop Hunt Before It Traps You #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "8aec911ab0cb6345",
+  "seed": 986837358,
+  "seconds": 37.2,
+  "chart_fp": "v2169e86674f3f2f4c5a73502f4d61493b2f507a9f94c7f9",
+  "youtube_id": "bqETXxzyuXs",
+  "privacy": "public",
+  "run": "259"
  }
 ]
