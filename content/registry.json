@@ -2425,5 +2425,23 @@
   "youtube_id": "51pRuFmPZ9Y",
   "privacy": "public",
   "run": "251"
+ },
+ {
+  "date": "2026-12-29T14:02:21Z",
+  "key": "2026-12-29-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bearish_engulfing",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Candlestick Trading: How to Trade the Bearish Engulfing Candlestick #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3, outro)",
+  "script_hash": "6b90f6719aead6a9",
+  "seed": 888068389,
+  "seconds": 42.5,
+  "chart_fp": "v2132b53687f6a5b6e90aac2d3f6c3b0919e637309",
+  "youtube_id": "oawgVmlPCrE",
+  "privacy": "public",
+  "run": "258"
  }
 ]
