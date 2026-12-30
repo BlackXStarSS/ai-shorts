@@ -2555,5 +2555,23 @@
   "skipped": true,
   "message": "9 AM candlestick Short (2026-12-30-slot3) not posted after 3 tries",
   "run": "2487"
+ },
+ {
+  "date": "2026-12-30T17:04:50Z",
+  "key": "2026-12-30-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "scaling_8080",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Day Trading for Beginners: Stop Giving Back Your Profits \u2014 Use the 80/80 Rule #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "6c0f212e30e1ece6",
+  "seed": 736708114,
+  "seconds": 37.0,
+  "chart_fp": "v21421394c371b385c94aeb7b3e0d2b6c3c9c6ebf5f0",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "270"
  }
 ]
