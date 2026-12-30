@@ -2511,5 +2511,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "267"
+ },
+ {
+  "date": "2026-12-30T14:19:08Z",
+  "key": "2026-12-30-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_harami",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Candlestick Trading: Stop Buying Every Bullish Harami \u2014 Do This First #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, outro)",
+  "script_hash": "d43f13440912d2e9",
+  "seed": 998297785,
+  "seconds": 42.0,
+  "chart_fp": "v214bda99f8e979c908b7b67533e031f507396b9adf8",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "268"
  }
 ]
