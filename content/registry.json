@@ -2705,5 +2705,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "275"
+ },
+ {
+  "date": "2026-12-30T23:03:36Z",
+  "key": "2026-12-30-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_position_size_formula",
+  "direction": "",
+  "format": "psych",
+  "title": "Risk Management: Stop Guessing Your Size - Use This One Formula #shorts",
+  "script": "built-in lines",
+  "script_hash": "4f572fc9191f2d88",
+  "seed": 960687247,
+  "seconds": 38.8,
+  "chart_fp": null,
+  "youtube_id": null,
+  "privacy": null,
+  "run": "276"
  }
 ]
