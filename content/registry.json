@@ -2641,5 +2641,19 @@
   "youtube_id": null,
   "privacy": null,
   "run": "273"
+ },
+ {
+  "date": "2026-12-30T20:43:35Z",
+  "key": "2026-12-30-long",
+  "kind": "long",
+  "lesson": "a13_range_tick_volume_bars",
+  "title": "Start Here: Range, Tick and Volume Bars, Simply Explained",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 11 of 12 chapters, built-in for the rest",
+  "script_hash": "acb6ad141c322867",
+  "seed": 331357867,
+  "seconds": 708.7,
+  "youtube_id": null,
+  "privacy": null,
+  "run": "112"
  }
 ]
