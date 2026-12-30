@@ -2529,5 +2529,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "268"
+ },
+ {
+  "date": "2026-12-30T14:33:39Z",
+  "key": "2026-12-30-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_harami",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Candlestick Trading: How to Trade the Bullish Harami Candlestick #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1, p3)",
+  "script_hash": "48078fbb4755103c",
+  "seed": 16064514,
+  "seconds": 44.5,
+  "chart_fp": "v213bdaa8b8d958d7d6f5d563d031e50708e81b8f8",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "269"
  }
 ]
