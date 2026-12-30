@@ -2759,5 +2759,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "278"
+ },
+ {
+  "date": "2026-12-30T23:56:55Z",
+  "key": "2026-12-30-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "scaling_8080",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Day Trading for Beginners: Stop Giving Back Your Profits \u2014 Use the 80/80 Rule #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "d36e01d465e34471",
+  "seed": 931212822,
+  "seconds": 37.4,
+  "chart_fp": "v215162e472a16395791a49fc1bcdecbb3beb9dcd8f3ee",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "279"
  }
 ]
