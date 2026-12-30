@@ -2573,5 +2573,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "270"
+ },
+ {
+  "date": "2026-12-30T17:19:57Z",
+  "key": "2026-12-30-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "scaling_8080",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Day Trading for Beginners: When to Move Your Stop to Breakeven #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "23160429c5bcba5d",
+  "seed": 574608253,
+  "seconds": 37.9,
+  "chart_fp": "v2131d2736472b153b58939e9ecde1c7b6d2ccf7f2",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "271"
  }
 ]
