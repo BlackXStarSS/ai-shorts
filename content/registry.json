@@ -2493,5 +2493,23 @@
   "youtube_id": "mhpxRLthFMU",
   "privacy": "public",
   "run": "263"
+ },
+ {
+  "date": "2026-12-30T14:02:52Z",
+  "key": "2026-12-30-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_harami",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Bullish Harami: Wait for Confirmation Before You Buy #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1, p3)",
+  "script_hash": "14d9ce51de2051ae",
+  "seed": 337338012,
+  "seconds": 43.9,
+  "chart_fp": "v213c3b4a59889979d89755e4003205077978ec1f7",
+  "youtube_id": null,
+  "privacy": null,
+  "run": "267"
  }
 ]
