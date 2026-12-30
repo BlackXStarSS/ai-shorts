@@ -2741,5 +2741,23 @@
   "youtube_id": null,
   "privacy": null,
   "run": "277"
+ },
+ {
+  "date": "2026-12-30T23:33:04Z",
+  "key": "2026-12-30-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_position_size_formula",
+  "direction": "",
+  "format": "psych",
+  "title": "Risk Management: How Many Contracts Should You Trade? Position Size Formula #shorts",
+  "script": "built-in lines",
+  "script_hash": "7ee82212888f52a0",
+  "seed": 320278999,
+  "seconds": 38.7,
+  "chart_fp": null,
+  "youtube_id": null,
+  "privacy": null,
+  "run": "278"
  }
 ]
