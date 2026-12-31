@@ -25,6 +25,17 @@ import registry
 
 LONG_OUT = os.environ.get("LONG_OUT", "output_long")
 
+SITE_LINE = "Free full lessons, charts and quizzes: https://shinobimasters.com"
+
+
+def add_site_link(desc):
+    """Puts the website link right under the first line of every description (once)."""
+    desc = str(desc or "")
+    if "shinobimasters.com" in desc:
+        return desc
+    first, _, rest = desc.partition("\n")
+    return first + "\n\n" + SITE_LINE + ("\n\n" + rest.lstrip("\n") if rest.strip() else "")
+
 
 def safe_text(text, max_bytes=None, max_chars=None):
     """YouTube rejects < and > in titles, descriptions and tags, limits titles to 100 characters and
@@ -118,7 +129,7 @@ def main():
     body = {
         "snippet": {
             "title": safe_text(meta["title"], max_chars=100),
-            "description": safe_text(meta["description"], max_bytes=4900),
+            "description": safe_text(add_site_link(meta["description"]), max_bytes=4900),
             "tags": safe_tags(meta.get("tags", [])),
             "categoryId": "27",  # Education
             "defaultLanguage": "en",
