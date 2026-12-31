@@ -2877,5 +2877,23 @@
   "youtube_id": "L8v-LH5YZ9o",
   "privacy": "public",
   "run": "282"
+ },
+ {
+  "date": "2026-12-31T17:02:22Z",
+  "key": "2026-12-31-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "two_candle_a",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Futures Day Trading | Strong vs Weak Breakout Candle: How to Tell #shorts",
+  "script": "built-in lines",
+  "script_hash": "6d620a40c55cdd6b",
+  "seed": 46160053,
+  "seconds": 50.5,
+  "chart_fp": "v217e6edf1b09f8e78788898888a7e7f7b565b4a3b2e1f2403",
+  "youtube_id": "RdDStXmVOw4",
+  "privacy": "public",
+  "run": "283"
  }
 ]
