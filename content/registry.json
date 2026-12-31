@@ -2895,5 +2895,19 @@
   "youtube_id": "RdDStXmVOw4",
   "privacy": "public",
   "run": "283"
+ },
+ {
+  "date": "2026-12-31T20:14:32Z",
+  "key": "2026-12-31-long",
+  "kind": "long",
+  "lesson": "b12_invalidation_gap_fills",
+  "title": "Gap Fills Explained: Why Some Gaps Fill and Others Don't (Price Action Lesson)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 12 of 14 chapters, built-in for the rest",
+  "script_hash": "cc4c72643eb30156",
+  "seed": 465433350,
+  "seconds": 698.8,
+  "youtube_id": "hblJiwXpKQU",
+  "privacy": "public",
+  "run": "117"
  }
 ]
