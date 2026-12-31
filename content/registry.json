@@ -2845,5 +2845,19 @@
   "youtube_id": "OJEDV2Ko8HY",
   "privacy": "public",
   "run": "278"
+ },
+ {
+  "date": "2026-12-31T02:02:20Z",
+  "key": "2026-12-30-long",
+  "kind": "long",
+  "lesson": "a13_range_tick_volume_bars",
+  "title": "Stock Market Basics | Tick Charts vs Time Charts: How Range, Tick and Volume Bars Work",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 12 of 12 chapters, built-in for the rest",
+  "script_hash": "e06dc017ef2d61da",
+  "seed": 612314676,
+  "seconds": 714.2,
+  "youtube_id": "8nz42MfGLU4",
+  "privacy": "public",
+  "run": "113"
  }
 ]
