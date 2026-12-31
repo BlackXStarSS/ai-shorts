@@ -2827,5 +2827,23 @@
   "youtube_id": "RdtWPsHY0a0",
   "privacy": "public",
   "run": "272"
+ },
+ {
+  "date": "2026-12-31T01:53:48Z",
+  "key": "2026-12-30-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_position_size_formula",
+  "direction": "",
+  "format": "psych",
+  "title": "Risk Management: Futures Position Sizing Made Simple (MNQ Example) #shorts",
+  "script": "built-in lines",
+  "script_hash": "c262c4c58f2d0f9b",
+  "seed": 163709667,
+  "seconds": 38.5,
+  "chart_fp": null,
+  "youtube_id": "OJEDV2Ko8HY",
+  "privacy": "public",
+  "run": "278"
  }
 ]
