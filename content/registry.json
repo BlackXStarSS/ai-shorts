@@ -2809,5 +2809,23 @@
   "youtube_id": "rf8r8PTJl9s",
   "privacy": "public",
   "run": "269"
+ },
+ {
+  "date": "2026-12-31T01:51:28Z",
+  "key": "2026-12-30-slot1",
+  "slot": "1",
+  "kind": "short",
+  "setup": "scaling_8080",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Price Action Trading: How to Scale Out of a Trade (Simple Rule) #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "8a8fb0e50ce4be27",
+  "seed": 734120124,
+  "seconds": 40.0,
+  "chart_fp": "v2121f38472c153f5893aca7c6e2d1b6d1ccf8f3",
+  "youtube_id": "RdtWPsHY0a0",
+  "privacy": "public",
+  "run": "272"
  }
 ]
