@@ -2859,5 +2859,23 @@
   "youtube_id": "8nz42MfGLU4",
   "privacy": "public",
   "run": "113"
+ },
+ {
+  "date": "2026-12-31T14:01:35Z",
+  "key": "2026-12-31-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bearish_harami",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Candlestick Trading: Bearish Harami Explained for Beginners #shorts",
+  "script": "built-in lines + fresh AI commentary (p1, p3)",
+  "script_hash": "828746c6b80b56c7",
+  "seed": 317487470,
+  "seconds": 42.7,
+  "chart_fp": "v2132639527e6e5663788fafbefcdfaf8b975a2408",
+  "youtube_id": "L8v-LH5YZ9o",
+  "privacy": "public",
+  "run": "282"
  }
 ]
