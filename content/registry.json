@@ -2909,5 +2909,23 @@
   "youtube_id": "hblJiwXpKQU",
   "privacy": "public",
   "run": "117"
+ },
+ {
+  "date": "2026-12-31T23:01:30Z",
+  "key": "2026-12-31-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "breakout_retest",
+  "direction": "bear",
+  "format": "lesson",
+  "title": "Stock Trading for Beginners: Wait for the Retest #shorts",
+  "script": "AI (openai/gpt-oss-120b)",
+  "script_hash": "c5d6d8abe29d267d",
+  "seed": 456479204,
+  "seconds": 41.3,
+  "chart_fp": "v21fbac8cfa1b0babfe7b3a794d2bcd2eeb39f975c4d455263776f5e4d53341a06",
+  "youtube_id": "amAhQAWmffA",
+  "privacy": "public",
+  "run": "287"
  }
 ]
