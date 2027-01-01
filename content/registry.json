@@ -2963,5 +2963,19 @@
   "youtube_id": "vY11zRyIIPY",
   "privacy": "public",
   "run": "292"
+ },
+ {
+  "date": "2027-01-01T20:19:56Z",
+  "key": "2027-01-01-long",
+  "kind": "long",
+  "lesson": "a14_timeframes_scale",
+  "title": "Chart Timeframes Explained: How to Choose One (Plus Linear vs Log Scale)",
+  "script": "AI rewrite (openai/gpt-oss-120b) for 6 of 10 chapters, built-in for the rest",
+  "script_hash": "0d033f40456c970d",
+  "seed": 672832767,
+  "seconds": 754.5,
+  "youtube_id": "3mGHzrkqqgc",
+  "privacy": "public",
+  "run": "121"
  }
 ]
