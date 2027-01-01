@@ -2977,5 +2977,23 @@
   "youtube_id": "3mGHzrkqqgc",
   "privacy": "public",
   "run": "121"
+ },
+ {
+  "date": "2027-01-01T23:01:57Z",
+  "key": "2027-01-01-slot2",
+  "slot": "2",
+  "kind": "short",
+  "setup": "ps_accepting_losing_streaks",
+  "direction": "",
+  "format": "psych",
+  "title": "Trading Psychology: 5 Losses in a Row? Why It Doesn't Mean Your Strategy Broke #shorts",
+  "script": "built-in lines",
+  "script_hash": "04bdb8bdd95c09dd",
+  "seed": 10805435,
+  "seconds": 39.4,
+  "chart_fp": null,
+  "youtube_id": "FNMeKr42s2w",
+  "privacy": "public",
+  "run": "296"
  }
 ]
