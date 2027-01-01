@@ -2927,5 +2927,23 @@
   "youtube_id": "amAhQAWmffA",
   "privacy": "public",
   "run": "287"
+ },
+ {
+  "date": "2027-01-01T14:02:55Z",
+  "key": "2027-01-01-slot3",
+  "slot": "3",
+  "kind": "short",
+  "setup": "cp_bullish_harami_cross",
+  "direction": "bull",
+  "format": "lesson",
+  "title": "Bullish Harami Cross: Wait for Confirmation Before You Buy #shorts",
+  "script": "built-in lines + fresh AI commentary (hook, p1, p3, outro)",
+  "script_hash": "bc2d866e69684062",
+  "seed": 18178024,
+  "seconds": 46.0,
+  "chart_fp": "v214e1c5ae9c8d9a9ca2877754400320507797bbb0f7",
+  "youtube_id": "yZZ2IQ_Jg98",
+  "privacy": "public",
+  "run": "291"
  }
 ]
